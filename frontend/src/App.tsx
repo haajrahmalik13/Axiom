@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, ServerUnreachable, summarizeSync } from "./api";
+import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
 import type { Item, Proposal, ReconcileAction, Status } from "./types";
 import { todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
@@ -23,6 +23,8 @@ export default function App() {
   const [proposals, setProposals] = useState<Proposal[]>([]);
   const [deciding, setDeciding] = useState<string | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
+  const [signedOut, setSignedOut] = useState(false);
   const [name, setName] = useState("");
   const [serverDown, setServerDown] = useState(false);
   const [syncing, setSyncing] = useState(false);
@@ -73,8 +75,16 @@ export default function App() {
     started.current = true;
     (async () => {
       try {
-        const [status, profile] = await Promise.all([api.authStatus(), api.profile().catch(() => null)]);
+        const status = await api.authStatus();
+        if (!status.signed_in) {
+          setSignedOut(true);
+          const params = new URLSearchParams(window.location.search);
+          if (params.has("auth_error")) setToast({ message: "Google sign-in didn't finish. Try again when you're ready." });
+          return;
+        }
         setConnected(status.google_connected);
+        setAccount(status.user ?? null);
+        const profile = await api.profile().catch(() => null);
         if (profile?.name) setName(profile.name);
       } catch {
         setServerDown(true);
@@ -117,6 +127,11 @@ export default function App() {
   const openItem = useCallback((id: string) => {
     setSelectedId(id);
     setOpenId(id);
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await api.signOut().catch(() => null);
+    window.location.assign("/"); // a fresh page, so nothing of this account stays in memory
   }, []);
 
   const setStatus = useCallback(async (id: string, status: Status) => {
@@ -212,8 +227,8 @@ export default function App() {
 
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("landing")) return <Landing />;
   if (serverDown) return <ServerDown />;
+  if (signedOut) return <><Landing /><Toast toast={toast} onDone={clearToast} /></>;
   if (items === null || connected === null) return <Splash />;
-  if (!connected && items.length === 0) return <Landing />;
 
   const shared = { items: all, today, selectedId, onOpen: openItem };
 
@@ -223,6 +238,8 @@ export default function App() {
         view={view}
         counts={counts}
         connected={connected}
+        account={account}
+        onSignOut={signOut}
         syncing={syncing}
         lastSynced={lastSynced}
         onNavigate={navigate}
@@ -269,6 +286,7 @@ export default function App() {
         onNavigate={navigate}
         onOpenItem={openItem}
         onSync={() => runSync()}
+        onSignOut={signOut}
       />
       <Toast toast={toast} onDone={clearToast} />
     </div>

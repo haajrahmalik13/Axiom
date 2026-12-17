@@ -157,18 +157,18 @@ def db():
 
 def test_reanalyze_without_ai_applies_filter_to_stored_items(db):
     junk = {**_email("Security alert"), "id": "junk"}
-    db.add(AnnouncementRecord(id="junk", title=junk["title"], content="x", source="gmail",
+    db.add(AnnouncementRecord(user_id="u1", id="junk", title=junk["title"], content="x", source="gmail",
                               date_posted="2026-12-16", priority="low",
                               analysis={**junk, "priority": "low"}))
     db.commit()
 
-    assert reanalyze(db, None) == {"analyzed": 1, "failed": 0}
-    assert db.get(AnnouncementRecord, "junk").priority == "ignore"
+    assert reanalyze(db, None, user_id="u1") == {"analyzed": 1, "failed": 0}
+    assert db.get(AnnouncementRecord, ("u1", "junk")).priority == "ignore"
 
 
 def test_sync_marks_junk(db):
-    sync_all(db, None, sources={"gmail": lambda creds: [{**_email("Your single-use code"), "id": "j"}]})
-    assert db.get(AnnouncementRecord, "j").priority == "ignore"
+    sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [{**_email("Your single-use code"), "id": "j"}]})
+    assert db.get(AnnouncementRecord, ("u1", "j")).priority == "ignore"
 
 
 def test_own_drafts_and_sent_mail_are_junk():
@@ -179,21 +179,21 @@ def test_own_drafts_and_sent_mail_are_junk():
 def test_sync_fills_new_fields_into_stored_items(db):
     old = {**_email("BMO AI Software Engineer", "jobalerts-noreply@linkedin.com"), "id": "j"}
     del old["labels"], old["bulk"]
-    sync_all(db, None, sources={"gmail": lambda creds: [old]})
-    assert db.get(AnnouncementRecord, "j").priority != "ignore"   # subject alone isn't enough
+    sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [old]})
+    assert db.get(AnnouncementRecord, ("u1", "j")).priority != "ignore"   # subject alone isn't enough
 
     fresh = {**old, "labels": ["CATEGORY_UPDATES"], "bulk": True}
-    summary = sync_all(db, None, sources={"gmail": lambda creds: [fresh]})
+    summary = sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [fresh]})
 
     assert summary["gmail"] == {"added": 0, "skipped": 1, "updated": 1}
-    assert db.get(AnnouncementRecord, "j").priority == "ignore"
-    assert sync_all(db, None, sources={"gmail": lambda creds: [fresh]})["gmail"] == {"added": 0, "skipped": 1}
+    assert db.get(AnnouncementRecord, ("u1", "j")).priority == "ignore"
+    assert sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [fresh]})["gmail"] == {"added": 0, "skipped": 1}
 
 
 def test_refresh_keeps_ai_analysis(db):
-    db.add(AnnouncementRecord(id="a", title="t", content="c", source="gmail", date_posted="2026-12-16",
+    db.add(AnnouncementRecord(user_id="u1", id="a", title="t", content="c", source="gmail", date_posted="2026-12-16",
                               priority="high", analysis={"id": "a", "analyzed_by": "ai", "priority": "high"}))
     db.commit()
-    sync_all(db, None, sources={"gmail": lambda creds: [{**_email("t"), "id": "a"}]})
-    record = db.get(AnnouncementRecord, "a")
+    sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [{**_email("t"), "id": "a"}]})
+    record = db.get(AnnouncementRecord, ("u1", "a"))
     assert record.priority == "high" and record.analysis["labels"] == ["CATEGORY_PERSONAL"]

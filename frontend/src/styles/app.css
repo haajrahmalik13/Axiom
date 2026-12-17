@@ -204,6 +204,27 @@ kbd {
 .sync-btn:hover:not(:disabled) { border-color: var(--line-2); color: var(--porcelain); }
 .sync-btn:disabled { cursor: default; opacity: 0.7; }
 
+/* Who's signed in, with a way out (shared school computers). */
+.account {
+  display: flex; align-items: center; gap: 10px;
+  padding: 8px 8px 8px 10px; border-radius: 14px;
+  background: var(--raised);
+}
+.avatar {
+  width: 30px; height: 30px; flex: none; border-radius: 50%;
+  display: grid; place-items: center; object-fit: cover;
+  background: var(--iris); color: var(--obsidian); font-weight: 800; font-size: 13px;
+}
+.account-text { display: grid; min-width: 0; line-height: 1.25; }
+.account-name { font-size: 13px; font-weight: 700; color: var(--porcelain); }
+.account-name, .account-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-email { font-size: 11.5px; color: var(--muted); }
+.account-out {
+  margin-left: auto; flex: none; padding: 5px 9px; border-radius: 999px;
+  font-size: 11.5px; color: var(--text-2); border: 1px solid var(--line);
+}
+.account-out:hover { color: var(--porcelain); border-color: var(--line-2); }
+
 .tabbar { display: none; }
 
 .workspace {

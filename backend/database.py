@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 DATABASE_URL = "sqlite:///./database/axiom.db"
@@ -21,3 +21,32 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+# Tables that gained an owner when Axiom went multi-user.
+OWNED_TABLES = ("announcements", "reconciliation_decisions")
+UNCLAIMED = ""  # owner of rows saved before sign-in existed
+
+
+def prepare(bind):
+    """Create missing tables and upgrade ones saved by an older Axiom.
+
+    Older databases have no user_id column. SQLite can't change a primary
+    key in place, so each such table is renamed, recreated with the new key,
+    and its rows copied over as unclaimed (see accounts.claim_legacy).
+    """
+    old = [t for t in OWNED_TABLES
+           if inspect(bind).has_table(t)
+           and "user_id" not in {c["name"] for c in inspect(bind).get_columns(t)}]
+    with bind.begin() as conn:
+        for table in old:
+            conn.execute(text(f"ALTER TABLE {table} RENAME TO {table}_before_users"))
+    Base.metadata.create_all(bind=bind)
+    with bind.begin() as conn:
+        for table in old:
+            columns = [c["name"] for c in inspect(conn).get_columns(f"{table}_before_users")]
+            names = ", ".join(columns)
+            conn.execute(text(
+                f"INSERT INTO {table} (user_id, {names}) "
+                f"SELECT :owner, {names} FROM {table}_before_users"), {"owner": UNCLAIMED})
+            conn.execute(text(f"DROP TABLE {table}_before_users"))

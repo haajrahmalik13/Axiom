@@ -14,6 +14,7 @@ interface Props {
   onNavigate: (view: View) => void;
   onOpenItem: (id: string) => void;
   onSync: () => void;
+  onSignOut: () => void;
 }
 
 type Entry =
@@ -37,7 +38,7 @@ function matches(item: Item, words: string[]): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync }: Props) {
+export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync, onSignOut }: Props) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -61,6 +62,10 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
         kind: "command" as const, id: "sync", label: "Sync now", hint: "Check Classroom and Gmail for new items",
         icon: "sync" as IconName, run: onSync,
       }] : []),
+      {
+        kind: "command", id: "sign-out", label: "Sign out", hint: "Leave Axiom on this device",
+        icon: "person", run: onSignOut,
+      },
     ];
     const matchingCommands = commands.filter((c) =>
       c.kind === "command" && words.every((w) => c.label.toLowerCase().includes(w)));
@@ -72,7 +77,7 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
       .slice(0, 8)
       .map((item): Entry => ({ kind: "item", id: item.id, item }));
     return [...found, ...matchingCommands];
-  }, [query, items, connected, onNavigate, onSync]);
+  }, [query, items, connected, onNavigate, onSync, onSignOut]);
 
   if (!open) return null;
 

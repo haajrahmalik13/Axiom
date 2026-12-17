@@ -47,7 +47,8 @@ Cloud project of your own. Access is read-only: Axiom never changes anything.
 2. **APIs & Services → Library**: enable **Google Classroom API** and **Gmail API**.
 3. **APIs & Services → OAuth consent screen** (Google Auth Platform):
    - User type: **External**. Fill in app name and your email.
-   - Under **Audience → Test users**, add the Google account(s) you will sign in with.
+   - Under **Audience → Test users**, add the Google account of every student who
+     will use Axiom (up to 100). Anyone not on the list is turned away by Google.
    - Leave the app in **Testing**. No verification is needed for test users.
 4. **Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**
@@ -55,17 +56,24 @@ Cloud project of your own. Access is read-only: Axiom never changes anything.
 5. Download the client JSON and save it as `credentials.json` in the project
    root (next to this README). It is gitignored. Never commit it.
 
-Then, with the server running:
+Then open http://localhost:5173 and choose **Continue with Google**.
 
-1. Open http://localhost:8000/auth/google/login and approve access.
-2. Import everything:
-   ```bash
-   curl -X POST http://localhost:8000/sync
-   ```
-3. See the results at http://localhost:8000/announcements.
+### Several students
 
-Your sign-in is stored in `token.json` (gitignored). `POST /auth/google/disconnect`
-removes it.
+Each student signs in with their own Google account and sees only their own
+items, statuses and Updates decisions. How it works:
+
+- Google's signed ID token says who signed in; that account id owns every row
+  (`user_id` on `announcements` and `reconciliation_decisions`).
+- The browser keeps a random session cookie (http-only, 30 days). The database
+  stores only its SHA-256 hash.
+- Each student's Google token is encrypted (Fernet) with a key from
+  `AXIOM_SECRET_KEY` or `database/secret.key` (created on first run, gitignored).
+- **Sign out** is at the bottom of the sidebar, and in search (⌘K) on a phone.
+
+Data saved before sign-in existed is unclaimed until the Google account that
+`token.json` belongs to signs in; then it moves to that account and `token.json`
+is deleted.
 
 ### Notes
 
@@ -73,7 +81,7 @@ removes it.
   Classroom or Gmail. If sign-in says the app is blocked, your school admin has
   restricted it. A personal account that joined the classes still works.
 - In Testing mode Google expires the sign-in after 7 days; sign in again when
-  `/sync` returns 401.
+  Sync says Google access expired.
 - Gmail import takes the last 30 days, skipping Promotions and Social. Change it
   with the `AXIOM_GMAIL_QUERY` environment variable (Gmail search syntax).
 
@@ -103,7 +111,8 @@ Settings (environment variables): `AXIOM_MODEL` (default `claude-opus-5-5`),
 | Endpoint | What it does |
 |---|---|
 | `GET /auth/google/login` | Start Google sign-in |
-| `GET /auth/status` | Whether Google is connected |
+| `GET /auth/status` | Who is signed in, and whether their Google access still works |
+| `POST /auth/signout` | End this browser's session |
 | `POST /sync` | Import and analyze new Classroom and Gmail items |
 | `POST /reanalyze?everything=` | Run AI analysis on stored items |
 | `GET /announcements?priority=&source=&include_noise=` | Analyzed items, most urgent first |

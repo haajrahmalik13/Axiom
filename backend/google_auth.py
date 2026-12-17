@@ -1,28 +1,37 @@
-"""Google OAuth: sign the user in and keep their access token.
+"""Google OAuth: sign students in and keep each one's access token.
 
-Phase 1 is single-user and local: the OAuth client secret lives in
-credentials.json and the user's token in token.json, both at the project
-root and both gitignored. Multi-user storage comes later.
+The OAuth client secret lives in credentials.json at the project root
+(gitignored). Each student's token is stored encrypted on their row in the
+users table (see accounts.py). token.json is only read once, to hand data
+saved before multi-user sign-in to its owner.
 """
 
+import json
 import os
+import time
 from pathlib import Path
 
 from google.auth.exceptions import RefreshError
 from google.auth.transport.requests import Request
+from google.oauth2 import id_token
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import Flow
+from googleapiclient.discovery import build
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 CLIENT_SECRETS_FILE = PROJECT_ROOT / "credentials.json"
-TOKEN_FILE = PROJECT_ROOT / "token.json"
+LEGACY_TOKEN_FILE = PROJECT_ROOT / "token.json"
 
 REDIRECT_URI = os.getenv(
     "AXIOM_REDIRECT_URI", "http://localhost:8000/auth/google/callback"
 )
 
-# Read-only access only: Axiom never changes anything in Classroom or Gmail.
+# Who you are (openid, email, profile), plus read-only access: Axiom never
+# changes anything in Classroom or Gmail.
 SCOPES = [
+    "openid",
+    "https://www.googleapis.com/auth/userinfo.email",
+    "https://www.googleapis.com/auth/userinfo.profile",
     "https://www.googleapis.com/auth/classroom.courses.readonly",
     "https://www.googleapis.com/auth/classroom.announcements.readonly",
     "https://www.googleapis.com/auth/classroom.coursework.me.readonly",
@@ -35,8 +44,9 @@ if REDIRECT_URI.startswith("http://localhost"):
     os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
 os.environ.setdefault("OAUTHLIB_RELAX_TOKEN_SCOPE", "1")
 
-# PKCE verifiers for sign-ins in progress, keyed by OAuth state.
-_pending_verifiers: dict[str, str] = {}
+# Sign-ins in progress: OAuth state -> (PKCE verifier, when it started).
+_pending: dict[str, tuple[str, float]] = {}
+PENDING_SECONDS = 600
 
 
 class GoogleNotConnected(Exception):
@@ -58,38 +68,51 @@ def _make_flow(state=None):
 
 
 def get_authorization_url():
-    """Return the Google consent-screen URL to send the user to."""
+    """Return (consent-screen URL, state). The caller ties state to the browser."""
     flow = _make_flow()
     url, state = flow.authorization_url(
-        access_type="offline",       # get a refresh token
-        prompt="consent",            # always return the refresh token
+        access_type="offline",             # get a refresh token
+        prompt="consent select_account",   # shared computers: always pick the account
         include_granted_scopes="true",
     )
-    _pending_verifiers[state] = flow.code_verifier
-    return url
+    now = time.time()
+    for old in [s for s, (_, t) in _pending.items() if now - t > PENDING_SECONDS]:
+        del _pending[old]
+    _pending[state] = (flow.code_verifier, now)
+    return url, state
 
 
 def finish_authorization(authorization_response, state):
-    """Exchange the callback URL for a token and save it."""
-    if state not in _pending_verifiers:
+    """Exchange the callback URL for a token.
+
+    Returns (credentials, identity) where identity is Google's verified
+    {"sub", "email", "name", "picture"} for the account that signed in.
+    """
+    verifier, _ = _pending.pop(state, (None, 0))
+    if verifier is None:
         raise ValueError("Unknown or expired sign-in attempt. Start again.")
 
     flow = _make_flow(state=state)
-    flow.code_verifier = _pending_verifiers.pop(state)
+    flow.code_verifier = verifier
     flow.fetch_token(authorization_response=authorization_response)
-    _save(flow.credentials)
+    creds = flow.credentials
+    # The ID token is signed by Google; checking it proves who signed in.
+    claims = id_token.verify_oauth2_token(
+        creds.id_token, Request(), creds.client_id, clock_skew_in_seconds=10)
+    identity = {k: claims.get(k) for k in ("sub", "email", "name", "picture")}
+    return creds, identity
 
 
-def get_credentials():
-    """Return valid credentials, refreshing them if they have expired."""
-    if not TOKEN_FILE.exists():
+def credentials_from_json(token_json):
+    """Usable credentials from a stored token, refreshed if needed.
+
+    Returns (credentials, refreshed_json or None). Raises GoogleNotConnected.
+    """
+    if not token_json:
         raise GoogleNotConnected("Google account not connected.")
-
-    creds = Credentials.from_authorized_user_file(str(TOKEN_FILE), SCOPES)
-
+    creds = Credentials.from_authorized_user_info(json.loads(token_json), SCOPES)
     if creds.valid:
-        return creds
-
+        return creds, None
     if creds.expired and creds.refresh_token:
         try:
             creds.refresh(Request())
@@ -97,24 +120,24 @@ def get_credentials():
             raise GoogleNotConnected(
                 "Google access expired or was revoked. Sign in again."
             ) from exc
-        _save(creds)
-        return creds
-
+        return creds, creds.to_json()
     raise GoogleNotConnected("Google token is invalid. Sign in again.")
 
 
-def is_connected():
+def legacy_account_email():
+    """Email of the account token.json belongs to, or None.
+
+    Used once, to give data saved before multi-user sign-in to its owner.
+    """
+    if not LEGACY_TOKEN_FILE.exists():
+        return None
     try:
-        get_credentials()
-        return True
+        creds, _ = credentials_from_json(LEGACY_TOKEN_FILE.read_text())
+        gmail = build("gmail", "v1", credentials=creds, cache_discovery=False)
+        return gmail.users().getProfile(userId="me").execute().get("emailAddress")
     except Exception:
-        return False
+        return None
 
 
-def disconnect():
-    TOKEN_FILE.unlink(missing_ok=True)
-
-
-def _save(creds):
-    TOKEN_FILE.write_text(creds.to_json())
-    TOKEN_FILE.chmod(0o600)
+def forget_legacy_token():
+    LEGACY_TOKEN_FILE.unlink(missing_ok=True)

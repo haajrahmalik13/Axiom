@@ -4,21 +4,22 @@ from typing import Literal
 from urllib.parse import urlencode
 
 from fastapi import FastAPI, Depends, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.database import Base, engine, get_db
-from backend.models import AnnouncementRecord, ReconciliationDecision
+from backend.database import engine, get_db, prepare
+from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import google_auth
+from backend import accounts, google_auth
+from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
 from backend.ai_analysis import make_analyzer
 
 
-Base.metadata.create_all(bind=engine)
+prepare(engine)
 
 app = FastAPI(title="Axiom AI")
 
@@ -64,10 +65,11 @@ def announcements(
     priority: str | None = None,
     source: str | None = None,
     include_noise: bool = False,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
     """Most urgent first. Noise (receipts, promos) is hidden unless asked for."""
-    query = db.query(AnnouncementRecord)
+    query = db.query(AnnouncementRecord).filter(AnnouncementRecord.user_id == user.id)
 
     if priority is not None:
         query = query.filter(
@@ -90,27 +92,44 @@ def announcements(
 
 # Google sign-in
 
+# Where the website runs; Google sign-in returns the user there.
+FRONTEND_URL = os.getenv("AXIOM_FRONTEND_URL", "http://localhost:5173")
+# Cookies only travel over https once the site is hosted.
+SECURE_COOKIES = FRONTEND_URL.startswith("https://")
+STATE_COOKIE = "axiom_oauth_state"
+
+
 @app.get("/auth/google/login")
 def google_login():
     try:
-        return RedirectResponse(google_auth.get_authorization_url())
+        url, state = google_auth.get_authorization_url()
     except FileNotFoundError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
-
-
-# Where the website runs; Google sign-in returns the user there.
-FRONTEND_URL = os.getenv("AXIOM_FRONTEND_URL", "http://localhost:5173")
+    response = RedirectResponse(url)
+    # Remember which sign-in this browser started. The callback checks it, so
+    # nobody can finish a sign-in they started on someone else's computer.
+    response.set_cookie(STATE_COOKIE, state, max_age=google_auth.PENDING_SECONDS,
+                        httponly=True, samesite="lax", secure=SECURE_COOKIES)
+    return response
 
 
 @app.get("/auth/google/callback")
-def google_callback(request: Request, state: str | None = None, error: str | None = None):
+def google_callback(request: Request, state: str | None = None, error: str | None = None,
+                    db: Session = Depends(get_db)):
     if error or not state:
         return _back_to_app(auth_error=error or "missing_state")
+    if request.cookies.get(STATE_COOKIE) != state:
+        return _back_to_app(auth_error="expired")
     try:
-        google_auth.finish_authorization(str(request.url), state)
+        creds, identity = google_auth.finish_authorization(str(request.url), state)
     except ValueError:
         return _back_to_app(auth_error="expired")
-    return _back_to_app(connected="1")
+    cookie = accounts.sign_in(db, identity, creds.to_json())
+    response = _back_to_app(connected="1")
+    response.delete_cookie(STATE_COOKIE)
+    response.set_cookie(accounts.COOKIE, cookie, max_age=accounts.SESSION_DAYS * 86400,
+                        httponly=True, samesite="lax", secure=SECURE_COOKIES)
+    return response
 
 
 def _back_to_app(**params):
@@ -118,29 +137,37 @@ def _back_to_app(**params):
 
 
 @app.get("/auth/status")
-def auth_status():
-    return {"google_connected": google_auth.is_connected()}
+def auth_status(request: Request, db: Session = Depends(get_db)):
+    user = accounts.optional_user(request, db)
+    if user is None:
+        return {"signed_in": False, "google_connected": False}
+    try:
+        accounts.google_credentials(db, user)
+        connected = True
+    except google_auth.GoogleNotConnected:
+        connected = False
+    return {"signed_in": True, "google_connected": connected,
+            "user": {"name": user.name, "email": user.email, "picture": user.picture}}
 
 
-@app.post("/auth/google/disconnect")
-def google_disconnect():
-    google_auth.disconnect()
-    return {"message": "Google account disconnected"}
+@app.post("/auth/signout")
+def sign_out(request: Request, db: Session = Depends(get_db)):
+    accounts.sign_out(db, request.cookies.get(accounts.COOKIE))
+    response = JSONResponse({"message": "Signed out"})
+    response.delete_cookie(accounts.COOKIE)
+    return response
 
 
 # Import from Classroom and Gmail
 
 @app.post("/sync")
-def sync(db: Session = Depends(get_db)):
+def sync(user: User = Depends(current_user), db: Session = Depends(get_db)):
     try:
-        creds = google_auth.get_credentials()
+        creds = accounts.google_credentials(db, user)
     except google_auth.GoogleNotConnected as exc:
-        raise HTTPException(
-            status_code=401,
-            detail=f"{exc} Visit /auth/google/login first."
-        )
+        raise HTTPException(status_code=401, detail=f"{exc} Sign in with Google again.")
     analyzer, ai_off_reason = make_analyzer()
-    summary = sync_all(db, creds, analyzer=analyzer)
+    summary = sync_all(db, creds, user_id=user.id, analyzer=analyzer)
     summary["ai"] = "on" if analyzer else ai_off_reason
     return summary
 
@@ -148,13 +175,14 @@ def sync(db: Session = Depends(get_db)):
 # Re-run AI analysis on stored items
 
 @app.post("/reanalyze")
-def reanalyze_items(everything: bool = False, db: Session = Depends(get_db)):
+def reanalyze_items(everything: bool = False, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
     """AI-analyze stored items that only have rule-based analysis (or all).
 
     Without AI credentials, re-runs the free rules (junk filter included).
     """
     analyzer, ai_off_reason = make_analyzer()
-    summary = reanalyze(db, analyzer, everything=everything)
+    summary = reanalyze(db, analyzer, user_id=user.id, everything=everything)
     summary["ai"] = "on" if analyzer else ai_off_reason
     return summary
 
@@ -169,8 +197,9 @@ def calendar():
 # Profile endpoint (placeholder)
 
 @app.get("/profile")
-def profile():
-    return {"name": "Haajrah"}
+def profile(user: User = Depends(current_user)):
+    """First name for greetings, from the Google account."""
+    return {"name": (user.name or "").split(" ")[0] or None}
 
 
 # Process and store an announcement
@@ -178,6 +207,7 @@ def profile():
 @app.post("/announcements", status_code=201)
 def receive_announcement(
     data: Announcement,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
     announcement = data.model_dump()
@@ -186,6 +216,7 @@ def receive_announcement(
     result = process_announcement(announcement)
 
     record = AnnouncementRecord(
+        user_id=user.id,
         id=data.id,
         title=data.title,
         content=data.content,
@@ -216,9 +247,10 @@ def receive_announcement(
 @app.get("/announcements/{announcement_id}")
 def get_announcement(
     announcement_id: str,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    record = db.get(AnnouncementRecord, announcement_id)
+    record = db.get(AnnouncementRecord, (user.id, announcement_id))
 
     if record is None:
         raise HTTPException(
@@ -234,9 +266,10 @@ def get_announcement(
 @app.delete("/announcements/{announcement_id}")
 def delete_announcement(
     announcement_id: str,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    record = db.get(AnnouncementRecord, announcement_id)
+    record = db.get(AnnouncementRecord, (user.id, announcement_id))
 
     if record is None:
         raise HTTPException(
@@ -256,9 +289,10 @@ def delete_announcement(
 def update_priority(
     announcement_id: str,
     data: PriorityUpdate,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    record = db.get(AnnouncementRecord, announcement_id)
+    record = db.get(AnnouncementRecord, (user.id, announcement_id))
 
     if record is None:
         raise HTTPException(
@@ -284,9 +318,10 @@ def update_priority(
 def update_status(
     announcement_id: str,
     data: StatusUpdate,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    record = db.get(AnnouncementRecord, announcement_id)
+    record = db.get(AnnouncementRecord, (user.id, announcement_id))
 
     if record is None:
         raise HTTPException(
@@ -303,32 +338,35 @@ def update_status(
 
 # Reconciliation: messages that describe the same thing
 
-def _proposals(db):
-    decided = {d.id for d in db.query(ReconciliationDecision.id).all()}
-    items = [r.analysis for r in db.query(AnnouncementRecord).all() if r.analysis]
+def _proposals(db, user):
+    decided = {d.id for d in db.query(ReconciliationDecision.id)
+               .filter(ReconciliationDecision.user_id == user.id)}
+    items = [r.analysis for r in db.query(AnnouncementRecord)
+             .filter(AnnouncementRecord.user_id == user.id) if r.analysis]
     return reconcile.find_proposals(items, decided=decided)
 
 
 @app.get("/reconciliations")
-def reconciliations(db: Session = Depends(get_db)):
+def reconciliations(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Pairs of items that look like one responsibility, conflicts first."""
-    return _proposals(db)
+    return _proposals(db, user)
 
 
 @app.post("/reconciliations/{proposal_id}")
 def decide_reconciliation(
     proposal_id: str,
     data: ReconcileDecision,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
-    proposal = next((p for p in _proposals(db) if p["id"] == proposal_id), None)
+    proposal = next((p for p in _proposals(db, user) if p["id"] == proposal_id), None)
     if proposal is None:
         raise HTTPException(status_code=404, detail="Nothing to reconcile with that id")
     if data.action == "apply" and proposal["kind"] != "conflict":
         raise HTTPException(status_code=422, detail="Only a conflict has values to apply")
 
-    older = db.get(AnnouncementRecord, proposal["older"]["item_id"])
-    newer = db.get(AnnouncementRecord, proposal["newer"]["item_id"])
+    older = db.get(AnnouncementRecord, (user.id, proposal["older"]["item_id"]))
+    newer = db.get(AnnouncementRecord, (user.id, proposal["newer"]["item_id"]))
     undo = None
     if data.action != "separate":
         older.analysis, newer.analysis, undo = reconcile.merge(
@@ -336,7 +374,7 @@ def decide_reconciliation(
         older.priority = older.analysis.get("priority")
 
     db.add(ReconciliationDecision(
-        id=proposal_id, action=data.action, older_id=older.id, newer_id=newer.id,
+        user_id=user.id, id=proposal_id, action=data.action, older_id=older.id, newer_id=newer.id,
         decided_at=reconcile.now_iso(), undo=undo))
     db.commit()
     return {"decision": data.action, "older": older.analysis, "newer": newer.analysis}
@@ -345,15 +383,16 @@ def decide_reconciliation(
 @app.delete("/reconciliations/{proposal_id}")
 def undo_reconciliation(
     proposal_id: str,
+    user: User = Depends(current_user),
     db: Session = Depends(get_db)
 ):
     """Undo a decision: both items go back to exactly how they were."""
-    decision = db.get(ReconciliationDecision, proposal_id)
+    decision = db.get(ReconciliationDecision, (user.id, proposal_id))
     if decision is None:
         raise HTTPException(status_code=404, detail="No decision with that id")
 
-    older = db.get(AnnouncementRecord, decision.older_id)
-    newer = db.get(AnnouncementRecord, decision.newer_id)
+    older = db.get(AnnouncementRecord, (user.id, decision.older_id))
+    newer = db.get(AnnouncementRecord, (user.id, decision.newer_id))
     if decision.undo and older is not None and newer is not None:
         older.analysis, newer.analysis = reconcile.unmerge(
             older.analysis, newer.analysis, decision.undo, proposal_id)

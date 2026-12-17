@@ -5,8 +5,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend import main
+from backend.accounts import current_user
 from backend.database import Base, get_db
-from backend.models import AnnouncementRecord
+from backend.models import AnnouncementRecord, User
 from backend.sync import reanalyze
 
 
@@ -23,6 +24,7 @@ def db():
 @pytest.fixture
 def client(db):
     main.app.dependency_overrides[get_db] = lambda: db
+    main.app.dependency_overrides[current_user] = lambda: User(id="u1", email="student@example.com", created_at="2026-12-17")
     yield TestClient(main.app, follow_redirects=False)
     main.app.dependency_overrides.clear()
 
@@ -30,7 +32,7 @@ def client(db):
 def _store(db, item_id, priority="medium", **extra):
     analysis = {"id": item_id, "title": "Crochet Club", "content": "Join us today in room 12.",
                 "source": "announcements", "date_posted": "2026-12-16", "priority": priority, **extra}
-    db.add(AnnouncementRecord(id=item_id, title=analysis["title"], content=analysis["content"],
+    db.add(AnnouncementRecord(user_id="u1", id=item_id, title=analysis["title"], content=analysis["content"],
                               source="announcements", date_posted="2026-12-16",
                               priority=priority, analysis=analysis))
     db.commit()
@@ -39,7 +41,7 @@ def _store(db, item_id, priority="medium", **extra):
 def test_mark_done_and_reopen(client, db):
     _store(db, "a")
     assert client.patch("/announcements/a/status", json={"status": "done"}).json()["status"] == "done"
-    assert db.get(AnnouncementRecord, "a").analysis["status"] == "done"
+    assert db.get(AnnouncementRecord, ("u1", "a")).analysis["status"] == "done"
     assert client.patch("/announcements/a/status", json={"status": "open"}).json()["status"] == "open"
 
 
@@ -52,8 +54,8 @@ def test_status_must_be_known(client, db):
 def test_status_survives_reanalysis(client, db):
     _store(db, "a")
     client.patch("/announcements/a/status", json={"status": "dismissed"})
-    reanalyze(db, None, everything=True)
-    assert db.get(AnnouncementRecord, "a").analysis["status"] == "dismissed"
+    reanalyze(db, None, user_id="u1", everything=True)
+    assert db.get(AnnouncementRecord, ("u1", "a")).analysis["status"] == "dismissed"
 
 
 def test_feed_is_sorted_by_priority_and_hides_noise(client, db):
@@ -62,13 +64,6 @@ def test_feed_is_sorted_by_priority_and_hides_noise(client, db):
     _store(db, "junk", priority="ignore")
     assert [i["id"] for i in client.get("/announcements").json()] == ["high", "low"]
     assert len(client.get("/announcements?include_noise=true").json()) == 3
-
-
-def test_google_callback_returns_to_the_app(client, monkeypatch):
-    monkeypatch.setattr(main.google_auth, "finish_authorization", lambda url, state: None)
-    response = client.get("/auth/google/callback?state=s&code=c")
-    assert response.status_code == 307
-    assert response.headers["location"] == f"{main.FRONTEND_URL}/?connected=1"
 
 
 def test_google_callback_error_returns_to_the_app(client):

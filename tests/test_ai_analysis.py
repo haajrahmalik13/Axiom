@@ -200,22 +200,22 @@ class FakeAnalyzer:
 def test_sync_runs_ai_on_new_items_only(db):
     analyzer = FakeAnalyzer()
     sources = {"announcements": lambda creds: [ITEM]}
-    sync_all(db, None, sources=sources, analyzer=analyzer)
-    sync_all(db, None, sources=sources, analyzer=analyzer)
+    sync_all(db, None, user_id="u1", sources=sources, analyzer=analyzer)
+    sync_all(db, None, user_id="u1", sources=sources, analyzer=analyzer)
 
     assert analyzer.seen == ["slide-1"]
-    assert db.get(AnnouncementRecord, "slide-1").analysis["analyzed_by"] == "ai"
+    assert db.get(AnnouncementRecord, ("u1", "slide-1")).analysis["analyzed_by"] == "ai"
 
 
 def test_reanalyze_upgrades_rule_only_items(db):
-    sync_all(db, None, sources={"announcements": lambda creds: [ITEM]})
-    assert db.get(AnnouncementRecord, "slide-1").analysis["analyzed_by"] == "rules"
+    sync_all(db, None, user_id="u1", sources={"announcements": lambda creds: [ITEM]})
+    assert db.get(AnnouncementRecord, ("u1", "slide-1")).analysis["analyzed_by"] == "rules"
 
-    assert reanalyze(db, FakeAnalyzer()) == {"analyzed": 1, "failed": 0}
-    record = db.get(AnnouncementRecord, "slide-1")
+    assert reanalyze(db, FakeAnalyzer(), user_id="u1") == {"analyzed": 1, "failed": 0}
+    record = db.get(AnnouncementRecord, ("u1", "slide-1"))
     assert record.analysis["analyzed_by"] == "ai"
     assert record.priority == "medium"
     assert record.analysis["school"] == "Trudeau HS"
 
-    assert reanalyze(db, FakeAnalyzer()) == {"analyzed": 0, "failed": 0}
-    assert reanalyze(db, FakeAnalyzer(), everything=True) == {"analyzed": 1, "failed": 0}
+    assert reanalyze(db, FakeAnalyzer(), user_id="u1") == {"analyzed": 0, "failed": 0}
+    assert reanalyze(db, FakeAnalyzer(), user_id="u1", everything=True) == {"analyzed": 1, "failed": 0}

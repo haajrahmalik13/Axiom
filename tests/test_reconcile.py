@@ -7,8 +7,9 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from backend import main, reconcile
+from backend.accounts import current_user
 from backend.database import Base, get_db
-from backend.models import AnnouncementRecord
+from backend.models import AnnouncementRecord, User
 from backend.reconcile import find_proposals
 from backend.sync import analyze_with_rules, apply_overrides, reanalyze
 
@@ -117,8 +118,9 @@ def db():
 def client(db, monkeypatch):
     monkeypatch.setattr(reconcile, "today", lambda: TODAY)
     main.app.dependency_overrides[get_db] = lambda: db
+    main.app.dependency_overrides[current_user] = lambda: User(id="u1", email="student@example.com", created_at="2026-12-17")
     for analysis in (lab_post(), lab_extension()):
-        db.add(AnnouncementRecord(id=analysis["id"], title=analysis["title"],
+        db.add(AnnouncementRecord(user_id="u1", id=analysis["id"], title=analysis["title"],
                                   content=analysis["content"], source=analysis["source"],
                                   date_posted=analysis["date_posted"],
                                   priority=analysis["priority"], analysis=analysis))
@@ -141,8 +143,8 @@ def test_apply_changes_the_deadline_and_records_history(client, db):
     assert body["newer"]["status"] == "dismissed" and body["newer"]["merged_into"] == "cls-1"
     assert client.get("/reconciliations").json() == []
 
-    reanalyze(db, None, everything=True)
-    stored = db.get(AnnouncementRecord, "cls-1").analysis
+    reanalyze(db, None, user_id="u1", everything=True)
+    stored = db.get(AnnouncementRecord, ("u1", "cls-1")).analysis
     assert stored["deadline"] == "2026-12-21" and stored["history"]
 
 
@@ -157,17 +159,17 @@ def test_separate_stops_asking_and_changes_nothing(client, db):
     p = _only_proposal(client)
     client.post(f"/reconciliations/{p['id']}", json={"action": "separate"})
     assert client.get("/reconciliations").json() == []
-    assert db.get(AnnouncementRecord, "mail-1").analysis.get("status", "open") == "open"
-    assert db.get(AnnouncementRecord, "cls-1").analysis["deadline"] == "2026-12-18"
+    assert db.get(AnnouncementRecord, ("u1", "mail-1")).analysis.get("status", "open") == "open"
+    assert db.get(AnnouncementRecord, ("u1", "cls-1")).analysis["deadline"] == "2026-12-18"
 
 
 def test_undo_restores_both_items(client, db):
-    before = dict(db.get(AnnouncementRecord, "cls-1").analysis)
+    before = dict(db.get(AnnouncementRecord, ("u1", "cls-1")).analysis)
     p = _only_proposal(client)
     client.post(f"/reconciliations/{p['id']}", json={"action": "apply"})
     assert client.delete(f"/reconciliations/{p['id']}").status_code == 200
-    assert db.get(AnnouncementRecord, "cls-1").analysis == before
-    newer = db.get(AnnouncementRecord, "mail-1").analysis
+    assert db.get(AnnouncementRecord, ("u1", "cls-1")).analysis == before
+    newer = db.get(AnnouncementRecord, ("u1", "mail-1")).analysis
     assert newer["status"] == "open" and "merged_into" not in newer
     assert _only_proposal(client)["id"] == p["id"]
 

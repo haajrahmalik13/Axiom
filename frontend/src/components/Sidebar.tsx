@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { LOGIN_URL } from "../api";
+import { LOGIN_URL, type Account } from "../api";
 import { VIEWS, type View } from "../lib/routes";
 import { Icon, Wordmark } from "./Icon";
 import { cx } from "./ui";
@@ -25,6 +25,8 @@ interface Props {
   view: View;
   counts: Partial<Record<View, number>>;
   connected: boolean;
+  account: Account | null;
+  onSignOut: () => void;
   syncing: boolean;
   lastSynced: number | null;
   onNavigate: (view: View) => void;
@@ -32,7 +34,7 @@ interface Props {
   onSearch: () => void;
 }
 
-export function Sidebar({ view, counts, connected, syncing, lastSynced, onNavigate, onSync, onSearch }: Props) {
+export function Sidebar({ view, counts, connected, account, onSignOut, syncing, lastSynced, onNavigate, onSync, onSearch }: Props) {
   const now = useNow(30_000);
   return (
     <>
@@ -64,12 +66,19 @@ export function Sidebar({ view, counts, connected, syncing, lastSynced, onNaviga
         </ul>
 
         <div className="sidebar-foot">
-          {connected ? (
-            <div className="source-status">
-              <span className="status-dot is-on" />
-              <span>Google connected</span>
+          {account && (
+            <div className="account">
+              {account.picture
+                ? <img className="avatar" src={account.picture} alt="" referrerPolicy="no-referrer" />
+                : <span className="avatar">{(account.name ?? account.email).charAt(0).toUpperCase()}</span>}
+              <span className="account-text">
+                <span className="account-name">{account.name ?? "Signed in"}</span>
+                <span className="account-email">{account.email}</span>
+              </span>
+              <button className="account-out" onClick={onSignOut} title="Sign out">Sign out</button>
             </div>
-          ) : (
+          )}
+          {!connected && (
             <a className="source-status is-off" href={LOGIN_URL}>
               <span className="status-dot" />
               <span>Google disconnected · <u>Reconnect</u></span>

@@ -31,8 +31,8 @@ SOURCES = {
 }
 
 
-def sync_all(db, creds, sources=None, analyzer=None):
-    """Fetch every source and store items not seen before.
+def sync_all(db, creds, *, user_id, sources=None, analyzer=None):
+    """Fetch every source and store items not seen before, for one student.
 
     analyzer: an ai_analysis.Analyzer, or None for rule-based analysis only.
     Returns a summary per source: {"added": n, "skipped": n} or {"error": msg}.
@@ -52,14 +52,14 @@ def sync_all(db, creds, sources=None, analyzer=None):
             if item["id"] in seen:
                 continue
             seen.add(item["id"])
-            existing = db.get(AnnouncementRecord, item["id"])
+            existing = db.get(AnnouncementRecord, (user_id, item["id"]))
             if existing is None:
                 new.append(item)
             elif refresh(existing, item):
                 updated += 1
 
         for result in analyze_all(new, analyzer):
-            db.add(_record(result))
+            db.add(_record(result, user_id))
         db.commit()
         summary[name] = {"added": len(new), "skipped": len(items) - len(new)}
         if updated:
@@ -68,12 +68,12 @@ def sync_all(db, creds, sources=None, analyzer=None):
     return summary
 
 
-def reanalyze(db, analyzer, everything=False):
-    """Re-run analysis on stored items: those not yet AI-analyzed, or all.
+def reanalyze(db, analyzer, *, user_id, everything=False):
+    """Re-run analysis on one student's stored items: those not yet AI-analyzed, or all.
 
     With analyzer=None only the free rules (junk filter included) are re-run.
     """
-    records = db.query(AnnouncementRecord).all()
+    records = db.query(AnnouncementRecord).filter(AnnouncementRecord.user_id == user_id).all()
     if not everything and analyzer is not None:
         records = [r for r in records if (r.analysis or {}).get("analyzed_by") != "ai"]
 
@@ -154,8 +154,9 @@ AI_FIELDS = {
 }
 
 
-def _record(result):
+def _record(result, user_id):
     return AnnouncementRecord(
+        user_id=user_id,
         id=result["id"],
         title=result["title"],
         content=result["content"],

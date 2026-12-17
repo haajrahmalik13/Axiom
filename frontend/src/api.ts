@@ -7,6 +7,9 @@ export const LOGIN_URL = `${BASE}/auth/google/login`;
 
 export class ServerUnreachable extends Error {}
 
+export interface Account { name: string | null; email: string; picture: string | null }
+export interface AuthStatus { signed_in: boolean; google_connected: boolean; user?: Account }
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -30,7 +33,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   items: () => request<Item[]>("/announcements?include_noise=true"),
-  authStatus: () => request<{ google_connected: boolean }>("/auth/status"),
+  authStatus: () => request<AuthStatus>("/auth/status"),
+  signOut: () => request<{ message: string }>("/auth/signout", { method: "POST" }),
   profile: () => request<{ name?: string }>("/profile"),
   sync: () => request<SyncResult>("/sync", { method: "POST" }),
   setStatus: (id: string, status: Status) =>

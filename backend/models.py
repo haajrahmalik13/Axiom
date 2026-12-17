@@ -1,9 +1,38 @@
 from sqlalchemy import Column, String, JSON
 from backend.database import Base
 
+
+class User(Base):
+    """A student who signed in with Google."""
+    __tablename__ = "users"
+
+    id = Column(String, primary_key=True)       # Google's stable account id ("sub")
+    email = Column(String, nullable=False)
+    name = Column(String)
+    picture = Column(String)
+    token = Column(String)                      # Google token, encrypted (backend/crypto.py)
+    created_at = Column(String, nullable=False)
+    last_sign_in = Column(String)
+
+
+class SessionRecord(Base):
+    """A signed-in browser. Only a hash of the cookie is stored, so a copy of
+    the database can't be used to sign in as anyone."""
+    __tablename__ = "sessions"
+
+    id = Column(String, primary_key=True)       # sha256 of the cookie value
+    user_id = Column(String, nullable=False, index=True)
+    created_at = Column(String, nullable=False)
+    expires_at = Column(String, nullable=False)
+
+
+# Items and decisions belong to one student. The key is (user_id, id) because
+# two classmates see the same Classroom post, with the same id.
+
 class AnnouncementRecord(Base):
     __tablename__ = "announcements"
 
+    user_id = Column(String, primary_key=True)
     id = Column(String, primary_key=True)
     title = Column(String, nullable=False)
     content = Column(String, nullable=False)
@@ -12,11 +41,13 @@ class AnnouncementRecord(Base):
     priority = Column(String)
     analysis = Column(JSON)
 
+
 class ReconciliationDecision(Base):
     """A student's answer to a reconciliation proposal, kept so it is never
     asked again and can be undone."""
     __tablename__ = "reconciliation_decisions"
 
+    user_id = Column(String, primary_key=True)
     id = Column(String, primary_key=True)
     action = Column(String, nullable=False)  # apply | keep | separate
     older_id = Column(String, nullable=False)

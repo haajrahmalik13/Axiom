@@ -10,3 +10,4 @@ credentials.json
 database/*.db
 node_modules/
 frontend/dist/
+database/secret.key

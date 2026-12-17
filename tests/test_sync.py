@@ -32,10 +32,10 @@ def _item(item_id, content="The HOSA exam is on November 20 at 3:30 PM."):
 
 
 def test_sync_stores_and_analyzes_new_items(db):
-    summary = sync_all(db, creds=None, sources={"gmail": lambda creds: [_item("g1")]})
+    summary = sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [_item("g1")]})
 
     assert summary == {"gmail": {"added": 1, "skipped": 0}}
-    record = db.get(AnnouncementRecord, "g1")
+    record = db.get(AnnouncementRecord, ("u1", "g1"))
     assert record.analysis["analyzed"] is True
     assert record.analysis["event_date"] == "2026-11-20"
     assert record.analysis["club"] == "HOSA"
@@ -43,8 +43,8 @@ def test_sync_stores_and_analyzes_new_items(db):
 
 def test_sync_skips_items_already_stored(db):
     sources = {"gmail": lambda creds: [_item("g1")]}
-    sync_all(db, creds=None, sources=sources)
-    summary = sync_all(db, creds=None, sources=sources)
+    sync_all(db, None, user_id="u1", sources=sources)
+    summary = sync_all(db, None, user_id="u1", sources=sources)
 
     assert summary == {"gmail": {"added": 0, "skipped": 1}}
     assert db.query(AnnouncementRecord).count() == 1
@@ -52,7 +52,7 @@ def test_sync_skips_items_already_stored(db):
 
 def test_sync_skips_duplicates_within_one_batch(db):
     sources = {"gmail": lambda creds: [_item("g1"), _item("g1")]}
-    summary = sync_all(db, creds=None, sources=sources)
+    summary = sync_all(db, None, user_id="u1", sources=sources)
 
     assert summary == {"gmail": {"added": 1, "skipped": 1}}
 
@@ -61,7 +61,7 @@ def test_one_failing_source_does_not_stop_the_others(db):
     def broken(creds):
         raise RuntimeError("Classroom API disabled")
 
-    summary = sync_all(db, creds=None, sources={
+    summary = sync_all(db, None, user_id="u1", sources={
         "classroom": broken,
         "gmail": lambda creds: [_item("g1")],
     })
@@ -72,8 +72,8 @@ def test_one_failing_source_does_not_stop_the_others(db):
 
 def test_extra_source_fields_are_kept_in_analysis(db):
     item = {**_item("c1"), "source": "classroom", "due_date": "2026-11-21", "url": "https://x"}
-    sync_all(db, creds=None, sources={"classroom": lambda creds: [item]})
+    sync_all(db, None, user_id="u1", sources={"classroom": lambda creds: [item]})
 
-    analysis = db.get(AnnouncementRecord, "c1").analysis
+    analysis = db.get(AnnouncementRecord, ("u1", "c1")).analysis
     assert analysis["due_date"] == "2026-11-21"
     assert analysis["url"] == "https://x"

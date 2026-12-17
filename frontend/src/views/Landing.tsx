@@ -50,7 +50,7 @@ export function Landing() {
           </a>
           <p className="fine">
             <Icon name="shield" size={14} />
-            Read-only. Axiom can't send, edit or delete anything.
+            Read-only. Axiom can't send, edit or delete anything. Only you see what it reads for you.
           </p>
           <p className="fine">
             School account blocked by your board? Sign in with a personal account and forward your Classroom emails to it.
