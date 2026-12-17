@@ -8,7 +8,8 @@ import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO, longDate } from "../lib/time";
 import { isNoise, presentTitle, timeRange } from "../lib/present";
 import { buildHorizon } from "../lib/horizon";
-import { colorFor, week, type Load, type Slot } from "../lib/day";
+import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
+import { dayEntries, duration, ideasFor, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
 import type { View } from "../lib/routes";
 
@@ -63,10 +64,6 @@ export function Today({
   const todaySlots = days[0].slots;
   const update = proposals[0];
 
-  const comingUp = useMemo(
-    () => days.slice(1).flatMap((d) => d.slots.filter((s) => !s.done).map((s) => ({ ...s, date: d.date }))).slice(0, 3),
-    [days],
-  );
   const nextDeadline = useMemo(() => {
     for (const d of days.slice(1)) {
       const slot = d.slots.find((s) => s.kind === "deadline" && !s.done);
@@ -85,9 +82,17 @@ export function Today({
   const isToday = selected === today;
   const word = dayWord(selected, today);
 
-  // Where the "now" line goes: before the first timed slot that hasn't started.
-  const nowIndex = isToday ? day.slots.findIndex((s) => s.minutes !== null && s.minutes > now) : -1;
-  const anyTimed = day.slots.some((s) => s.minutes !== null);
+  const ideas = useMemo(() => (selected >= today ? ideasFor(items, selected) : []), [items, selected, today]);
+  const entries = useMemo(
+    () => (selected >= today ? dayEntries(day.slots, ideas, isToday ? now : null) : dayEntries(day.slots, [], null).filter((e) => e.kind === "slot")),
+    [day.slots, ideas, isToday, now, selected, today],
+  );
+  const open = days.flatMap((d) => d.slots.filter((s) => !s.done));
+  const glance = {
+    deadlines: open.filter((s) => s.kind === "deadline").length,
+    events: open.filter((s) => s.kind === "event").length,
+    freeDays: days.filter((d) => d.load === "free").length,
+  };
 
   return (
     <div className="view today-v">
@@ -131,44 +136,12 @@ export function Today({
             </div>
           )}
 
-          {comingUp.length > 0 && (
-            <section className="side-block">
-              <h3 className="side-label">Coming up</h3>
-              {comingUp.map((s) => {
-                const diff = daysBetween(today, s.date);
-                const range = s.kind === "event" ? timeRange(s.item) : null;
-                return (
-                  <button key={`${s.item.id}-${s.kind}`} className="soon" onClick={() => onOpen(s.item.id)}>
-                    <span className="soon-dot" style={{ background: colorFor(s.item) }} />
-                    <span className="soon-text">
-                      <b>{presentTitle(s.item).title}</b>
-                      <span>{s.kind === "deadline" ? "Due " : ""}{fromISO(s.date).toLocaleDateString("en-US", { weekday: "long" })}{range ? `, ${range}` : ""}</span>
-                    </span>
-                    <span className="soon-chip" style={{ background: colorFor(s.item) }}>{diff === 1 ? "Tomorrow" : `${diff} days`}</span>
-                  </button>
-                );
-              })}
-            </section>
-          )}
-
-          <section className="side-block">
-            <h3 className="side-label">This week</h3>
-            <div className="week-grid" role="listbox" aria-label="Pick a day">
-              {days.map((d) => (
-                <button key={d.date} role="option" aria-selected={selected === d.date}
-                  aria-label={`${longDate(d.date)}: ${LOAD_LABEL[d.load]}`}
-                  className={cx("wk", selected === d.date && "is-selected", d.date === today && "is-today")}
-                  onClick={() => setSelected(d.date)}>
-                  <span className="wk-dow">{fromISO(d.date).toLocaleDateString("en-US", { weekday: "short" })}</span>
-                  <span className="wk-n mono">{fromISO(d.date).getDate()}</span>
-                  <span className={`wk-load load-${d.load}`} />
-                </button>
-              ))}
-            </div>
-            <div className="wk-key">
-              <span><i className="load-light" />Light</span>
-              <span><i className="load-busy" />Busy</span>
-              <span><i className="load-heavy" />Heavy</span>
+          <section className="glance" aria-label="The next seven days">
+            <h3 className="side-label">Next 7 days</h3>
+            <div className="glance-row">
+              <div><b className="mono" style={{ color: "var(--amber)" }}>{glance.deadlines}</b><span>{glance.deadlines === 1 ? "deadline" : "deadlines"}</span></div>
+              <div><b className="mono" style={{ color: "var(--iris)" }}>{glance.events}</b><span>{glance.events === 1 ? "event" : "events"}</span></div>
+              <div><b className="mono" style={{ color: "var(--jade)" }}>{glance.freeDays}</b><span>{glance.freeDays === 1 ? "free day" : "free days"}</span></div>
             </div>
           </section>
 
@@ -207,24 +180,36 @@ export function Today({
 
           <ScheduleConflicts items={items} date={selected} onOpen={onOpen} />
 
-          {total === 0 ? (
-            <div className="tl-empty">
-              <Axi mood="happy" size={64} />
-              <div>
-                <b>Nothing on {isToday ? "today" : word}.</b>
-                <p>Free time! Nothing Axiom has read lands on this day.</p>
-              </div>
-            </div>
-          ) : (
-            <ol className="timeline">
-              {day.slots.map((slot, i) => (
-                <Row key={`${slot.item.id}-${slot.kind}`} slot={slot} showNow={i === nowIndex} now={now}
-                  sameAsAbove={i > 0 && slotLabel(day.slots[i - 1]) === slotLabel(slot) && i !== nowIndex}
-                  selected={selectedId === slot.item.id} onOpen={onOpen} onStatus={onStatus} />
+          <ol className="timeline">
+            {entries.map((entry, i) => {
+              if (entry.kind === "now") return <li key="now" className="tl-now" aria-hidden="true"><span>{formatTime(now)}</span></li>;
+              if (entry.kind === "free") {
+                return <FreeRow key={`free-${entry.gap.start}`} gap={entry.gap} idea={entry.idea} today={today}
+                  anyIdeas={ideas.length > 0} onOpen={onOpen} />;
+              }
+              const prev = entries[i - 1];
+              return (
+                <Row key={`${entry.slot.item.id}-${entry.slot.kind}`} slot={entry.slot}
+                  sameAsAbove={prev?.kind === "slot" && slotLabel(prev.slot) === slotLabel(entry.slot)}
+                  selected={selectedId === entry.slot.item.id} onOpen={onOpen} onStatus={onStatus} />
+              );
+            })}
+            {entries.length === 0 && (
+              <li className="tl-empty">
+                <Axi mood="happy" size={56} />
+                <div><b>Nothing happened on {word}.</b><p>Axiom didn't find anything dated this day.</p></div>
+              </li>
+            )}
+          </ol>
+
+          <section className="week-cards" aria-label="The rest of your week">
+            <h3 className="side-label">The rest of your week</h3>
+            <div className="wc-grid">
+              {days.slice(1).map((d) => (
+                <WeekCard key={d.date} day={d} selected={selected === d.date} onPick={() => setSelected(selected === d.date ? today : d.date)} />
               ))}
-              {isToday && anyTimed && nowIndex === -1 && <li className="tl-now" aria-hidden="true"><span>{formatTime(now)}</span></li>}
-            </ol>
-          )}
+            </div>
+          </section>
         </section>
       </div>
     </div>
@@ -236,8 +221,8 @@ function slotLabel(slot: Slot): string {
   return slot.minutes !== null ? formatTime(slot.minutes) : slot.kind === "deadline" ? "Due" : "Any time";
 }
 
-function Row({ slot, showNow, now, selected, sameAsAbove, onOpen, onStatus }: {
-  slot: Slot; showNow: boolean; now: number; selected: boolean; sameAsAbove: boolean;
+function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
+  slot: Slot; selected: boolean; sameAsAbove: boolean;
   onOpen: (id: string) => void; onStatus: (id: string, status: Status) => void;
 }) {
   const { item, kind, done } = slot;
@@ -247,7 +232,6 @@ function Row({ slot, showNow, now, selected, sameAsAbove, onOpen, onStatus }: {
   const sub = kind === "deadline" ? `Due · ${context}` : range ? `${context} · ${range}` : context;
   return (
     <>
-      {showNow && <li className="tl-now" aria-hidden="true"><span>{formatTime(now)}</span></li>}
       <li className={cx("tl-row", done && "is-done", selected && "is-selected")} style={{ "--c": colorFor(item) } as React.CSSProperties}>
         <span className="tl-time mono">{label}</span>
         <span className="tl-dot" aria-hidden="true" />
@@ -266,5 +250,70 @@ function Row({ slot, showNow, now, selected, sameAsAbove, onOpen, onStatus }: {
         </div>
       </li>
     </>
+  );
+}
+
+
+function dueWord(date: string, today: string): string {
+  const diff = daysBetween(today, date);
+  if (diff === 1) return "tomorrow";
+  if (diff < 7) return fromISO(date).toLocaleDateString("en-US", { weekday: "long" });
+  return fromISO(date).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** A stretch with nothing on it, and (if there is one) something worth starting early. */
+function FreeRow({ gap, idea, today, anyIdeas, onOpen }: {
+  gap: Gap; idea: Idea | null; today: string; anyIdeas: boolean; onOpen: (id: string) => void;
+}) {
+  return (
+    <li className="tl-row tl-free">
+      <span className="tl-time mono">{formatTime(gap.start)}</span>
+      <span className="tl-dot" aria-hidden="true" />
+      <div className="free-card">
+        <div className="free-head">
+          <b>Free · {duration(gap.end - gap.start)}</b>
+          <span className="mono">{formatTime(gap.start)} – {formatTime(gap.end)}</span>
+        </div>
+        {idea ? (
+          <button className="free-idea" onClick={() => onOpen(idea.item.id)}>
+            <Icon name="sparkle" size={14} />
+            <span>Get ahead on <b>{presentTitle(idea.item).title}</b>, due {dueWord(idea.due, today)}</span>
+            <Icon name="arrow" size={14} />
+          </button>
+        ) : (
+          <p className="free-none">{anyIdeas ? "Yours to use." : "Nothing due in the next two weeks. This time is yours."}</p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+const MAX_CHIPS = 3;
+
+/** One upcoming day: how busy it is and what's on it. Tap to see its timeline. */
+function WeekCard({ day, selected, onPick }: { day: WeekDay; selected: boolean; onPick: () => void }) {
+  const date = fromISO(day.date);
+  const shown = day.slots.slice(0, MAX_CHIPS);
+  return (
+    <button className={cx("wc", selected && "is-selected")} onClick={onPick} aria-pressed={selected}
+      aria-label={`${longDate(day.date)}: ${LOAD_LABEL[day.load]}`}>
+      <span className="wc-head">
+        <span className="wc-dow">{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
+        <span className="wc-n mono">{date.getDate()}</span>
+        <span className={`wc-load load-${day.load}`}>{LOAD_LABEL[day.load]}</span>
+      </span>
+      {shown.length ? (
+        <span className="wc-chips">
+          {shown.map((s) => (
+            <span key={`${s.item.id}-${s.kind}`} className={cx("wc-chip", s.done && "is-done")} style={{ "--c": colorFor(s.item) } as React.CSSProperties}>
+              {s.kind === "deadline" && <em>Due</em>}{presentTitle(s.item).title}
+            </span>
+          ))}
+          {day.slots.length > MAX_CHIPS && <span className="wc-more">+{day.slots.length - MAX_CHIPS} more</span>}
+        </span>
+      ) : (
+        <span className="wc-empty">Nothing yet</span>
+      )}
+    </button>
   );
 }

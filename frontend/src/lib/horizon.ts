@@ -5,7 +5,7 @@ import { deadlineOf, eventOf, isClosed, isNoise, senderName } from "./present";
 export type Kind = "research" | "hackathon" | "competition" | "scholarship" | "internship" | "volunteer" | "program";
 
 /** Checked in order: the first kind whose words appear decides the card's icon and label. */
-const KINDS: { kind: Kind; label: string; icon: IconName; words: RegExp }[] = [
+export const KINDS: { kind: Kind; label: string; icon: IconName; words: RegExp }[] = [
   { kind: "hackathon", label: "Hackathon", icon: "code", words: /\b(hackathons?|hack day|game jam)\b/gi },
   { kind: "research", label: "Research", icon: "flask", words: /\b(research|fellowships?|lab placement|mentorship)\b/gi },
   { kind: "scholarship", label: "Scholarship", icon: "classroom", words: /\b(scholarships?|bursar(?:y|ies)|awards?)\b/gi },

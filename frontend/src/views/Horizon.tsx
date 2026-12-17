@@ -1,8 +1,9 @@
 import { useMemo, useState } from "react";
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
-import { Empty, ItemLine, cx } from "../components/ui";
-import { buildHorizon, type Opportunity } from "../lib/horizon";
+import { ItemLine, cx } from "../components/ui";
+import { Axi } from "../components/Axi";
+import { KINDS, buildHorizon, type Opportunity } from "../lib/horizon";
 import { daysBetween, shortDate } from "../lib/time";
 
 interface Props {
@@ -35,11 +36,7 @@ export function Horizon({ items, today, selectedId, onOpen }: Props) {
         </p>
       </header>
 
-      {all.length === 0 && (
-        <Empty icon="horizon" title="No opportunities found yet">
-          Axiom watches for hackathons, scholarships, research programs, competitions, internships and volunteering. They'll appear here when you're sent one.
-        </Empty>
-      )}
+      {current.length === 0 && <Radar all={all} />}
 
       {current.length > 0 && (
         <section className="opp-list">
@@ -61,6 +58,34 @@ export function Horizon({ items, today, selectedId, onOpen }: Props) {
         </p>
       )}
     </div>
+  );
+}
+
+/** Nothing open: say so kindly, and show what Axiom is watching for. */
+function Radar({ all }: { all: Opportunity[] }) {
+  const watched = KINDS.filter((k) => k.kind !== "program");
+  return (
+    <section className="radar">
+      <div className="radar-head">
+        <Axi mood="curious" size={72} />
+        <div>
+          <b>Nothing open right now.</b>
+          <p>Axiom checks every message you get for these. When one shows up, it lands here with its closing date.</p>
+        </div>
+      </div>
+      <div className="radar-grid">
+        {watched.map((k) => {
+          const found = all.filter((o) => o.kind === k.kind).length;
+          return (
+            <div key={k.kind} className={cx("radar-tile", found > 0 && "has-found")}>
+              <span className="radar-icon"><Icon name={k.icon} size={18} /></span>
+              <b>{k.label}</b>
+              <span>{found ? `${found} found, closed` : "None yet"}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }
 

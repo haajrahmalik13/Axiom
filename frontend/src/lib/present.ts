@@ -45,6 +45,13 @@ export function startMinutes(item: Item): number | null {
   return parseTime(item.event_time);
 }
 
+/** End of an event in minutes after midnight, if a real end after the start is known. */
+export function endMinutes(item: Item): number | null {
+  const start = startMinutes(item);
+  const end = parseTime(item.end_time);
+  return start !== null && end !== null && end > start ? end : null;
+}
+
 /** "3 PM", "3 – 4 PM", or null. */
 export function timeRange(item: Item): string | null {
   const start = startMinutes(item);
