@@ -1,5 +1,7 @@
 
+import os
 from typing import Literal
+from urllib.parse import urlencode
 
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -32,6 +34,10 @@ class Announcement(BaseModel):
 
 class PriorityUpdate(BaseModel):
     priority: Literal["low", "medium", "high"]
+
+
+class StatusUpdate(BaseModel):
+    status: Literal["open", "done", "dismissed"]
 
 
 # Home endpoint
@@ -85,15 +91,23 @@ def google_login():
         raise HTTPException(status_code=500, detail=str(exc))
 
 
+# Where the website runs; Google sign-in returns the user there.
+FRONTEND_URL = os.getenv("AXIOM_FRONTEND_URL", "http://localhost:5173")
+
+
 @app.get("/auth/google/callback")
-def google_callback(request: Request, state: str, error: str | None = None):
-    if error:
-        raise HTTPException(status_code=400, detail=f"Google sign-in failed: {error}")
+def google_callback(request: Request, state: str | None = None, error: str | None = None):
+    if error or not state:
+        return _back_to_app(auth_error=error or "missing_state")
     try:
         google_auth.finish_authorization(str(request.url), state)
-    except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc))
-    return {"message": "Google account connected. POST /sync to import."}
+    except ValueError:
+        return _back_to_app(auth_error="expired")
+    return _back_to_app(connected="1")
+
+
+def _back_to_app(**params):
+    return RedirectResponse(f"{FRONTEND_URL}/?{urlencode(params)}")
 
 
 @app.get("/auth/status")
@@ -251,6 +265,29 @@ def update_priority(
     updated_analysis["priority"] = data.priority
     record.analysis = updated_analysis
 
+    db.commit()
+    db.refresh(record)
+
+    return record.analysis
+
+
+# Mark an item done or dismissed (kept through syncs and re-analysis)
+
+@app.patch("/announcements/{announcement_id}/status")
+def update_status(
+    announcement_id: str,
+    data: StatusUpdate,
+    db: Session = Depends(get_db)
+):
+    record = db.get(AnnouncementRecord, announcement_id)
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Announcement not found"
+        )
+
+    record.analysis = {**record.analysis, "status": data.status}
     db.commit()
     db.refresh(record)
 

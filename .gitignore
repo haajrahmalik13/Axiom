@@ -8,3 +8,5 @@ token.json
 credentials.json
 .DS_Store
 database/*.db
+node_modules/
+frontend/dist/

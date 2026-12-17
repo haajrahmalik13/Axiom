@@ -42,24 +42,22 @@ def validate_announcement(data):
     return True
 
 
+# Whole words only, so "exam" doesn't match "example" and "club" doesn't
+# match "clubhouse" by accident. Checked in this order; the first match wins.
+_CATEGORY_WORDS = [
+    ("club", r"\b(hosa|deca|robotics|crochet|clubs?)\b"),
+    ("academic", r"\b(assignments?|homework|quiz(zes)?|exams?|tests?|midterms?|essays?|lab reports?)\b"),
+    ("opportunity", r"\b(hackathons?|scholarships?|bursar(y|ies)|volunteer(ing)?|internships?|fellowships?"
+                    r"|research program|summer program|competitions?|contests?|olympiad"
+                    r"|executive positions?|exec(utive)? applications?)\b"),
+]
+
+
 def classify_announcement(data):
     text = (data["title"] + " " + data["content"]).lower()
-
-    if any(word in text for word in [
-        "hosa", "deca", "robotics", "crochet", "club"
-    ]):
-        return "club"
-
-    if any(word in text for word in [
-        "assignment", "homework", "quiz", "exam"
-    ]):
-        return "academic"
-
-    if any(word in text for word in [
-        "hackathon", "execitive positions", "tsac", "scholarship", "volunteer"
-    ]):
-        return "opportunity"
-
+    for category, pattern in _CATEGORY_WORDS:
+        if re.search(pattern, text):
+            return category
     return "general"
 
 
