@@ -16,6 +16,24 @@ The API runs at http://localhost:8000 (interactive docs at `/docs`).
 
 Run the tests with `pytest`.
 
+### Student workspace
+
+With the API running, start the web app in a second terminal.
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Open [the local workspace](http://localhost:5173). Run `npm test` and `npm run build` from `frontend` to check the client.
+
+Today highlights the next item and its source, with two weeks of selectable daily agendas. Calendar has a monthly overview and a weekly agenda. Phones open on the weekly agenda. Atlas compares two, four or six weeks of estimated workload. Select a day to inspect its items and effort calculation. The optional spatial view loads on request.
+
+Today, Calendar and Atlas flag pairs of open events on the same date with intersecting, explicit start and end times. Each warning gives the shared time and opens either original item. The planner currently detects conflicts and estimates relative effort. Generating study blocks from student availability is a later scheduling milestone.
+
+The workspace uses a cream background, forest-green navigation and a lime primary action. Headings and familiar calendar controls follow findings on scanning and student browsing. The landscape is stored locally. [Student usability research](https://www.nngroup.com/articles/college-students-on-the-web/) · [Eye-tracking research](https://www.nngroup.com/articles/layer-cake-pattern-scanning/) · [Photograph by Luca Bravo](https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg)
+
 ## Connect Google (one-time setup)
 
 Axiom reads Classroom and Gmail through Google's APIs, which needs a Google

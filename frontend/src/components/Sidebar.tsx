@@ -29,21 +29,14 @@ interface Props {
   lastSynced: number | null;
   onNavigate: (view: View) => void;
   onSync: () => void;
-  onSearch: () => void;
 }
 
-export function Sidebar({ view, counts, connected, syncing, lastSynced, onNavigate, onSync, onSearch }: Props) {
+export function Sidebar({ view, counts, connected, syncing, lastSynced, onNavigate, onSync }: Props) {
   const now = useNow(30_000);
   return (
     <>
       <nav className="sidebar" aria-label="Main">
-        <div className="sidebar-brand"><Wordmark size={26} /></div>
-
-        <button className="search-trigger" onClick={onSearch}>
-          <Icon name="search" size={15} />
-          <span>Search</span>
-          <kbd>⌘K</kbd>
-        </button>
+        <div className="sidebar-brand"><Wordmark size={33} /></div>
 
         <div className="nav-label">Workspace</div>
         <ul className="nav">
@@ -88,16 +81,13 @@ export function Sidebar({ view, counts, connected, syncing, lastSynced, onNaviga
           <button
             key={v.id}
             className={cx("tab", view === v.id && "is-active")}
+            aria-current={view === v.id ? "page" : undefined}
             onClick={() => onNavigate(v.id)}
           >
             <Icon name={v.icon} size={20} />
             <span>{v.label}</span>
           </button>
         ))}
-        <button className="tab" onClick={onSearch}>
-          <Icon name="search" size={20} />
-          <span>Search</span>
-        </button>
       </nav>
     </>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Edges, Grid, Html, OrbitControls, RoundedBox } from "@react-three/drei";
+import { Edges, Grid, OrbitControls, RoundedBox } from "@react-three/drei";
 import * as THREE from "three";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import { platformHeight, type AtlasDay, type Marker } from "../lib/atlas";
@@ -13,16 +13,16 @@ const CELL_Z = 1.95;
 const SIZE = 1.34;
 
 const COLOR = {
-  obsidian: "#0C0E17",
-  platform: "#262C45",
-  past: "#1A1E2E",
-  free: "#183029",
-  iris: "#A89BF5",
+  obsidian: "#13251e",
+  platform: "#3b5442",
+  past: "#2b3930",
+  free: "#284636",
+  iris: "#d7e99b",
   amber: "#F3B76C",
   jade: "#8CE0B8",
   rose: "#F29A8E",
-  edge: "#3B4262",
-  done: "#5A5F73",
+  edge: "#74816b",
+  done: "#798276",
 };
 
 export type CameraCommand = { type: "fit" | "top" | "zoomIn" | "zoomOut" | "focus"; nonce: number };
@@ -35,8 +35,6 @@ interface Props {
   quality: "high" | "low";
   reducedMotion: boolean;
   command: CameraCommand;
-  /** Pixels of the canvas covered by a side panel; the scene centres in what's left. */
-  coveredRight: number;
   onSelectDay: (date: string) => void;
   onOpenItem: (id: string) => void;
 }
@@ -72,7 +70,6 @@ export default function AtlasScene(props: Props) {
         />
       ))}
       <CameraRig {...props} />
-      <ViewOffset covered={props.coveredRight} />
     </Canvas>
   );
 }
@@ -81,7 +78,7 @@ function Lights({ quality }: { quality: "high" | "low" }) {
   return (
     <>
       <ambientLight intensity={0.35} />
-      <hemisphereLight args={["#C9C1FF", COLOR.obsidian, 0.45]} />
+      <hemisphereLight args={["#e3eed9", COLOR.obsidian, 0.45]} />
       <directionalLight
         position={[7, 12, 6]}
         intensity={1.5}
@@ -111,10 +108,10 @@ function Ground() {
         args={[60, 60]}
         cellSize={0.43}
         cellThickness={0.5}
-        cellColor="#171B2B"
+        cellColor="#233a2d"
         sectionSize={CELL_X}
         sectionThickness={0.8}
-        sectionColor="#232946"
+        sectionColor="#445747"
         fadeDistance={34}
         fadeStrength={1.6}
         infiniteGrid
@@ -186,7 +183,7 @@ function Platform({ day, weeks, selected, openItemId, reducedMotion, onSelectDay
           transparent={day.isPast}
           opacity={day.isPast ? 0.7 : 1}
         />
-        <Edges threshold={20} color={hovered && !selected ? "#7D74B8" : edge} />
+        <Edges threshold={20} color={hovered && !selected ? "#b8cc86" : edge} />
       </RoundedBox>
 
       {day.isToday && (
@@ -209,12 +206,9 @@ function Platform({ day, weeks, selected, openItemId, reducedMotion, onSelectDay
         ))}
       </group>
 
-      <Html position={[0, 0.02, SIZE / 2 + 0.28]} center distanceFactor={11} zIndexRange={[3, 0]}>
-        <div className={`atlas-label${day.isToday ? " is-today" : ""}${day.isPast ? " is-past" : ""}`}>
-          <b>{date.getDate()}</b>
-          <span>{day.isToday ? "TODAY" : date.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase()}</span>
-        </div>
-      </Html>
+      <SceneLabel position={[0, 0.12, SIZE / 2 + 0.28]}
+        text={`${date.getDate()} · ${day.isToday ? "Today" : date.toLocaleDateString("en-US", { weekday: "short" })}`}
+        color={day.isToday ? COLOR.iris : day.isPast ? "#afb9af" : "#f5f6e9"} />
     </group>
   );
 }
@@ -261,28 +255,38 @@ function MarkerMesh({ marker, index, count, open, onOpenItem }: {
         />
       </mesh>
       {(hovered || open) && (
-        <Html position={[0, lift + 0.25, 0]} center distanceFactor={9} zIndexRange={[5, 4]}>
-          <div className="atlas-tip">
-            <span className={`atlas-tip-kind ${marker.kind}`}>{marker.kind === "deadline" ? "Deadline" : "Event"}</span>
-            {presentTitle(marker.item).title}
-          </div>
-        </Html>
+        <SceneLabel position={[0, lift + 0.34, 0]} color="#ffffff"
+          text={`${marker.kind === "deadline" ? "Deadline" : "Event"} · ${presentTitle(marker.item).title}`} />
       )}
     </group>
   );
 }
 
-/** Shifts the picture left so the scene is centred in the part of the canvas you can see. */
-function ViewOffset({ covered }: { covered: number }) {
-  const { camera, size, invalidate } = useThree();
-  useEffect(() => {
-    const cam = camera as THREE.PerspectiveCamera;
-    if (covered > 0) cam.setViewOffset(size.width, size.height, covered / 2, 0, size.width, size.height);
-    else cam.clearViewOffset();
-    cam.updateProjectionMatrix();
-    invalidate();
-  }, [camera, size.width, size.height, covered, invalidate]);
-  return null;
+/** A camera-facing label owned and disposed by the scene along with its marker. */
+function SceneLabel({ position, text, color }: { position: [number, number, number]; text: string; color: string }) {
+  const canvas = useMemo(() => {
+    const image = document.createElement("canvas");
+    const ctx = image.getContext("2d")!;
+    const label = text.length > 48 ? text.slice(0, 47) + "…" : text;
+    const font = "500 28px system-ui, sans-serif";
+    ctx.font = font;
+    image.width = Math.ceil(ctx.measureText(label).width) + 20;
+    image.height = 46;
+    ctx.font = font;
+    ctx.fillStyle = "#192e26";
+    ctx.fillRect(0, 0, image.width, image.height);
+    ctx.fillStyle = color;
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 10, image.height / 2);
+    return image;
+  }, [text, color]);
+  return (
+    <sprite position={position} scale={[0.33 * canvas.width / canvas.height, 0.33, 1]} raycast={() => {}}>
+      <spriteMaterial toneMapped={false}>
+        <canvasTexture attach="map" args={[canvas]} colorSpace={THREE.SRGBColorSpace} />
+      </spriteMaterial>
+    </sprite>
+  );
 }
 
 /** Moves the camera smoothly to the framing each toolbar command asks for. */

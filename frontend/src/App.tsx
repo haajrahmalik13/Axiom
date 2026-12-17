@@ -6,6 +6,7 @@ import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
 import { buildHorizon } from "./lib/horizon";
 import { VIEWS, pathFor, viewFromPath, type View } from "./lib/routes";
+import { Icon, Wordmark } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { Inspector } from "./components/Inspector";
 import { CommandPalette } from "./components/CommandPalette";
@@ -171,7 +172,7 @@ export default function App() {
         case "/": event.preventDefault(); setPaletteOpen(true); break;
         case "j": case "ArrowDown": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : 1); } break;
         case "k": case "ArrowUp": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : -1); } break;
-        case "Enter": if (selectedId && !openId) setOpenId(selectedId); break;
+        case "Enter": if (selectedId && !openId && !target.closest("button, a, [role=button]")) setOpenId(selectedId); break;
         case "Escape": setOpenId(null); break;
         case "e": if (current) setStatus(current, "done"); break;
         case "x": if (current) setStatus(current, "dismissed"); break;
@@ -198,10 +199,13 @@ export default function App() {
         lastSynced={lastSynced}
         onNavigate={navigate}
         onSync={() => runSync()}
-        onSearch={() => setPaletteOpen(true)}
       />
 
-      <main className={`workspace${view === "atlas" ? " is-full" : ""}`} ref={workspace}>
+      <main className="workspace" ref={workspace}>
+        <div className="workspace-bar">
+          <span className="crumb"><span className="desktop-crumb">Workspace</span><span className="mobile-brand"><Wordmark size={20} /></span><Icon name="chevronRight" size={13} />{VIEWS.find(v => v.id === view)?.label}</span>
+          <button className="bar-search" onClick={() => setPaletteOpen(true)} aria-label="Search workspace"><Icon name="search" size={16} /><span>Search workspace</span><kbd>⌘ K</kbd></button>
+        </div>
         {view === "today" && (
           <Today
             {...shared}

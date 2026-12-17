@@ -1,110 +1,29 @@
 import { LOGIN_URL } from "../api";
-import { Icon, Logo, type IconName } from "../components/Icon";
-
-/**
- * The illustration on the sign-in page. Scattered messages drift in; the junk
- * dissolves and the rest settle onto a week, the way Axiom sorts real mail.
- * Every message here is made up and labelled as an example.
- */
-const PIECES: {
-  text: string; icon: IconName; keep?: { day: number; slot: number; tone: "amber" | "iris" | "jade" };
-  x: number; y: number; r: number;
-}[] = [
-  { text: "Lab report due Fri", icon: "classroom", keep: { day: 4, slot: 0, tone: "amber" }, x: 30, y: 18, r: -6 },
-  { text: "Your order has shipped", icon: "gmail", x: 250, y: 6, r: 5 },
-  { text: "Clash of Clubs · 3 PM", icon: "announcements", keep: { day: 1, slot: 0, tone: "iris" }, x: 300, y: 92, r: 7 },
-  { text: "50% off this weekend", icon: "gmail", x: 12, y: 112, r: 4 },
-  { text: "Security alert", icon: "gmail", x: 180, y: 160, r: -4 },
-  { text: "Unit 4 quiz", icon: "classroom", keep: { day: 2, slot: 0, tone: "amber" }, x: 60, y: 214, r: 6 },
-  { text: "Hackathon closes Dec 31", icon: "gmail", keep: { day: 3, slot: 0, tone: "jade" }, x: 270, y: 236, r: -7 },
-  { text: "New sign-in on Mac", icon: "gmail", x: 140, y: 290, r: 3 },
-  { text: "Robotics · Rm 204", icon: "announcements", keep: { day: 1, slot: 1, tone: "iris" }, x: 8, y: 318, r: -3 },
-  { text: "Weekly newsletter", icon: "gmail", x: 290, y: 334, r: 5 },
-];
-
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-const COLUMN = 92;
+import { Icon, Wordmark } from "../components/Icon";
 
 export function Landing() {
-  // Development only: ?landing&frame=6 pauses the illustration at 6 s, for screenshots.
-  const frame = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("frame") : null;
   return (
-    <div className="landing">
-      <div className="landing-grid" aria-hidden="true" />
-
-      <main className="landing-inner">
-        <section className="landing-copy">
-          <div className="landing-mark">
-            <Logo size={56} />
-            <span className="landing-wordmark">AXIOM</span>
-          </div>
-          <h1 className="landing-title">Turn information<br />into <em>direction.</em></h1>
-          <p className="landing-lede">
-            Axiom reads your Google Classroom, your school's announcements and your email.
-            It throws out the noise and lays every deadline and event on one clear timeline.
-          </p>
-
-          <a className="google-btn" href={LOGIN_URL}>
-            <GoogleMark />
-            Continue with Google
-          </a>
-          <p className="fine">
-            <Icon name="shield" size={14} />
-            Read-only. Axiom can't send, edit or delete anything.
-          </p>
-          <p className="fine">
-            School account blocked by your board? Sign in with a personal account and forward your Classroom emails to it.
-          </p>
-
-          <ol className="landing-steps">
-            <li><span className="mono">01</span><b>Reads</b> Classroom posts, slide announcements and email</li>
-            <li><span className="mono">02</span><b>Filters</b> receipts, promos and alerts, and shows you why</li>
-            <li><span className="mono">03</span><b>Arranges</b> every date on your week, in order of what matters</li>
-          </ol>
-        </section>
-
-        <section
-          className="landing-demo"
-          aria-label="Illustration: scattered messages being sorted onto a week"
-          data-frozen={frame ? "" : undefined}
-          style={frame ? { ["--freeze" as string]: `-${frame}s` } : undefined}
-        >
-          <div className="demo-frame">
-            <div className="demo-caption mono">
-              <span className="demo-cap-a">72 messages</span>
-              <span className="demo-cap-b">5 that matter, this week</span>
-            </div>
-            <div className="demo-stage">
-              <div className="demo-week">
-                {DAYS.map((d, i) => (
-                  <div key={d} className="demo-col" style={{ left: i * COLUMN }}>
-                    <span className="mono">{d}</span>
-                  </div>
-                ))}
-              </div>
-              {PIECES.map((p, i) => (
-                <div
-                  key={p.text}
-                  className={`demo-piece ${p.keep ? `is-keep tone-${p.keep.tone}` : "is-noise"}`}
-                  style={{
-                    ["--x0" as string]: `${p.x}px`,
-                    ["--y0" as string]: `${p.y}px`,
-                    ["--r0" as string]: `${p.r}deg`,
-                    ["--x1" as string]: p.keep ? `${p.keep.day * COLUMN + 4}px` : `${p.x + 40}px`,
-                    ["--y1" as string]: p.keep ? `${44 + p.keep.slot * 98}px` : `${p.y}px`,
-                    ["--i" as string]: i,
-                  }}
-                >
-                  <Icon name={p.icon} size={13} />
-                  <span>{p.text}</span>
-                </div>
-              ))}
-            </div>
-            <div className="demo-label mono">Illustration · example messages</div>
-          </div>
-        </section>
-      </main>
-    </div>
+    <main className="landing">
+      <div className="landing-copy">
+        <Wordmark size={36} />
+        <div className="landing-intro">
+          <h1>Turn information<br />into <em>direction.</em></h1>
+          <p>Your assignments, school announcements and opportunities, together in one daily planner.</p>
+          <a className="google-btn" href={LOGIN_URL}><GoogleMark />Continue with Google <Icon name="arrow" size={17} /></a>
+          <p className="fine"><Icon name="shield" size={15} />Read-only access to Classroom and Gmail.</p>
+        </div>
+        <details className="sign-in-help"><summary>Using a school account?</summary>
+          <p>If your school blocks access, connect a personal account and forward your Classroom emails to it.</p>
+        </details>
+      </div>
+      <section className="landing-photo" aria-label="Example schedule">
+        <div className="sample-agenda">
+          <div className="card-head"><h2 className="section-title">Friday’s agenda</h2><span className="sample-label">Example</span></div>
+          <div className="sample-row"><span className="glyph glyph-classroom"><Icon name="classroom" size={18} /></span><span><small>Biology · Assignment</small><b>Lab report</b></span><span className="chip tone-amber">Due today</span></div>
+          <div className="sample-row"><span className="glyph"><Icon name="calendar" size={18} /></span><span><small>Robotics club · Event</small><b>Build session</b></span><span className="chip tone-iris">3 PM</span></div>
+        </div>
+      </section>
+    </main>
   );
 }
 

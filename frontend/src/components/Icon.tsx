@@ -64,8 +64,8 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={(size * 32) / 40} viewBox="0 0 40 32" aria-hidden="true" className="logo">
-      <path d="M20 2 38 30H27.5L20 18.5 12.5 30H2Z" fill="var(--iris)" />
-      <path d="M20 2l3.4 5.3-9 14.1L11 16Z" fill="var(--porcelain)" />
+      <path d="M20 2 38 30H27.5L20 18.5 12.5 30H2Z" fill="var(--logo-fill, var(--forest))" />
+      <path d="M20 2l3.4 5.3-9 14.1L11 16Z" fill="var(--logo-ridge, var(--lime))" />
     </svg>
   );
 }
@@ -74,7 +74,7 @@ export function Wordmark({ size = 28 }: { size?: number }) {
   return (
     <span className="wordmark">
       <Logo size={size} />
-      <span>AXIOM</span>
+      <span>Axiom</span>
     </span>
   );
 }
