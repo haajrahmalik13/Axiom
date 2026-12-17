@@ -30,14 +30,13 @@ Open [the local workspace](http://localhost:5173). Run `npm test` and `npm run b
 
 Pages:
 
-- **Today**: one calm column. Any update waiting for you, your next task, and this week's days. Everything else is linked, not repeated.
-- **Atlas**: your next two, four or six weeks in 3D, each day raised by its estimated workload (a 2D grid when WebGL isn't available).
+- **Today**: your day as a timeline. Tap the circle on a row when it's done. On the left, Axi (a small mountain buddy) sums up your day in one line, built only from your real items. Below it are a progress ring, what's coming up, and this week's days with light / busy / heavy bars.
 - **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
 - **Updates**: when two messages give different details for the same thing (a deadline extended by email, say), Axiom shows both and you choose. Nothing changes until you do, and every change can be undone.
 
 Today flags events on the same day whose explicit start and end times overlap.
 
-The look follows the product spec in `docs/PROJECT_SPEC.md`: dark Obsidian and Midnight surfaces, Iris accents, Amber for deadlines and Jade for free time.
+The look is dark and soft: Obsidian and Midnight surfaces, rounded cards, Plus Jakarta Sans, and an Iris accent. Amber marks deadlines, Jade light days and Rose heavy days. Motion is gentle and turns off when the system asks for reduced motion.
 
 ## Connect Google (one-time setup)
 
