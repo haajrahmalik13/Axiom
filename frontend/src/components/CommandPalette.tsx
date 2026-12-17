@@ -22,8 +22,9 @@ type Entry =
 
 const SHORTCUTS: [string, string][] = [
   ["⌘K or /", "Search"],
-  ["1 – 4", "Switch page"],
+  ["1 – 5", "Switch page"],
   ["j / k", "Move through a list"],
+  ["← → ↑ ↓", "Move between days in Atlas"],
   ["Enter", "Open"],
   ["e", "Mark done"],
   ["x", "Dismiss"],

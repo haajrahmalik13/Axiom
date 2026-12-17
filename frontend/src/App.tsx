@@ -15,6 +15,7 @@ import { Today } from "./views/Today";
 import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
 import { Calendar } from "./views/Calendar";
 import { Horizon } from "./views/Horizon";
+import { Atlas } from "./views/Atlas";
 
 export default function App() {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -200,7 +201,7 @@ export default function App() {
         onSearch={() => setPaletteOpen(true)}
       />
 
-      <main className="workspace" ref={workspace}>
+      <main className={`workspace${view === "atlas" ? " is-full" : ""}`} ref={workspace}>
         {view === "today" && (
           <Today
             {...shared}
@@ -211,6 +212,7 @@ export default function App() {
             onReviewFiltered={() => { setInboxFilters({ tab: "filtered", source: "all", query: "" }); navigate("inbox"); }}
           />
         )}
+        {view === "atlas" && <Atlas {...shared} openId={openId} />}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "calendar" && <Calendar {...shared} />}
         {view === "horizon" && <Horizon {...shared} />}
