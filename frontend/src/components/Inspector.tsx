@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Item, Status } from "../types";
+import type { HistoryEntry, Item, Status } from "../types";
 import { Icon, type IconName } from "./Icon";
 import { SourceGlyph, WhenChip, cx } from "./ui";
 import {
@@ -7,12 +7,16 @@ import {
 } from "../lib/present";
 import { priorityRule, reasonsFor } from "../lib/reasons";
 import { dayName, longDate, postedAgo } from "../lib/time";
+import { FIELD_LABEL, formatValue } from "../lib/reconcile";
 
 interface Props {
   item: Item | null;
   today: string;
   onClose: () => void;
   onStatus: (id: string, status: Status) => void;
+  items: Item[];
+  onOpen: (id: string) => void;
+  onUndoDecision: (decisionId: string) => void;
 }
 
 /** Ticked to-dos are kept in this browser, per item. */
@@ -35,6 +39,13 @@ function useChecklist(id: string | undefined) {
   return { checked, toggle };
 }
 
+/** "Tomorrow · Thursday, December 17", or just "Monday, December 21" when the day name would repeat. */
+function fullDay(iso: string, today: string): string {
+  const name = dayName(iso, today);
+  const long = longDate(iso);
+  return long.startsWith(name) ? long : `${name} · ${long}`;
+}
+
 function Fact({ icon, label, children }: { icon: IconName; label: string; children: React.ReactNode }) {
   return (
     <div className="fact">
@@ -44,7 +55,7 @@ function Fact({ icon, label, children }: { icon: IconName; label: string; childr
   );
 }
 
-export function Inspector({ item, today, onClose, onStatus }: Props) {
+export function Inspector({ item, ...rest }: Props) {
   const open = item !== null;
   // Keep the last item drawn while the panel slides away.
   const [shown, setShown] = useState<Item | null>(item);
@@ -55,15 +66,15 @@ export function Inspector({ item, today, onClose, onStatus }: Props) {
 
   return (
     <>
-      <div className={cx("scrim", open && "is-open")} onClick={onClose} />
+      <div className={cx("scrim", open && "is-open")} onClick={rest.onClose} />
       <aside className={cx("inspector", open && "is-open")} aria-hidden={!open} role="dialog" aria-label="Item details">
-        {current && <Body key={current.id} item={current} today={today} onClose={onClose} onStatus={onStatus} />}
+        {current && <Body key={current.id} item={current} {...rest} />}
       </aside>
     </>
   );
 }
 
-function Body({ item, today, onClose, onStatus }: Omit<Props, "item"> & { item: Item }) {
+function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision }: Omit<Props, "item"> & { item: Item }) {
   const { checked, toggle } = useChecklist(item.id);
   const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
@@ -77,6 +88,7 @@ function Body({ item, today, onClose, onStatus }: Omit<Props, "item"> & { item: 
   const reasons = reasonsFor(item, today, false);
   const rule = priorityRule(item);
   const actions = item.actions ?? [];
+  const mergedInto = item.merged_into ? items.find((i) => i.id === item.merged_into) : null;
 
   return (
     <div className="inspector-inner">
@@ -97,12 +109,19 @@ function Body({ item, today, onClose, onStatus }: Omit<Props, "item"> & { item: 
         {item.status === "dismissed" && <span className="chip tone-muted">Dismissed</span>}
       </div>
 
+      {mergedInto && (
+        <p className="merged-note">
+          <Icon name="merge" size={14} />
+          <span>Folded into <button className="inline-link" onClick={() => onOpen(mergedInto.id)}>{presentTitle(mergedInto).title}</button> when you reviewed the update.</span>
+        </p>
+      )}
+
       <div className="facts">
-        {event && <Fact icon="calendar" label="When">{dayName(event, today)} · {longDate(event)}</Fact>}
+        {event && <Fact icon="calendar" label="When">{fullDay(event, today)}</Fact>}
         {time && <Fact icon="clock" label="Time">{time}</Fact>}
         {item.location && <Fact icon="pin" label="Where">{item.location}</Fact>}
         {deadline && (
-          <Fact icon="flag" label={item.deadline_label ?? "Deadline"}>{dayName(deadline, today)} · {longDate(deadline)}</Fact>
+          <Fact icon="flag" label={item.deadline_label ?? "Deadline"}>{fullDay(deadline, today)}</Fact>
         )}
         {item.course && <Fact icon="classroom" label="Class">{cleanCourse(item.course)}</Fact>}
         {item.teacher && <Fact icon="person" label="Teacher">{item.teacher}</Fact>}
@@ -125,6 +144,8 @@ function Body({ item, today, onClose, onStatus }: Omit<Props, "item"> & { item: 
           ) : null}
         </section>
       )}
+
+      {item.history?.length ? <History entries={item.history} onOpen={onOpen} onUndo={onUndoDecision} /> : null}
 
       {item.summary && <p className="inspector-summary"><Icon name="sparkle" size={14} />{item.summary}</p>}
 
@@ -170,5 +191,44 @@ function Body({ item, today, onClose, onStatus }: Omit<Props, "item"> & { item: 
         )}
       </footer>
     </div>
+  );
+}
+
+/** Changes the student confirmed in Updates, newest first, each undoable. */
+function History({ entries, onOpen, onUndo }: { entries: HistoryEntry[]; onOpen: (id: string) => void; onUndo: (decision: string) => void }) {
+  const decisions = [...new Set(entries.map((e) => e.decision))].reverse();
+  return (
+    <section className="history">
+      <h4>Changes</h4>
+      {decisions.map((decision) => {
+        const group = entries.filter((e) => e.decision === decision);
+        const fields = group.filter((e) => e.field);
+        const source = group[0];
+        return (
+          <div className="history-group" key={decision}>
+            {fields.length > 0 && (
+              <ul>
+                {fields.map((e) => (
+                  <li key={`${e.field}-${e.how}`}>
+                    <span className="history-field">{FIELD_LABEL[e.field!]}</span>
+                    {e.how === "changed" ? (
+                      <><s>{formatValue(e.field!, e.from)}</s><Icon name="arrow" size={12} /><b>{formatValue(e.field!, e.to)}</b></>
+                    ) : (
+                      <><span className="muted">added</span><b>{formatValue(e.field!, e.to)}</b></>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="history-source">
+              {fields.length ? "From" : "Merged with"}{" "}
+              <button className="inline-link" onClick={() => onOpen(source.source_id)}>{source.source_title}</button>
+              <span className="mono muted"> · {new Date(source.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+              <button className="text-btn" onClick={() => onUndo(decision)}><Icon name="undo" size={12} />Undo</button>
+            </p>
+          </div>
+        );
+      })}
+    </section>
   );
 }

@@ -1,4 +1,4 @@
-import type { Item, Status, SyncResult } from "./types";
+import type { Item, Proposal, ReconcileAction, Status, SyncResult } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
@@ -38,6 +38,14 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
+  proposals: () => request<Proposal[]>("/reconciliations"),
+  decide: (id: string, action: ReconcileAction) =>
+    request<{ older: Item; newer: Item }>(`/reconciliations/${encodeURIComponent(id)}`, {
+      method: "POST",
+      body: JSON.stringify({ action }),
+    }),
+  undoDecision: (id: string) =>
+    request<{ message: string }>(`/reconciliations/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 /** Totals across sources from a /sync response. */

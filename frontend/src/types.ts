@@ -37,6 +37,53 @@ export interface Item {
   due_date?: string | null;
   url?: string | null;
   gmail_url?: string | null;
+
+  // reconciliation
+  overrides?: Partial<Record<ReconcileField, string>>;
+  history?: HistoryEntry[];
+  merged_into?: string | null;
+}
+
+/** Facts two messages can disagree on. */
+export type ReconcileField = "deadline" | "event_date" | "event_time" | "location";
+export type ReconcileAction = "apply" | "keep" | "separate";
+
+export interface ProposalSide {
+  item_id: string;
+  title: string;
+  source: Source | string;
+  source_label: string;
+  origin: string | null;
+  posted: string;
+  values: Record<ReconcileField, string | null>;
+  evidence: string;
+}
+
+/** Two items that look like one responsibility, as served by GET /reconciliations. */
+export interface Proposal {
+  id: string;
+  kind: "conflict" | "duplicate";
+  score: number;
+  confidence: "high" | "medium";
+  signals: { title: number; text: number; origin: boolean };
+  older: ProposalSide;
+  newer: ProposalSide;
+  changes: { field: ReconcileField; older: string; newer: string }[];
+  recommended: "newer" | null;
+  reasons: string[];
+  rule: string;
+}
+
+/** One change written into an item when the student confirmed a reconciliation. */
+export interface HistoryEntry {
+  field: ReconcileField | null;
+  from?: string | null;
+  to?: string | null;
+  how: "changed" | "filled in" | "merged";
+  source_id: string;
+  source_title: string;
+  decision: string;
+  at: string;
 }
 
 export type SourceResult = { added: number; skipped: number; updated?: number } | { error: string };

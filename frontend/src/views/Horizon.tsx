@@ -28,7 +28,7 @@ export function Horizon({ items, today, selectedId, onOpen }: Props) {
   return (
     <div className="view horizon">
       <header className="view-head compact">
-        <div className="stamp">HORIZON · {all.length} FOUND</div>
+        <div className="stamp">OPPORTUNITIES · {all.length} FOUND</div>
         <h1 className="display">Opportunity radar</h1>
         <p className="briefing">
           Research programs, competitions, scholarships and more, found in your messages and grouped by who sent them.

@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync } from "./api";
-import type { Item, Status } from "./types";
+import type { Item, Proposal, ReconcileAction, Status } from "./types";
 import { todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
 import { buildHorizon } from "./lib/horizon";
 import { VIEWS, pathFor, viewFromPath, type View } from "./lib/routes";
-import { Icon, Wordmark } from "./components/Icon";
 import { Sidebar } from "./components/Sidebar";
 import { Inspector } from "./components/Inspector";
 import { CommandPalette } from "./components/CommandPalette";
@@ -17,9 +16,13 @@ import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
 import { Calendar } from "./views/Calendar";
 import { Horizon } from "./views/Horizon";
 import { Atlas } from "./views/Atlas";
+import { Reconcile } from "./views/Reconcile";
+import { savedMessage } from "./lib/reconcile";
 
 export default function App() {
   const [items, setItems] = useState<Item[] | null>(null);
+  const [proposals, setProposals] = useState<Proposal[]>([]);
+  const [deciding, setDeciding] = useState<string | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [name, setName] = useState("");
   const [serverDown, setServerDown] = useState(false);
@@ -38,7 +41,9 @@ export default function App() {
 
   const load = useCallback(async () => {
     try {
-      setItems(await api.items());
+      const [loaded, found] = await Promise.all([api.items(), api.proposals().catch(() => [])]);
+      setItems(loaded);
+      setProposals(found);
     } catch (error) {
       if (error instanceof ServerUnreachable) setServerDown(true);
       else throw error;
@@ -133,6 +138,29 @@ export default function App() {
     }
   }, [items]);
 
+  const undoDecision = useCallback(async (decisionId: string) => {
+    try {
+      await api.undoDecision(decisionId);
+      await load();
+      setToast({ message: "Change undone" });
+    } catch {
+      setToast({ message: "Couldn't undo that. Is the server running?" });
+    }
+  }, [load]);
+
+  const decide = useCallback(async (proposal: Proposal, action: ReconcileAction) => {
+    setDeciding(proposal.id);
+    try {
+      await api.decide(proposal.id, action);
+      await load();
+      setToast({ message: savedMessage(proposal, action), action: { label: "Undo", run: () => undoDecision(proposal.id) } });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : "Couldn't save that" });
+    } finally {
+      setDeciding(null);
+    }
+  }, [load, undoDecision]);
+
   const all = useMemo(() => items ?? [], [items]);
   const counts = useMemo(() => {
     const [day] = workload(all, today, 1);
@@ -140,8 +168,9 @@ export default function App() {
       today: new Set([...day.deadlines, ...day.events].map((i) => i.id)).size,
       inbox: all.filter(isActive).length,
       horizon: buildHorizon(all, today).filter((o) => o.state === "open").length,
+      reconcile: proposals.length,
     };
-  }, [all, today]);
+  }, [all, today, proposals]);
 
   // j/k move through the Inbox list.
   const order = useMemo(() => (view === "inbox" ? inboxList(all, inboxFilters) : []), [view, all, inboxFilters]);
@@ -172,7 +201,7 @@ export default function App() {
         case "/": event.preventDefault(); setPaletteOpen(true); break;
         case "j": case "ArrowDown": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : 1); } break;
         case "k": case "ArrowUp": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : -1); } break;
-        case "Enter": if (selectedId && !openId && !target.closest("button, a, [role=button]")) setOpenId(selectedId); break;
+        case "Enter": if (selectedId && !openId) setOpenId(selectedId); break;
         case "Escape": setOpenId(null); break;
         case "e": if (current) setStatus(current, "done"); break;
         case "x": if (current) setStatus(current, "dismissed"); break;
@@ -199,13 +228,10 @@ export default function App() {
         lastSynced={lastSynced}
         onNavigate={navigate}
         onSync={() => runSync()}
+        onSearch={() => setPaletteOpen(true)}
       />
 
-      <main className="workspace" ref={workspace}>
-        <div className="workspace-bar">
-          <span className="crumb"><span className="desktop-crumb">Workspace</span><span className="mobile-brand"><Wordmark size={20} /></span><Icon name="chevronRight" size={13} />{VIEWS.find(v => v.id === view)?.label}</span>
-          <button className="bar-search" onClick={() => setPaletteOpen(true)} aria-label="Search workspace"><Icon name="search" size={16} /><span>Search workspace</span><kbd>⌘ K</kbd></button>
-        </div>
+      <main className={`workspace${view === "atlas" ? " is-full" : ""}`} ref={workspace}>
         {view === "today" && (
           <Today
             {...shared}
@@ -213,6 +239,9 @@ export default function App() {
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
             onDismissWelcome={() => setWelcome(false)}
             onNavigate={navigate}
+            proposals={proposals}
+            deciding={deciding}
+            onDecide={decide}
             onReviewFiltered={() => { setInboxFilters({ tab: "filtered", source: "all", query: "" }); navigate("inbox"); }}
           />
         )}
@@ -220,6 +249,7 @@ export default function App() {
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "calendar" && <Calendar {...shared} />}
         {view === "horizon" && <Horizon {...shared} />}
+        {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
 
       <Inspector
@@ -227,6 +257,9 @@ export default function App() {
         today={today}
         onClose={() => setOpenId(null)}
         onStatus={setStatus}
+        items={all}
+        onOpen={openItem}
+        onUndoDecision={undoDecision}
       />
       <CommandPalette
         open={paletteOpen}

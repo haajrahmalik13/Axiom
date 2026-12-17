@@ -65,8 +65,21 @@ export function priorityRule(item: Item): string | null {
  * The single item most worth doing next: highest priority first; then things
  * with a deadline (work to do) before events (places to be); then soonest.
  */
+/**
+ * Email from outside school that isn't about schoolwork, a club or an
+ * opportunity (a survey, a product launch). It can stay in the Inbox, but it
+ * should never be the one thing Today tells a student to do next.
+ */
+export function isPromotion(item: Item): boolean {
+  return item.source === "gmail" && (item.category ?? "general") === "general" && !item.course;
+}
+
 export function nextUp(items: Item[], today: string): Item | null {
-  const candidates = items.filter((item) => isActive(item) && nextDate(item, today) && item.priority !== "expired");
+  // Something to *do*: a deadline, or schoolwork. A spirit-day slide is
+  // worth seeing in the agenda, but it isn't the next task.
+  const isTask = (item: Item) => Boolean(deadlineOf(item)) || item.category === "academic" || item.source === "classroom";
+  const candidates = items.filter((item) =>
+    isActive(item) && nextDate(item, today) && item.priority !== "expired" && !isPromotion(item) && isTask(item));
   const hasDeadline = (item: Item) => (deadlineOf(item) && deadlineOf(item)! >= today ? 0 : 1);
   candidates.sort((a, b) =>
     (RANK[a.priority ?? ""] ?? 5) - (RANK[b.priority ?? ""] ?? 5)

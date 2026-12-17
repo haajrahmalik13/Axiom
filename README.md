@@ -28,11 +28,16 @@ npm run dev
 
 Open [the local workspace](http://localhost:5173). Run `npm test` and `npm run build` from `frontend` to check the client.
 
-Today highlights the next item and its source, with two weeks of selectable daily agendas. Calendar has a monthly overview and a weekly agenda. Phones open on the weekly agenda. Atlas compares two, four or six weeks of estimated workload. Select a day to inspect its items and effort calculation. The optional spatial view loads on request.
+Pages:
 
-Today, Calendar and Atlas flag pairs of open events on the same date with intersecting, explicit start and end times. Each warning gives the shared time and opens either original item. The planner currently detects conflicts and estimates relative effort. Generating study blocks from student availability is a later scheduling milestone.
+- **Today**: one calm column. Any update waiting for you, your next task, and this week's days. Everything else is linked, not repeated.
+- **Atlas**: your next two, four or six weeks in 3D, each day raised by its estimated workload (a 2D grid when WebGL isn't available).
+- **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
+- **Updates**: when two messages give different details for the same thing (a deadline extended by email, say), Axiom shows both and you choose. Nothing changes until you do, and every change can be undone.
 
-The workspace uses a cream background, forest-green navigation and a lime primary action. Headings and familiar calendar controls follow findings on scanning and student browsing. The landscape is stored locally. [Student usability research](https://www.nngroup.com/articles/college-students-on-the-web/) · [Eye-tracking research](https://www.nngroup.com/articles/layer-cake-pattern-scanning/) · [Photograph by Luca Bravo](https://unsplash.com/photos/brown-house-near-body-of-water-zAjdgNXsMeg)
+Today flags events on the same day whose explicit start and end times overlap.
+
+The look follows the product spec in `docs/PROJECT_SPEC.md`: dark Obsidian and Midnight surfaces, Iris accents, Amber for deadlines and Jade for free time.
 
 ## Connect Google (one-time setup)
 

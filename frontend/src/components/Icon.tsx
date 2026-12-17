@@ -35,6 +35,7 @@ const PATHS = {
   person: ["M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z", "M4 21a8 8 0 0 1 16 0"],
   flag: ["M4 21V4", "M4 4h12l-2 4 2 4H4"],
   filter: ["M3 5h18", "M6 12h12", "M10 19h4"],
+  merge: ["M6 3v5c0 4 6 5 6 9v4", "M18 3v5c0 4-6 5-6 9", "m9 18 3 3 3-3"],
 } satisfies Record<string, string[]>;
 
 export type IconName = keyof typeof PATHS;
@@ -64,8 +65,8 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={(size * 32) / 40} viewBox="0 0 40 32" aria-hidden="true" className="logo">
-      <path d="M20 2 38 30H27.5L20 18.5 12.5 30H2Z" fill="var(--logo-fill, var(--forest))" />
-      <path d="M20 2l3.4 5.3-9 14.1L11 16Z" fill="var(--logo-ridge, var(--lime))" />
+      <path d="M20 2 38 30H27.5L20 18.5 12.5 30H2Z" fill="var(--iris)" />
+      <path d="M20 2l3.4 5.3-9 14.1L11 16Z" fill="var(--porcelain)" />
     </svg>
   );
 }
@@ -74,7 +75,7 @@ export function Wordmark({ size = 28 }: { size?: number }) {
   return (
     <span className="wordmark">
       <Logo size={size} />
-      <span>Axiom</span>
+      <span>AXIOM</span>
     </span>
   );
 }
