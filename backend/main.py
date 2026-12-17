@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from backend.database import Base, engine, get_db
-from backend.models import AnnouncementRecord
+from backend.models import AnnouncementRecord, ReconciliationDecision
+from backend import reconcile
 from backend.announcements import process_announcement
 from backend import google_auth
 from backend.sync import sync_all, reanalyze
@@ -38,6 +39,12 @@ class PriorityUpdate(BaseModel):
 
 class StatusUpdate(BaseModel):
     status: Literal["open", "done", "dismissed"]
+
+
+class ReconcileDecision(BaseModel):
+    # apply: use the newer values; keep: keep the older values (both merge);
+    # separate: they are different things, stop asking.
+    action: Literal["apply", "keep", "separate"]
 
 
 # Home endpoint
@@ -292,3 +299,66 @@ def update_status(
     db.refresh(record)
 
     return record.analysis
+
+
+# Reconciliation: messages that describe the same thing
+
+def _proposals(db):
+    decided = {d.id for d in db.query(ReconciliationDecision.id).all()}
+    items = [r.analysis for r in db.query(AnnouncementRecord).all() if r.analysis]
+    return reconcile.find_proposals(items, decided=decided)
+
+
+@app.get("/reconciliations")
+def reconciliations(db: Session = Depends(get_db)):
+    """Pairs of items that look like one responsibility, conflicts first."""
+    return _proposals(db)
+
+
+@app.post("/reconciliations/{proposal_id}")
+def decide_reconciliation(
+    proposal_id: str,
+    data: ReconcileDecision,
+    db: Session = Depends(get_db)
+):
+    proposal = next((p for p in _proposals(db) if p["id"] == proposal_id), None)
+    if proposal is None:
+        raise HTTPException(status_code=404, detail="Nothing to reconcile with that id")
+    if data.action == "apply" and proposal["kind"] != "conflict":
+        raise HTTPException(status_code=422, detail="Only a conflict has values to apply")
+
+    older = db.get(AnnouncementRecord, proposal["older"]["item_id"])
+    newer = db.get(AnnouncementRecord, proposal["newer"]["item_id"])
+    undo = None
+    if data.action != "separate":
+        older.analysis, newer.analysis, undo = reconcile.merge(
+            older.analysis, newer.analysis, proposal, data.action, proposal_id)
+        older.priority = older.analysis.get("priority")
+
+    db.add(ReconciliationDecision(
+        id=proposal_id, action=data.action, older_id=older.id, newer_id=newer.id,
+        decided_at=reconcile.now_iso(), undo=undo))
+    db.commit()
+    return {"decision": data.action, "older": older.analysis, "newer": newer.analysis}
+
+
+@app.delete("/reconciliations/{proposal_id}")
+def undo_reconciliation(
+    proposal_id: str,
+    db: Session = Depends(get_db)
+):
+    """Undo a decision: both items go back to exactly how they were."""
+    decision = db.get(ReconciliationDecision, proposal_id)
+    if decision is None:
+        raise HTTPException(status_code=404, detail="No decision with that id")
+
+    older = db.get(AnnouncementRecord, decision.older_id)
+    newer = db.get(AnnouncementRecord, decision.newer_id)
+    if decision.undo and older is not None and newer is not None:
+        older.analysis, newer.analysis = reconcile.unmerge(
+            older.analysis, newer.analysis, decision.undo, proposal_id)
+        older.priority = older.analysis.get("priority")
+
+    db.delete(decision)
+    db.commit()
+    return {"message": "Decision undone"}

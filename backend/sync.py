@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 from backend.announcements import process_announcement
 from backend.filters import screen
 from backend.models import AnnouncementRecord
+from backend.reconcile import apply_overrides
 from backend.sources import classroom, gmail
 
 AI_WORKERS = 6  # items analyzed at once
@@ -105,7 +106,7 @@ def refresh(record, item):
     if analysis.get("analyzed_by") == "ai":
         record.analysis = {**analysis, **missing}
     else:
-        record.analysis = analyze_with_rules({**_original(record), **missing})
+        record.analysis = apply_overrides(analyze_with_rules({**_original(record), **missing}))
         record.priority = record.analysis.get("priority")
     return True
 
@@ -117,12 +118,12 @@ def analyze_all(items, analyzer):
     """
     results = [analyze_with_rules(item) for item in items]
     worth_ai = [i for i, r in enumerate(results) if r.get("relevance") != "noise"]
-    if analyzer is None or not worth_ai:
-        return results
-    with ThreadPoolExecutor(max_workers=AI_WORKERS) as pool:
-        for index, analyzed in zip(worth_ai, pool.map(analyzer.analyze, [results[i] for i in worth_ai])):
-            results[index] = analyzed
-    return results
+    if analyzer is not None and worth_ai:
+        with ThreadPoolExecutor(max_workers=AI_WORKERS) as pool:
+            for index, analyzed in zip(worth_ai, pool.map(analyzer.analyze, [results[i] for i in worth_ai])):
+                results[index] = analyzed
+    # Facts the student confirmed in Reconciliation win over re-extraction.
+    return [apply_overrides(r) for r in results]
 
 
 def analyze_with_rules(item):
