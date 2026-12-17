@@ -3,7 +3,7 @@
 import re
 from datetime import date, timedelta
 
-from backend import priority
+from backend import priority, slides
 
 
 announcement = {
@@ -230,6 +230,10 @@ def _valid_range(match):
 
 
 def identify_club(data):
+    if data.get("source") == "announcements":
+        data["club"] = slides.organization(data["title"], data["content"])
+        return data
+
     text = (data["title"] + " " + data["content"]).lower()
     known_clubs = ["HOSA", "DECA", "Robotics", "Math Club", "CS Club"]
 

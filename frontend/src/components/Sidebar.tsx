@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { LOGIN_URL, type Account } from "../api";
-import { VIEWS, type View } from "../lib/routes";
+import { VIEWS, pathFor, type View } from "../lib/routes";
+import type { Space } from "../lib/spaces";
 import { Icon, Wordmark } from "./Icon";
 import { cx } from "./ui";
 
@@ -31,11 +32,14 @@ interface Props {
   syncing: boolean;
   lastSynced: number | null;
   onNavigate: (view: View) => void;
+  spaces: Space[];
+  spaceId: string | null;
+  onSpace: (id: string | null) => void;
   onSync: () => void;
   onSearch: () => void;
 }
 
-export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, syncing, lastSynced, onNavigate, onSync, onSearch }: Props) {
+export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
   const now = useNow(30_000);
   return (
     <>
@@ -65,6 +69,29 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             </li>
           ))}
         </ul>
+
+        {spaces.length > 0 && (
+          <>
+            <div className="nav-label">Spaces</div>
+            <ul className="nav side-spaces">
+              {spaces.map((s) => (
+                <li key={s.id}>
+                  <a
+                    href={pathFor("spaces", s.id)}
+                    className={cx("nav-item space-link", spaceId === s.id && "is-active")}
+                    aria-current={spaceId === s.id ? "page" : undefined}
+                    onClick={(event) => { event.preventDefault(); onSpace(s.id); }}
+                    title={s.name}
+                  >
+                    <span className="space-dot" style={{ background: s.color }} />
+                    <span className="space-name">{s.name}</span>
+                    {s.upcoming.length > 0 && <span className="nav-count">{s.upcoming.length}</span>}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
 
         <div className="sidebar-foot">
           {focusPill && (
@@ -106,7 +133,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             onClick={() => onNavigate(v.id)}
           >
             <Icon name={v.icon} size={20} />
-            <span>{v.label}</span>
+            <span>{v.short ?? v.label}</span>
           </button>
         ))}
         <button className="tab" onClick={onSearch}>

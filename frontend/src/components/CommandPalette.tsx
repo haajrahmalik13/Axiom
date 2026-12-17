@@ -4,6 +4,7 @@ import { Icon, type IconName } from "./Icon";
 import { SourceGlyph, WhenChip, cx } from "./ui";
 import { VIEWS, type View } from "../lib/routes";
 import { isNoise, presentTitle } from "../lib/present";
+import { KIND_INFO, type Space } from "../lib/spaces";
 
 interface Props {
   open: boolean;
@@ -16,6 +17,8 @@ interface Props {
   onSync: () => void;
   onSignOut: () => void;
   onAdd: () => void;
+  spaces: Space[];
+  onSpace: (id: string) => void;
 }
 
 type Entry =
@@ -24,7 +27,7 @@ type Entry =
 
 const SHORTCUTS: [string, string][] = [
   ["⌘K or /", "Search"],
-  ["1 – 6", "Switch page"],
+  ["1 – 7", "Switch page"],
   ["j / k", "Move through a list"],
   ["Enter", "Open"],
   ["e", "Mark done"],
@@ -39,7 +42,7 @@ function matches(item: Item, words: string[]): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync, onSignOut, onAdd }: Props) {
+export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync, onSignOut, onAdd, spaces, onSpace }: Props) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -76,13 +79,21 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
       c.kind === "command" && words.every((w) => c.label.toLowerCase().includes(w)));
     if (!words.length) return matchingCommands;
 
+    const matchingSpaces = spaces
+      .filter((s) => words.every((w) => s.name.toLowerCase().includes(w)))
+      .map((s): Entry => ({
+        kind: "command", id: `space-${s.id}`, label: s.name, icon: KIND_INFO[s.kind].icon,
+        hint: `Space · ${s.upcoming.length ? `${s.upcoming.length} coming up` : `${s.posts.length} posts`}`,
+        run: () => onSpace(s.id),
+      }));
+
     const found = items
       .filter((item) => matches(item, words))
       .sort((a, b) => Number(isNoise(a)) - Number(isNoise(b)) || b.date_posted.localeCompare(a.date_posted))
       .slice(0, 8)
       .map((item): Entry => ({ kind: "item", id: item.id, item }));
-    return [...found, ...matchingCommands];
-  }, [query, items, connected, onNavigate, onSync, onSignOut, onAdd]);
+    return [...matchingSpaces, ...found, ...matchingCommands];
+  }, [query, items, connected, spaces, onNavigate, onSync, onSignOut, onAdd, onSpace]);
 
   if (!open) return null;
 

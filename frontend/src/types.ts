@@ -26,6 +26,8 @@ export interface Item {
   location?: string | null;
   actions?: string[];
   noise_reasons?: string[];
+  /** A slide acted out as a dialogue; summary holds the real event. */
+  skit?: boolean;
   analyzed_by?: "rules" | "ai";
 
   // source details

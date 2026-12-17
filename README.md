@@ -32,6 +32,10 @@ Pages:
 
 - **Today**: your day as a timeline. Tap the circle on a row when it's done. On the left, Axi (a small mountain buddy) sums up your day in one line, built only from your real items. Below it are a progress ring, what's coming up, and this week's days with light / busy / heavy bars.
 - **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
+- **Spaces**: a page for each class, club and team, plus one for school-wide news, with what's coming up and every post. Nothing to set up: a Classroom post belongs to its course, and a morning slide belongs to the club or team that names or signs it ("Crochet Club", "TSAC here!"). Click the club or class name on any item to open its space.
+- **Focus**: a study timer (15/3, 25/5 or 50/10) that can start on any item, with your focus minutes and day streak.
+
+Announcement slides acted out as a skit ("A: So, Ziggy from Mars…") are read for the real event inside: Axiom keeps the sentence with a date, place or link and drops the jokes. A skit with no event in it is filtered like junk mail.
 - **Updates**: when two messages give different details for the same thing (a deadline extended by email, say), Axiom shows both and you choose. Nothing changes until you do, and every change can be undone.
 
 Today flags events on the same day whose explicit start and end times overlap.

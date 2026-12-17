@@ -8,6 +8,7 @@ import {
 import { priorityRule, reasonsFor } from "../lib/reasons";
 import { dayName, longDate, postedAgo } from "../lib/time";
 import { FIELD_LABEL, formatValue } from "../lib/reconcile";
+import { spaceOf } from "../lib/spaces";
 
 interface Props {
   item: Item | null;
@@ -20,6 +21,7 @@ interface Props {
   onEdit: (item: Item) => void;
   onDelete: (item: Item) => void;
   onFocus: (id: string) => void;
+  onSpace: (id: string) => void;
 }
 
 /** Ticked to-dos are kept in this browser, per item. */
@@ -77,10 +79,11 @@ export function Inspector({ item, ...rest }: Props) {
   );
 }
 
-function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus }: Omit<Props, "item"> & { item: Item }) {
+function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace }: Omit<Props, "item"> & { item: Item }) {
   const { checked, toggle } = useChecklist(item.id);
   const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
+  const space = spaceOf(item);
   const body = bodyText(item, title);
   const event = eventOf(item);
   const deadline = deadlineOf(item);
@@ -105,7 +108,11 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, o
         <button className="icon-btn" onClick={onClose} title="Close (Esc)"><Icon name="x" size={18} /></button>
       </header>
 
-      <div className="eyebrow">{context}</div>
+      {space
+        ? <button className="eyebrow eyebrow-link" onClick={() => onSpace(space.id)} title={`Open the ${space.name} space`}>
+            {context}<Icon name="arrow" size={12} />
+          </button>
+        : <div className="eyebrow">{context}</div>}
       <h2 className="inspector-title">{title}</h2>
       <div className="inspector-chips">
         <WhenChip item={item} today={today} />
@@ -152,6 +159,11 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, o
       {item.history?.length ? <History entries={item.history} onOpen={onOpen} onUndo={onUndoDecision} /> : null}
 
       {item.summary && <p className="inspector-summary"><Icon name="sparkle" size={14} />{item.summary}</p>}
+      {item.skit && (
+        <p className="inspector-note">
+          This slide was a skit by the announcers. Axiom skipped the jokes and kept the part with a date or place.
+        </p>
+      )}
 
       {actions.length > 0 && (
         <section className="todo">

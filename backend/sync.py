@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor
 
+from backend import slides
 from backend.announcements import process_announcement
 from backend.filters import screen
 from backend.models import AnnouncementRecord
@@ -133,12 +134,29 @@ def analyze_with_rules(item):
     result["analyzed_by"] = "rules"
 
     verdict = screen(item)
+    if item.get("source") == "announcements":
+        verdict = _read_skit(result) or verdict
     if verdict["relevance"]:
         result["relevance"] = verdict["relevance"]
     if verdict["relevance"] == "noise":
         result.update(priority="ignore", important=False,
                       noise_reasons=verdict["noise_reasons"])
     return result
+
+
+def _read_skit(result):
+    """Announcer banter: keep the real event inside it, or call it noise."""
+    skit = slides.read_skit(result.get("content"))
+    if not skit:
+        return None
+    result["skit"] = True
+    if not skit["facts"]:
+        return {"relevance": "noise",
+                "noise_reasons": ["announcers' skit with no date, place or sign-up"]}
+    result["summary"] = skit["facts"]
+    if skit["event"] or skit["signed"]:
+        result["title"] = skit["event"] or skit["signed"]
+    return None
 
 
 def _original(record):
@@ -152,7 +170,7 @@ def _original(record):
 # Fields added by AI analysis, dropped before re-analyzing.
 AI_FIELDS = {
     "relevance", "summary", "end_time", "deadline", "deadline_label", "effort",
-    "analyzed_by", "ai_model", "ai_error", "noise_reasons",
+    "analyzed_by", "ai_model", "ai_error", "noise_reasons", "skit",
 }
 
 

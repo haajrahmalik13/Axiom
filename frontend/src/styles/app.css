@@ -1281,7 +1281,8 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
     background: rgba(18, 22, 38, 0.92);
     backdrop-filter: blur(12px);
   }
-  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 8px; font-size: 10.5px; color: var(--muted); }
+  .tab { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 4px 0; font-size: 10px; color: var(--muted); }
+  .tab span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tab.is-active { color: var(--iris); }
   .view { padding: 32px 18px 110px; }
   .display, .view-head.compact .display { font-size: 44px; }
@@ -1318,3 +1319,81 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
   .demo-cap-b { animation: none !important; opacity: 1; }
 }
 .agenda-only { margin: 8px 4px 0; }
+
+/* Spaces: a page per class, club and team. --c is the space's colour. */
+.side-spaces { grid-template-columns: minmax(0, 1fr); max-height: 34vh; overflow-y: auto; scrollbar-width: none; }
+.space-link { padding: 7px 12px; font-size: 13.5px; }
+.space-dot { flex: none; width: 8px; height: 8px; margin: 0 4px; border-radius: 3px; }
+.space-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.eyebrow-link { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; }
+.eyebrow-link:hover { color: var(--iris); }
+.eyebrow-link svg { opacity: 0.6; }
+.inspector-note { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--midnight); font-size: 13px; color: var(--muted); }
+
+.spaces-hello { display: flex; align-items: center; gap: 18px; margin-bottom: 34px; }
+.spaces-hello .bubble { max-width: 620px; }
+.space-group { margin-bottom: 36px; }
+.space-group .group-label { display: flex; align-items: center; gap: 8px; }
+.space-group .group-label span { color: var(--faint); }
+.space-group-blurb { margin: -4px 0 14px; font-size: 13.5px; color: var(--muted); }
+.space-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+
+.space-card {
+  position: relative; overflow: hidden;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 18px 18px 16px; border-radius: 22px; border: 1px solid var(--line);
+  background: radial-gradient(130% 100% at 0% 0%, color-mix(in srgb, var(--c) 14%, transparent), transparent 60%), var(--midnight);
+  text-align: left; cursor: pointer;
+  transition: transform 160ms ease, border-color 160ms ease;
+}
+.space-card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.space-card-top { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 6px; }
+.space-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
+.space-icon.is-large { width: 60px; height: 60px; border-radius: 20px; }
+.space-badge { padding: 4px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+  background: color-mix(in srgb, var(--c) 18%, transparent); color: var(--c); }
+.space-card-name { font-size: 16.5px; font-weight: 800; color: var(--porcelain); }
+.space-card-detail { font: 500 12px var(--mono); color: var(--muted); }
+.space-next { display: flex; gap: 8px; width: 100%; margin-top: 6px; padding: 9px 11px; border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04); font-size: 13px; color: var(--text-2);
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.space-next.is-quiet { color: var(--faint); }
+.space-next-when { flex: none; font-weight: 700; color: var(--c); }
+.space-card-foot { margin-top: 4px; font-size: 12px; color: var(--faint); }
+
+.back-link { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 22px; padding: 6px 10px 6px 6px;
+  border: 0; border-radius: 10px; background: none; color: var(--muted); font-size: 13.5px; cursor: pointer; }
+.back-link svg { transform: rotate(90deg); }
+.back-link:hover { background: rgba(255, 255, 255, 0.04); color: var(--porcelain); }
+.space-hero { display: flex; align-items: center; gap: 22px; margin-bottom: 26px; padding: 28px; border-radius: 28px;
+  background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--c) 18%, transparent), transparent 60%), var(--midnight); }
+.space-hero .stamp { color: var(--c); margin-bottom: 8px; }
+.space-hero .display { font-size: 40px; }
+.space-hero-detail { margin-top: 6px; font: 500 13.5px var(--mono); color: var(--muted); }
+.space-stats { margin-bottom: 30px; }
+.space-stats b { color: var(--porcelain); }
+.space-cols { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; align-items: start; }
+.space-quiet { padding: 18px; border-radius: 18px; background: var(--midnight); font-size: 14px; color: var(--muted); }
+.space-dates { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.space-date { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px; border-radius: 16px;
+  border: 1px solid transparent; background: var(--midnight); text-align: left; cursor: pointer; }
+.space-date:hover, .space-date.is-selected { border-color: color-mix(in srgb, var(--c) 45%, transparent); }
+.space-day { flex: none; display: grid; place-items: center; width: 48px; padding: 6px 0; border-radius: 12px;
+  background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--c); }
+.space-day b { font-size: 20px; font-weight: 800; line-height: 1; }
+.space-day span { font-size: 11px; font-weight: 700; text-transform: uppercase; }
+.space-date-body { display: grid; gap: 3px; min-width: 0; }
+.space-date-when { font-size: 12.5px; font-weight: 700; color: var(--c); }
+.space-date-title { font-size: 14.5px; color: var(--porcelain); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-posts { display: grid; gap: 4px; }
+
+@media (max-width: 1100px) {
+  .space-cols { grid-template-columns: 1fr; }
+}
+@media (max-width: 860px) {
+  .space-hero { padding: 20px; gap: 16px; }
+  .space-hero .display { font-size: 30px; }
+  .spaces-hello { align-items: flex-start; }
+}

@@ -5,7 +5,8 @@ import { fromISO, todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
 import { buildHorizon } from "./lib/horizon";
-import { VIEWS, pathFor, viewFromPath, type View } from "./lib/routes";
+import { VIEWS, pathFor, spaceFromPath, viewFromPath, type View } from "./lib/routes";
+import { buildSpaces } from "./lib/spaces";
 import { Sidebar } from "./components/Sidebar";
 import { Inspector } from "./components/Inspector";
 import { CommandPalette } from "./components/CommandPalette";
@@ -18,6 +19,7 @@ import { Calendar } from "./views/Calendar";
 import { Horizon } from "./views/Horizon";
 import { Reconcile } from "./views/Reconcile";
 import { Focus } from "./views/Focus";
+import { Spaces } from "./views/Spaces";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
@@ -34,6 +36,7 @@ export default function App() {
   const [syncing, setSyncing] = useState(false);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
   const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
+  const [spaceId, setSpaceId] = useState<string | null>(() => spaceFromPath(window.location.pathname));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -115,20 +118,24 @@ export default function App() {
   // Keep the address bar in step: /inbox, /calendar, ... and ?item=<id> for the open item.
   useEffect(() => {
     if (items === null) return;
-    const url = pathFor(view) + (openId ? `?item=${encodeURIComponent(openId)}` : "");
+    const url = pathFor(view, spaceId) + (openId ? `?item=${encodeURIComponent(openId)}` : "");
     if (window.location.pathname + window.location.search !== url) window.history.replaceState(null, "", url);
-  }, [view, openId, items]);
+  }, [view, spaceId, openId, items]);
 
   useEffect(() => {
-    const onPop = () => setView(viewFromPath(window.location.pathname));
+    const onPop = () => {
+      setView(viewFromPath(window.location.pathname));
+      setSpaceId(spaceFromPath(window.location.pathname));
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  const navigate = useCallback((next: View) => {
+  const navigate = useCallback((next: View, space: string | null = null) => {
     setView(next);
+    setSpaceId(space);
     setSelectedId(null);
-    window.history.pushState(null, "", pathFor(next));
+    window.history.pushState(null, "", pathFor(next, space));
     workspace.current?.scrollTo({ top: 0 });
   }, []);
 
@@ -259,6 +266,9 @@ export default function App() {
     };
   }, [all, today, proposals]);
 
+  const spaces = useMemo(() => buildSpaces(all, today), [all, today]);
+  const openSpace = useCallback((id: string | null) => navigate("spaces", id), [navigate]);
+
   // j/k move through the Inbox list.
   const order = useMemo(() => (view === "inbox" ? inboxList(all, inboxFilters) : []), [view, all, inboxFilters]);
 
@@ -319,6 +329,9 @@ export default function App() {
         syncing={syncing}
         lastSynced={lastSynced}
         onNavigate={navigate}
+        spaces={spaces}
+        spaceId={view === "spaces" ? spaceId : null}
+        onSpace={openSpace}
         onSync={() => runSync()}
         onSearch={() => setPaletteOpen(true)}
       />
@@ -341,6 +354,7 @@ export default function App() {
           />
         )}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
+        {view === "spaces" && <Spaces {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
         {view === "calendar" && <Calendar {...shared} />}
         {view === "focus" && (
           <Focus items={all} today={today} timer={timer} now={nowMs} stats={focusStats} onOpen={openItem}
@@ -364,6 +378,7 @@ export default function App() {
         onEdit={(item) => setComposer({ date: today, editing: item })}
         onFocus={focusOn}
         onDelete={deleteItem}
+        onSpace={(id) => { setOpenId(null); openSpace(id); }}
       />
       <CommandPalette
         open={paletteOpen}
@@ -376,6 +391,8 @@ export default function App() {
         onSync={() => runSync()}
         onSignOut={signOut}
         onAdd={() => setComposer({ date: today })}
+        spaces={spaces}
+        onSpace={openSpace}
       />
       <Composer start={composer} onClose={() => setComposer(null)} onSave={saveTask} />
       <Toast toast={toast} onDone={clearToast} />

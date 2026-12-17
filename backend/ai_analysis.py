@@ -68,6 +68,10 @@ known due date if one is given. deadline_label says what the deadline is for.
 - effort: how much work the actions take: none, quick (minutes), moderate \
 (an hour or two), major (a project or studying for a test).
 - summary: one plain sentence, at most 20 words, saying what matters.
+- Announcement slides are sometimes a comic skit between announcers \
+("A: ... B: ..."). Ignore the banter and jokes: summarize only the real \
+event inside it, and take the organization from the slide's sign-off. A skit \
+with no real event, date, place or sign-up is "noise".
 - Use null for anything the item doesn't state. Never invent dates.
 """
 
