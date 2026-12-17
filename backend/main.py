@@ -11,7 +11,8 @@ from backend.database import Base, engine, get_db
 from backend.models import AnnouncementRecord
 from backend.announcements import process_announcement
 from backend import google_auth
-from backend.sync import sync_all
+from backend.sync import sync_all, reanalyze
+from backend.ai_analysis import make_analyzer
 
 
 Base.metadata.create_all(bind=engine)
@@ -42,12 +43,17 @@ def home():
 
 # Retrieve and filter announcements
 
+PRIORITY_ORDER = {"high": 0, "medium": 1, "low": 2, "expired": 3, "ignore": 4}
+
+
 @app.get("/announcements")
 def announcements(
     priority: str | None = None,
     source: str | None = None,
+    include_noise: bool = False,
     db: Session = Depends(get_db)
 ):
+    """Most urgent first. Noise (receipts, promos) is hidden unless asked for."""
     query = db.query(AnnouncementRecord)
 
     if priority is not None:
@@ -60,9 +66,13 @@ def announcements(
             AnnouncementRecord.source == source
         )
 
-    records = query.all()
+    items = [record.analysis for record in query.all()]
+    if not include_noise and priority != "ignore":
+        items = [i for i in items if i.get("priority") != "ignore"]
 
-    return [record.analysis for record in records]
+    items.sort(key=lambda i: i.get("date_posted") or "", reverse=True)
+    items.sort(key=lambda i: PRIORITY_ORDER.get(i.get("priority"), 5))
+    return items
 
 
 # Google sign-in
@@ -108,7 +118,24 @@ def sync(db: Session = Depends(get_db)):
             status_code=401,
             detail=f"{exc} Visit /auth/google/login first."
         )
-    return sync_all(db, creds)
+    analyzer, ai_off_reason = make_analyzer()
+    summary = sync_all(db, creds, analyzer=analyzer)
+    summary["ai"] = "on" if analyzer else ai_off_reason
+    return summary
+
+
+# Re-run AI analysis on stored items
+
+@app.post("/reanalyze")
+def reanalyze_items(everything: bool = False, db: Session = Depends(get_db)):
+    """AI-analyze stored items that only have rule-based analysis (or all).
+
+    Without AI credentials, re-runs the free rules (junk filter included).
+    """
+    analyzer, ai_off_reason = make_analyzer()
+    summary = reanalyze(db, analyzer, everything=everything)
+    summary["ai"] = "on" if analyzer else ai_off_reason
+    return summary
 
 
 # Calendar endpoint (placeholder)

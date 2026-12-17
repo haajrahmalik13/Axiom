@@ -16,7 +16,8 @@ MAX_CONTENT = 5000
 
 # Skip promotions and social mail; school filtering happens in analysis.
 DEFAULT_QUERY = os.getenv(
-    "AXIOM_GMAIL_QUERY", "newer_than:30d -category:promotions -category:social"
+    "AXIOM_GMAIL_QUERY",
+    "newer_than:30d -category:promotions -category:social -in:drafts -in:sent",
 )
 
 
@@ -138,7 +139,18 @@ def normalize_message(message):
         "date_posted": received,
         "sender": sender,
         "url": gmail_url,
+        "labels": message.get("labelIds", []),
+        "bulk": is_bulk(headers),
     }
+
+
+def is_bulk(headers):
+    """Mailing-list or auto-generated mail (newsletters, notifications)."""
+    return (
+        "list-unsubscribe" in headers
+        or headers.get("precedence", "").lower() in ("bulk", "list", "junk")
+        or headers.get("auto-submitted", "no").lower() != "no"
+    )
 
 
 def extract_body(payload):

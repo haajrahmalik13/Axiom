@@ -55,13 +55,35 @@ removes it.
 - Gmail import takes the last 30 days, skipping Promotions and Social. Change it
   with the `AXIOM_GMAIL_QUERY` environment variable (Gmail search syntax).
 
+## AI analysis (Claude)
+
+Each new item is read by Claude, which extracts whether it matters (school,
+opportunity, personal, or noise), its type, real dates ("tomorrow" resolved),
+times, place, organization and to-dos. Axiom's own rules then set the priority
+(`score_priority` in `backend/ai_analysis.py`).
+
+Sign in once (a Claude Console account, separate from claude.ai, billed per use):
+
+```bash
+brew install anthropics/tap/ant
+ant auth login        # or set ANTHROPIC_API_KEY
+```
+
+Without credentials Axiom still works, using rule-based analysis only.
+`POST /reanalyze` upgrades stored items to AI analysis
+(`?everything=true` redoes all of them).
+
+Settings (environment variables): `AXIOM_MODEL` (default `claude-opus-5-5`),
+`AXIOM_AI_EFFORT` (default `low`).
+
 ## API
 
 | Endpoint | What it does |
 |---|---|
 | `GET /auth/google/login` | Start Google sign-in |
 | `GET /auth/status` | Whether Google is connected |
-| `POST /sync` | Import new Classroom and Gmail items |
-| `GET /announcements?priority=&source=` | List analyzed items |
+| `POST /sync` | Import and analyze new Classroom and Gmail items |
+| `POST /reanalyze?everything=` | Run AI analysis on stored items |
+| `GET /announcements?priority=&source=&include_noise=` | Analyzed items, most urgent first |
 | `GET/DELETE /announcements/{id}` | Read or delete one item |
 | `PATCH /announcements/{id}/priority` | Override priority |
