@@ -1,0 +1,79 @@
+/** Line icons drawn on a 24×24 grid. */
+const PATHS = {
+  // sources
+  classroom: ["M22 10 12 5 2 10l10 5 10-5Z", "M6 12v5c3 3 9 3 12 0v-5"],
+  announcements: ["M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1Z", "M16 9a3 3 0 0 1 0 6", "M19 7a6 6 0 0 1 0 10"],
+  gmail: ["M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z", "m22 7-10 6L2 7"],
+  // navigation
+  today: ["M12 2v2", "M12 20v2", "M2 12h2", "M20 12h2", "m4.9 4.9 1.4 1.4", "m17.7 17.7 1.4 1.4", "m4.9 19.1 1.4-1.4", "m17.7 6.3 1.4-1.4", "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"],
+  inbox: ["M22 12h-6l-2 3h-4l-2-3H2", "M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1Z"],
+  calendar: ["M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z", "M16 3v4", "M8 3v4", "M3 10h18"],
+  horizon: ["M12 12 19 5", "M21 12a9 9 0 1 1-9-9", "M17 12a5 5 0 1 1-5-5"],
+  // opportunity kinds
+  flask: ["M9 3h6", "M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3", "M7.5 15h9"],
+  trophy: ["M8 21h8", "M12 17v4", "M7 4h10v5a5 5 0 0 1-10 0V4Z", "M17 6h3a3 3 0 0 1-3 4", "M7 6H4a3 3 0 0 0 3 4"],
+  code: ["m8 8-4 4 4 4", "m16 8 4 4-4 4", "m14 5-4 14"],
+  heart: ["M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 12 5.5 5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"],
+  briefcase: ["M4 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z", "M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2", "M2 13h20"],
+  compass: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z", "m15.5 8.5-2 5-5 2 2-5Z"],
+  // actions and facts
+  search: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z", "m20 20-3.5-3.5"],
+  check: ["M20 6 9 17l-5-5"],
+  x: ["M18 6 6 18", "M6 6l12 12"],
+  external: ["M15 3h6v6", "M10 14 21 3", "M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"],
+  sync: ["M21 12a9 9 0 1 1-3-6.7L21 8", "M21 3v5h-5"],
+  clock: ["M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z", "M12 7v5l3 2"],
+  pin: ["M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z", "M12 7.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"],
+  shield: ["M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z", "m9 12 2 2 4-4"],
+  sparkle: ["M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8Z"],
+  arrow: ["M5 12h14", "M13 6l6 6-6 6"],
+  chevronLeft: ["m15 18-6-6 6-6"],
+  chevronRight: ["m9 18 6-6-6-6"],
+  chevron: ["m6 9 6 6 6-6"],
+  undo: ["M9 14 4 9l5-5", "M4 9h11a5 5 0 0 1 0 10h-3"],
+  person: ["M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z", "M4 21a8 8 0 0 1 16 0"],
+  flag: ["M4 21V4", "M4 4h12l-2 4 2 4H4"],
+  filter: ["M3 5h18", "M6 12h12", "M10 19h4"],
+} satisfies Record<string, string[]>;
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 16, className }: { name: IconName; size?: number; className?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      {PATHS[name].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+/** The Axiom mark: a mountain shaped like an A, with a light ridge on its left face. */
+export function Logo({ size = 28 }: { size?: number }) {
+  return (
+    <svg width={size} height={(size * 32) / 40} viewBox="0 0 40 32" aria-hidden="true" className="logo">
+      <path d="M20 2 38 30H27.5L20 18.5 12.5 30H2Z" fill="var(--iris)" />
+      <path d="M20 2l3.4 5.3-9 14.1L11 16Z" fill="var(--porcelain)" />
+    </svg>
+  );
+}
+
+export function Wordmark({ size = 28 }: { size?: number }) {
+  return (
+    <span className="wordmark">
+      <Logo size={size} />
+      <span>AXIOM</span>
+    </span>
+  );
+}

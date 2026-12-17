@@ -1,0 +1,238 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { api, ServerUnreachable, summarizeSync } from "./api";
+import type { Item, Status } from "./types";
+import { todayISO } from "./lib/time";
+import { isNoise } from "./lib/present";
+import { isActive, workload } from "./lib/reasons";
+import { buildHorizon } from "./lib/horizon";
+import { VIEWS, pathFor, viewFromPath, type View } from "./lib/routes";
+import { Sidebar } from "./components/Sidebar";
+import { Inspector } from "./components/Inspector";
+import { CommandPalette } from "./components/CommandPalette";
+import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
+import { Landing } from "./views/Landing";
+import { Today } from "./views/Today";
+import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
+import { Calendar } from "./views/Calendar";
+import { Horizon } from "./views/Horizon";
+
+export default function App() {
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [connected, setConnected] = useState<boolean | null>(null);
+  const [name, setName] = useState("");
+  const [serverDown, setServerDown] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSynced, setLastSynced] = useState<number | null>(null);
+  const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [toast, setToast] = useState<ToastState | null>(null);
+  const [welcome, setWelcome] = useState(false);
+  const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
+  const today = todayISO();
+  const clearToast = useCallback(() => setToast(null), []);
+  const workspace = useRef<HTMLElement>(null);
+
+  const load = useCallback(async () => {
+    try {
+      setItems(await api.items());
+    } catch (error) {
+      if (error instanceof ServerUnreachable) setServerDown(true);
+      else throw error;
+    }
+  }, []);
+
+  const runSync = useCallback(async (firstTime = false) => {
+    setSyncing(true);
+    try {
+      const result = await api.sync();
+      await load();
+      setLastSynced(Date.now());
+      const { added, failed } = summarizeSync(result);
+      if (firstTime) setWelcome(true);
+      else if (failed.length) setToast({ message: `Couldn't reach ${failed.join(" and ")}. Everything else is up to date.` });
+      else setToast({ message: added ? `${added} new ${added === 1 ? "item" : "items"}` : "You're up to date" });
+    } catch (error) {
+      setToast({ message: error instanceof Error ? error.message : "Sync failed" });
+    } finally {
+      setSyncing(false);
+    }
+  }, [load]);
+
+  // First load, and the return trip from Google sign-in.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    (async () => {
+      try {
+        const [status, profile] = await Promise.all([api.authStatus(), api.profile().catch(() => null)]);
+        setConnected(status.google_connected);
+        if (profile?.name) setName(profile.name);
+      } catch {
+        setServerDown(true);
+        return;
+      }
+      await load();
+
+      const params = new URLSearchParams(window.location.search);
+      const linked = params.get("item");
+      if (linked) {
+        setSelectedId(linked);
+        setOpenId(linked);
+      }
+      if (import.meta.env.DEV && params.has("palette")) setPaletteOpen(true); // for screenshots
+      if (params.has("connected")) runSync(true);
+      if (params.has("auth_error")) setToast({ message: "Google sign-in didn't finish. Try again when you're ready." });
+    })();
+  }, [load, runSync]);
+
+  // Keep the address bar in step: /inbox, /calendar, ... and ?item=<id> for the open item.
+  useEffect(() => {
+    if (items === null) return;
+    const url = pathFor(view) + (openId ? `?item=${encodeURIComponent(openId)}` : "");
+    if (window.location.pathname + window.location.search !== url) window.history.replaceState(null, "", url);
+  }, [view, openId, items]);
+
+  useEffect(() => {
+    const onPop = () => setView(viewFromPath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const navigate = useCallback((next: View) => {
+    setView(next);
+    setSelectedId(null);
+    window.history.pushState(null, "", pathFor(next));
+    workspace.current?.scrollTo({ top: 0 });
+  }, []);
+
+  const openItem = useCallback((id: string) => {
+    setSelectedId(id);
+    setOpenId(id);
+  }, []);
+
+  const setStatus = useCallback(async (id: string, status: Status) => {
+    const previous = items?.find((item) => item.id === id)?.status ?? "open";
+    setItems((current) => current?.map((item) => (item.id === id ? { ...item, status } : item)) ?? null);
+    if (status !== "open") setOpenId((current) => (current === id ? null : current));
+    try {
+      await api.setStatus(id, status);
+      if (status !== "open") {
+        setToast({
+          message: status === "done" ? "Marked done" : "Dismissed",
+          action: { label: "Undo", run: () => setStatus(id, previous) },
+        });
+      }
+    } catch {
+      setItems((current) => current?.map((item) => (item.id === id ? { ...item, status: previous } : item)) ?? null);
+      setToast({ message: "Couldn't save that. Is the server running?" });
+    }
+  }, [items]);
+
+  const all = useMemo(() => items ?? [], [items]);
+  const counts = useMemo(() => {
+    const [day] = workload(all, today, 1);
+    return {
+      today: new Set([...day.deadlines, ...day.events].map((i) => i.id)).size,
+      inbox: all.filter(isActive).length,
+      horizon: buildHorizon(all, today).filter((o) => o.state === "open").length,
+    };
+  }, [all, today]);
+
+  // j/k move through the Inbox list.
+  const order = useMemo(() => (view === "inbox" ? inboxList(all, inboxFilters) : []), [view, all, inboxFilters]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+        return;
+      }
+      const target = event.target as HTMLElement;
+      if (paletteOpen || target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
+
+      const index = order.findIndex((item) => item.id === selectedId);
+      const move = (step: number) => {
+        const next = order[Math.min(Math.max(index + step, 0), order.length - 1)];
+        if (!next) return;
+        setSelectedId(next.id);
+        document.getElementById(`item-${next.id}`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        if (openId) setOpenId(next.id);
+      };
+      const current = openId ?? selectedId;
+      const shortcut = VIEWS.find((v) => v.key === event.key);
+
+      if (shortcut) { navigate(shortcut.id); return; }
+      switch (event.key) {
+        case "/": event.preventDefault(); setPaletteOpen(true); break;
+        case "j": case "ArrowDown": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : 1); } break;
+        case "k": case "ArrowUp": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : -1); } break;
+        case "Enter": if (selectedId && !openId) setOpenId(selectedId); break;
+        case "Escape": setOpenId(null); break;
+        case "e": if (current) setStatus(current, "done"); break;
+        case "x": if (current) setStatus(current, "dismissed"); break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [order, selectedId, openId, paletteOpen, navigate, setStatus]);
+
+  if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("landing")) return <Landing />;
+  if (serverDown) return <ServerDown />;
+  if (items === null || connected === null) return <Splash />;
+  if (!connected && items.length === 0) return <Landing />;
+
+  const shared = { items: all, today, selectedId, onOpen: openItem };
+
+  return (
+    <div className="app">
+      <Sidebar
+        view={view}
+        counts={counts}
+        connected={connected}
+        syncing={syncing}
+        lastSynced={lastSynced}
+        onNavigate={navigate}
+        onSync={() => runSync()}
+        onSearch={() => setPaletteOpen(true)}
+      />
+
+      <main className="workspace" ref={workspace}>
+        {view === "today" && (
+          <Today
+            {...shared}
+            name={name}
+            welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
+            onDismissWelcome={() => setWelcome(false)}
+            onNavigate={navigate}
+            onReviewFiltered={() => { setInboxFilters({ tab: "filtered", source: "all", query: "" }); navigate("inbox"); }}
+          />
+        )}
+        {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
+        {view === "calendar" && <Calendar {...shared} />}
+        {view === "horizon" && <Horizon {...shared} />}
+      </main>
+
+      <Inspector
+        item={all.find((item) => item.id === openId) ?? null}
+        today={today}
+        onClose={() => setOpenId(null)}
+        onStatus={setStatus}
+      />
+      <CommandPalette
+        open={paletteOpen}
+        items={all}
+        today={today}
+        connected={connected}
+        onClose={() => setPaletteOpen(false)}
+        onNavigate={navigate}
+        onOpenItem={openItem}
+        onSync={() => runSync()}
+      />
+      <Toast toast={toast} onDone={clearToast} />
+    </div>
+  );
+}

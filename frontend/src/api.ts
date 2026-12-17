@@ -1,0 +1,53 @@
+import type { Item, Status, SyncResult } from "./types";
+
+/** Requests go to /api/*, which Vite forwards to the FastAPI server. */
+const BASE = "/api";
+
+export const LOGIN_URL = `${BASE}/auth/google/login`;
+
+export class ServerUnreachable extends Error {}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(BASE + path, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init?.headers },
+    });
+  } catch {
+    throw new ServerUnreachable("Can't reach the Axiom server.");
+  }
+  // Vite answers 502/504 itself when the backend is down.
+  if (response.status === 502 || response.status === 504) {
+    throw new ServerUnreachable("Can't reach the Axiom server.");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail ?? `Request failed (${response.status})`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export const api = {
+  items: () => request<Item[]>("/announcements?include_noise=true"),
+  authStatus: () => request<{ google_connected: boolean }>("/auth/status"),
+  profile: () => request<{ name?: string }>("/profile"),
+  sync: () => request<SyncResult>("/sync", { method: "POST" }),
+  setStatus: (id: string, status: Status) =>
+    request<Item>(`/announcements/${encodeURIComponent(id)}/status`, {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    }),
+};
+
+/** Totals across sources from a /sync response. */
+export function summarizeSync(result: SyncResult) {
+  let added = 0;
+  const failed: string[] = [];
+  for (const [source, value] of Object.entries(result)) {
+    if (typeof value !== "object") continue;
+    if ("error" in value) failed.push(source);
+    else added += value.added;
+  }
+  return { added, failed };
+}
