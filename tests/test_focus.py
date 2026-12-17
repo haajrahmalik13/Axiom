@@ -1,0 +1,74 @@
+"""Focus sessions, study time and streaks."""
+
+from datetime import date
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from backend import main
+from backend.accounts import current_user
+from backend.database import Base, get_db
+from backend.focus import streak
+from backend.models import User
+
+ME = User(id="u1", email="a@example.com", created_at="2026-12-17")
+OTHER = User(id="u2", email="b@example.com", created_at="2026-12-17")
+
+
+@pytest.fixture
+def db():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(bind=engine)
+    session = sessionmaker(bind=engine)()
+    yield session
+    session.close()
+
+
+@pytest.fixture
+def client(db):
+    main.app.dependency_overrides[get_db] = lambda: db
+    main.app.dependency_overrides[current_user] = lambda: ME
+    yield TestClient(main.app)
+    main.app.dependency_overrides.clear()
+
+
+def test_streak_counts_back_from_today_or_yesterday():
+    today = date(2026, 12, 17)
+    assert streak({"2026-12-17", "2026-12-16", "2026-12-15"}, today) == 3
+    assert streak({"2026-12-16", "2026-12-15"}, today) == 2          # today isn't over yet
+    assert streak({"2026-12-15"}, today) == 0                        # a missed day breaks it
+    assert streak({"2026-12-17", "2026-12-15"}, today) == 1
+    assert streak(set(), today) == 0
+
+
+def test_finishing_sessions_adds_up(client):
+    client.post("/focus", json={"day": "2026-12-16", "minutes": 50})
+    client.post("/focus", json={"day": "2026-12-17", "minutes": 25, "item_id": "essay"})
+    body = client.post("/focus", json={"day": "2026-12-17", "minutes": 25}).json()
+    assert (body["today_minutes"], body["today_sessions"], body["week_minutes"], body["streak"]) == (50, 2, 100, 2)
+    assert body["days"][-1] == {"day": "2026-12-17", "minutes": 50}
+    assert len(body["days"]) == 7
+
+
+def test_week_is_the_last_seven_days(client):
+    client.post("/focus", json={"day": "2026-12-10", "minutes": 30})   # 7 days back: outside
+    client.post("/focus", json={"day": "2026-12-11", "minutes": 20})   # 6 days back: inside
+    assert client.get("/focus/summary?day=2026-12-17").json()["week_minutes"] == 20
+
+
+@pytest.mark.parametrize("bad", [
+    {"day": "2026-12-17", "minutes": 0},
+    {"day": "2026-12-17", "minutes": 181},
+    {"day": "yesterday", "minutes": 25},
+])
+def test_bad_sessions_are_refused(client, bad):
+    assert client.post("/focus", json=bad).status_code == 422
+
+
+def test_each_student_sees_only_their_own_time(client):
+    client.post("/focus", json={"day": "2026-12-17", "minutes": 25})
+    main.app.dependency_overrides[current_user] = lambda: OTHER
+    assert client.get("/focus/summary?day=2026-12-17").json()["today_minutes"] == 0

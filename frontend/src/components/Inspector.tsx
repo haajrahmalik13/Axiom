@@ -19,6 +19,7 @@ interface Props {
   onUndoDecision: (decisionId: string) => void;
   onEdit: (item: Item) => void;
   onDelete: (item: Item) => void;
+  onFocus: (id: string) => void;
 }
 
 /** Ticked to-dos are kept in this browser, per item. */
@@ -76,7 +77,7 @@ export function Inspector({ item, ...rest }: Props) {
   );
 }
 
-function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete }: Omit<Props, "item"> & { item: Item }) {
+function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus }: Omit<Props, "item"> & { item: Item }) {
   const { checked, toggle } = useChecklist(item.id);
   const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
@@ -199,6 +200,7 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, o
           <button className="btn" onClick={() => onStatus(item.id, "open")}><Icon name="undo" size={15} />Restore</button>
         ) : (
           <>
+            <button className="btn btn-ghost" onClick={() => onFocus(item.id)} title="Start a focus session on this"><Icon name="timer" size={15} />Focus</button>
             <button className="btn btn-ghost" onClick={() => onStatus(item.id, "dismissed")} title="Dismiss (x)">Dismiss</button>
             <button className="btn btn-primary" onClick={() => onStatus(item.id, "done")} title="Mark done (e)">
               <Icon name="check" size={15} />Done

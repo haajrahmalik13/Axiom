@@ -24,6 +24,7 @@ interface Props {
   onOpen: (id: string) => void;
   onStatus: (id: string, status: Status) => void;
   onAdd: (start: ComposerStart) => void;
+  onFocus: (id: string) => void;
   onNavigate: (view: View) => void;
   onReviewFiltered: () => void;
   proposals: Proposal[];
@@ -56,7 +57,7 @@ function dayWord(date: string, today: string): string {
  * timeline on the right. Tapping the circle on a row marks it done.
  */
 export function Today({
-  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onNavigate, onReviewFiltered,
+  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onReviewFiltered,
   proposals, deciding, onDecide,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
@@ -192,7 +193,7 @@ export function Today({
               if (entry.kind === "now") return <li key="now" className="tl-now" aria-hidden="true"><span>{formatTime(now)}</span></li>;
               if (entry.kind === "free") {
                 return <FreeRow key={`free-${entry.gap.start}`} gap={entry.gap} idea={entry.idea} today={today}
-                  anyIdeas={ideas.length > 0} onOpen={onOpen}
+                  anyIdeas={ideas.length > 0} onOpen={onOpen} onFocus={onFocus}
                   onPlan={() => onAdd({ date: selected, start: hhmm(entry.gap.start) })} />;
               }
               const prev = entries[i - 1];
@@ -274,8 +275,9 @@ function hhmm(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function FreeRow({ gap, idea, today, anyIdeas, onOpen, onPlan }: {
-  gap: Gap; idea: Idea | null; today: string; anyIdeas: boolean; onOpen: (id: string) => void; onPlan: () => void;
+function FreeRow({ gap, idea, today, anyIdeas, onOpen, onFocus, onPlan }: {
+  gap: Gap; idea: Idea | null; today: string; anyIdeas: boolean;
+  onOpen: (id: string) => void; onFocus: (id: string) => void; onPlan: () => void;
 }) {
   return (
     <li className="tl-row tl-free">
@@ -288,11 +290,16 @@ function FreeRow({ gap, idea, today, anyIdeas, onOpen, onPlan }: {
           <button className="free-plan" onClick={onPlan}><Icon name="plus" size={13} />Plan something</button>
         </div>
         {idea ? (
-          <button className="free-idea" onClick={() => onOpen(idea.item.id)}>
-            <Icon name="sparkle" size={14} />
-            <span>Get ahead on <b>{presentTitle(idea.item).title}</b>, due {dueWord(idea.due, today)}</span>
-            <Icon name="arrow" size={14} />
-          </button>
+          <div className="free-idea-row">
+            <button className="free-idea" onClick={() => onOpen(idea.item.id)}>
+              <Icon name="sparkle" size={14} />
+              <span>Get ahead on <b>{presentTitle(idea.item).title}</b>, due {dueWord(idea.due, today)}</span>
+              <Icon name="arrow" size={14} />
+            </button>
+            <button className="free-focus" onClick={() => onFocus(idea.item.id)} title="Start a focus session on this">
+              <Icon name="timer" size={15} />Focus
+            </button>
+          </div>
         ) : (
           <p className="free-none">{anyIdeas ? "Yours to use." : "Nothing due in the next two weeks. This time is yours."}</p>
         )}

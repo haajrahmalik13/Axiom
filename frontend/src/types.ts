@@ -44,6 +44,15 @@ export interface Item {
   merged_into?: string | null;
 }
 
+/** Study time and streak, from GET /focus/summary. */
+export interface FocusSummary {
+  today_minutes: number;
+  today_sessions: number;
+  week_minutes: number;
+  streak: number;
+  days: { day: string; minutes: number }[];
+}
+
 /** A to-do or event the student adds themselves (POST/PUT /tasks). */
 export interface TaskInput {
   title: string;

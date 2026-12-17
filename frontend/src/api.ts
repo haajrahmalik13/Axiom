@@ -1,4 +1,4 @@
-import type { Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput } from "./types";
+import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
@@ -48,6 +48,9 @@ export const api = {
     request<Item>(`/tasks/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }),
   deleteItem: (id: string) =>
     request<{ message: string }>(`/announcements/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  finishFocus: (day: string, minutes: number, itemId: string | null) =>
+    request<FocusSummary>("/focus", { method: "POST", body: JSON.stringify({ day, minutes, item_id: itemId }) }),
+  focusSummary: (day: string) => request<FocusSummary>(`/focus/summary?day=${day}`),
   proposals: () => request<Proposal[]>("/reconciliations"),
   decide: (id: string, action: ReconcileAction) =>
     request<{ older: Item; newer: Item }>(`/reconciliations/${encodeURIComponent(id)}`, {

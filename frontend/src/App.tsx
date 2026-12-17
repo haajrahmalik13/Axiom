@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
-import type { Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
+import type { FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
 import { fromISO, todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
@@ -17,6 +17,9 @@ import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
 import { Calendar } from "./views/Calendar";
 import { Horizon } from "./views/Horizon";
 import { Reconcile } from "./views/Reconcile";
+import { Focus } from "./views/Focus";
+import * as focus from "./lib/focus";
+import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
 
 export default function App() {
@@ -35,6 +38,9 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [composer, setComposer] = useState<ComposerStart | null>(null);
+  const [timer, setTimer] = useState<focus.Timer>(() => focus.load() ?? focus.fresh());
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [focusStats, setFocusStats] = useState<FocusSummary | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
@@ -152,6 +158,50 @@ export default function App() {
     }
   }, []);
 
+  // Focus timer: saved on every change, ticking only while it runs.
+  useEffect(() => focus.save(timer), [timer]);
+  useEffect(() => {
+    if (!focus.running(timer)) return;
+    const id = window.setInterval(() => setNowMs(Date.now()), 500);
+    return () => window.clearInterval(id);
+  }, [timer]);
+
+  const recordFocus = useCallback(async (finished: focus.Finished | null) => {
+    if (!finished) return;
+    try {
+      setFocusStats(await api.finishFocus(todayISO(), finished.minutes, finished.itemId));
+      setToast({ message: `${finished.minutes} min of focus saved. Break time!` });
+    } catch {
+      setToast({ message: "Couldn't save that session. Check the server." });
+    }
+  }, []);
+
+  // A phase ending (even one that ended while the tab was closed) moves the timer on.
+  useEffect(() => {
+    if (items === null) return; // wait until signed in and loaded, so the session can be saved
+    const { timer: next, finished } = focus.tick(timer, nowMs);
+    if (next === timer) return;
+    setTimer(next);
+    chime();
+    recordFocus(finished);
+  }, [nowMs, timer, items, recordFocus]);
+
+  useEffect(() => {
+    if (items !== null && focusStats === null) api.focusSummary(today).then(setFocusStats).catch(() => null);
+  }, [items, focusStats, today]);
+
+  useEffect(() => {
+    document.title = focus.running(timer)
+      ? `${focus.clock(focus.remaining(timer, nowMs))} · ${timer.phase === "focus" ? "Focus" : "Break"} · Axiom`
+      : "Axiom";
+  }, [timer, nowMs]);
+
+  const focusOn = useCallback((itemId: string) => {
+    setTimer((t) => (focus.running(t) || t.left !== t.length ? t : { ...t, itemId }));
+    setOpenId(null);
+    navigate("focus");
+  }, [navigate]);
+
   const signOut = useCallback(async () => {
     await api.signOut().catch(() => null);
     window.location.assign("/"); // a fresh page, so nothing of this account stays in memory
@@ -263,6 +313,8 @@ export default function App() {
         counts={counts}
         connected={connected}
         account={account}
+        focusPill={focus.running(timer) && view !== "focus"
+          ? `${timer.phase === "focus" ? "Focus" : "Break"} · ${focus.clock(focus.remaining(timer, nowMs))}` : null}
         onSignOut={signOut}
         syncing={syncing}
         lastSynced={lastSynced}
@@ -281,6 +333,7 @@ export default function App() {
             onNavigate={navigate}
             onStatus={setStatus}
             onAdd={setComposer}
+            onFocus={focusOn}
             proposals={proposals}
             deciding={deciding}
             onDecide={decide}
@@ -289,6 +342,13 @@ export default function App() {
         )}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "calendar" && <Calendar {...shared} />}
+        {view === "focus" && (
+          <Focus items={all} today={today} timer={timer} now={nowMs} stats={focusStats} onOpen={openItem}
+            onStart={() => { const at = Date.now(); setNowMs(at); setTimer((t) => focus.start(t, at)); }}
+            onPause={() => setTimer((t) => focus.pause(t, Date.now()))}
+            onFinishEarly={() => { const { timer: next, finished } = focus.finishEarly(timer, Date.now()); setNowMs(Date.now()); setTimer(next); recordFocus(finished); }}
+            onChange={setTimer} />
+        )}
         {view === "horizon" && <Horizon {...shared} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
@@ -302,6 +362,7 @@ export default function App() {
         onOpen={openItem}
         onUndoDecision={undoDecision}
         onEdit={(item) => setComposer({ date: today, editing: item })}
+        onFocus={focusOn}
         onDelete={deleteItem}
       />
       <CommandPalette

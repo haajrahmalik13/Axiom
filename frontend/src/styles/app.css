@@ -1131,6 +1131,82 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 .radar-tile.has-found .radar-icon { color: var(--amber); }
 @media (max-width: 860px) { .radar-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .radar-head { align-items: flex-start; } }
 
+/* ---------- Focus ---------- */
+
+.focus-v { max-width: 1240px; }
+.focus-layout { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 40px; align-items: start; }
+.focus-stage {
+  --phase: var(--iris);
+  display: grid; justify-items: center; gap: 26px; padding: 44px 24px 34px;
+  border-radius: 32px;
+  background: radial-gradient(70% 60% at 50% 35%, color-mix(in srgb, var(--phase) 14%, transparent), transparent 70%), var(--midnight);
+  transition: background 0.6s;
+}
+.focus-stage.phase-short, .focus-stage.phase-long { --phase: var(--jade); }
+.focus-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; }
+.focus-ring svg { width: 100%; height: 100%; }
+.fr-track { fill: none; stroke: var(--raised); stroke-width: 14; }
+.fr-fill { fill: none; stroke: var(--phase); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 0.5s linear, stroke 0.6s; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--phase) 45%, transparent)); }
+.focus-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; }
+.focus-phase { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--phase); }
+.focus-clock { font-size: clamp(56px, 9vw, 84px); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+.focus-rounds { display: flex; gap: 7px; margin-top: 6px; }
+.focus-rounds i { width: 9px; height: 9px; border-radius: 50%; background: var(--raised); }
+.focus-rounds i.is-on { background: var(--phase); }
+.focus-stage.is-running .focus-clock { animation: breathe 4s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity: 0.82; } }
+.focus-controls { display: flex; align-items: center; gap: 12px; }
+.focus-main {
+  display: inline-flex; align-items: center; gap: 9px; padding: 15px 34px; border-radius: 999px;
+  font-size: 17px; font-weight: 800; color: #1A1433; background: var(--phase);
+  box-shadow: 0 10px 30px color-mix(in srgb, var(--phase) 35%, transparent);
+  transition: transform 0.2s var(--spring);
+}
+.focus-main:hover { transform: scale(1.04); }
+.focus-presets button:disabled { cursor: default; }
+.focus-presets button:disabled:not(.is-on) { opacity: 0.45; }
+
+.focus-side { display: grid; gap: 24px; position: sticky; top: 32px; }
+.focus-block { display: grid; gap: 10px; }
+.focus-chosen { display: flex; align-items: center; gap: 8px; padding: 12px 10px 12px 16px; border-radius: 16px; background: var(--midnight); box-shadow: inset 4px 0 0 var(--iris); }
+.focus-chosen-title { flex: 1; min-width: 0; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.focus-choices { display: grid; gap: 6px; }
+.focus-choice {
+  display: flex; align-items: center; gap: 9px; padding: 10px 14px; border-radius: 14px; text-align: left;
+  background: var(--midnight); color: var(--text-2); font-size: 14px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background 0.18s, color 0.18s;
+}
+.focus-choice:hover { background: var(--raised); color: var(--porcelain); }
+.focus-choice svg { color: var(--iris); flex: none; }
+.focus-bars { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; padding: 14px; border-radius: 18px; background: var(--midnight); }
+.fb { display: grid; justify-items: center; gap: 6px; }
+.fb-bar { display: flex; align-items: flex-end; width: 14px; height: 70px; border-radius: 7px; background: var(--raised); overflow: hidden; }
+.fb-bar i { display: block; width: 100%; border-radius: 7px; background: var(--iris); min-height: 0; transition: height 0.5s var(--spring); }
+.fb.is-today .fb-bar i { background: var(--jade); }
+.fb-day { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+.fb.is-today .fb-day { color: var(--porcelain); }
+
+.focus-pill {
+  display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px;
+  font-size: 13px; font-weight: 700; color: #1A1433; background: var(--iris);
+  animation: rise 0.3s var(--ease) both;
+}
+
+.free-idea-row { display: flex; gap: 8px; }
+.free-idea-row .free-idea { flex: 1; min-width: 0; }
+.free-focus {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border-radius: 14px;
+  font-size: 13px; font-weight: 700; color: var(--iris); background: color-mix(in srgb, var(--iris) 12%, transparent);
+  transition: background 0.18s;
+}
+.free-focus:hover { background: color-mix(in srgb, var(--iris) 20%, transparent); }
+
+@media (max-width: 1100px) {
+  .focus-layout { grid-template-columns: minmax(0, 1fr); }
+  .focus-side { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .focus-stage.is-running .focus-clock { animation: none; } }
+
 /* Next 7 days at a glance (left column). */
 .glance { display: grid; gap: 10px; }
 .glance-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

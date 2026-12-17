@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, JSON
+from sqlalchemy import Column, Integer, String, JSON
 from backend.database import Base
 
 
@@ -54,3 +54,16 @@ class ReconciliationDecision(Base):
     newer_id = Column(String, nullable=False)
     decided_at = Column(String, nullable=False)
     undo = Column(JSON)
+
+
+class FocusSession(Base):
+    """A finished focus session. Only finished ones are kept: they are what
+    study time and streaks count."""
+    __tablename__ = "focus_sessions"
+
+    user_id = Column(String, primary_key=True)
+    id = Column(String, primary_key=True)
+    day = Column(String, nullable=False, index=True)  # the student's local date, YYYY-MM-DD
+    minutes = Column(Integer, nullable=False)
+    item_id = Column(String)                          # what they focused on, if anything
+    finished_at = Column(String, nullable=False)

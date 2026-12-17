@@ -1,5 +1,6 @@
 
 import os
+from datetime import date
 from typing import Literal
 from urllib.parse import urlencode
 
@@ -13,7 +14,7 @@ from backend.database import engine, get_db, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, google_auth, tasks
+from backend import accounts, focus, google_auth, tasks
 from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
 from backend.ai_analysis import make_analyzer
@@ -364,6 +365,21 @@ def edit_task(task_id: str, data: tasks.TaskIn, user: User = Depends(current_use
     record.title, record.content = record.analysis["title"], record.analysis["content"]
     db.commit()
     return record.analysis
+
+
+# Focus sessions
+
+@app.post("/focus", status_code=201)
+def finish_focus(data: focus.FocusIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Record a finished focus session; returns the updated summary."""
+    focus.record(db, user.id, data, reconcile.now_iso())
+    return focus.summary(db, user.id, data.day)
+
+
+@app.get("/focus/summary")
+def focus_summary(day: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Study time and streak, counted from the student's local date."""
+    return focus.summary(db, user.id, day)
 
 
 # Reconciliation: messages that describe the same thing

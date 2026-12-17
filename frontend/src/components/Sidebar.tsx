@@ -26,6 +26,7 @@ interface Props {
   counts: Partial<Record<View, number>>;
   connected: boolean;
   account: Account | null;
+  focusPill: string | null;
   onSignOut: () => void;
   syncing: boolean;
   lastSynced: number | null;
@@ -34,7 +35,7 @@ interface Props {
   onSearch: () => void;
 }
 
-export function Sidebar({ view, counts, connected, account, onSignOut, syncing, lastSynced, onNavigate, onSync, onSearch }: Props) {
+export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, syncing, lastSynced, onNavigate, onSync, onSearch }: Props) {
   const now = useNow(30_000);
   return (
     <>
@@ -66,6 +67,11 @@ export function Sidebar({ view, counts, connected, account, onSignOut, syncing, 
         </ul>
 
         <div className="sidebar-foot">
+          {focusPill && (
+            <button className="focus-pill" onClick={() => onNavigate("focus")}>
+              <Icon name="timer" size={15} /><span className="mono">{focusPill}</span>
+            </button>
+          )}
           {account && (
             <div className="account">
               {account.picture
