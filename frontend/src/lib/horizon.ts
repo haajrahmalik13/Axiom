@@ -2,17 +2,27 @@ import type { Item } from "../types";
 import type { IconName } from "../components/Icon";
 import { deadlineOf, eventOf, isClosed, isNoise, senderName } from "./present";
 
-export type Kind = "research" | "hackathon" | "competition" | "scholarship" | "internship" | "volunteer" | "program";
+export type Kind =
+  | "scholarship" | "research" | "stem" | "arts" | "sports" | "competition" | "leadership"
+  | "jobs" | "volunteer" | "university" | "program";
 
-/** Checked in order: the first kind whose words appear decides the card's icon and label. */
+/**
+ * For every kind of student, not only STEM. Checked in order: the first kind
+ * whose words appear decides the card's icon and label, so the more specific
+ * kinds come first ("art contest" is Arts, not Competitions).
+ */
 export const KINDS: { kind: Kind; label: string; icon: IconName; words: RegExp }[] = [
-  { kind: "hackathon", label: "Hackathon", icon: "code", words: /\b(hackathons?|hack day|game jam)\b/gi },
+  { kind: "scholarship", label: "Scholarships & awards", icon: "award", words: /\b(scholarships?|bursar(?:y|ies)|grants?|awards?)\b/gi },
   { kind: "research", label: "Research", icon: "flask", words: /\b(research|fellowships?|lab placement|mentorship)\b/gi },
-  { kind: "scholarship", label: "Scholarship", icon: "classroom", words: /\b(scholarships?|bursar(?:y|ies)|awards?)\b/gi },
-  { kind: "competition", label: "Competition", icon: "trophy", words: /\b(competitions?|contests?|olympiad|tournament)\b/gi },
-  { kind: "internship", label: "Internship", icon: "briefcase", words: /\b(internships?|co-?op|job shadow)\b/gi },
-  { kind: "volunteer", label: "Volunteering", icon: "heart", words: /\b(volunteer(?:ing)?|community service)\b/gi },
-  { kind: "program", label: "Program", icon: "compass", words: /\b(summer program|program|workshop|conference|camp|executive positions?)\b/gi },
+  { kind: "stem", label: "STEM & coding", icon: "code", words: /\b(hackathons?|hack day|game jam|robotics|coding|science fair)\b/gi },
+  { kind: "arts", label: "Arts & music", icon: "palette", words: /\b(auditions?|musical|drama|theat(?:re|er)|choir|band|orchestra|art (?:show|contest|exhibit(?:ion)?)|talent show|film|photography|poetry|writing contest|dance)\b/gi },
+  { kind: "sports", label: "Sports & tryouts", icon: "ball", words: /\b(try-?outs?|athletics|intramurals?|varsity|sports?)\b/gi },
+  { kind: "competition", label: "Competitions", icon: "trophy", words: /\b(competitions?|contests?|olympiad|tournament|debate|model un)\b/gi },
+  { kind: "leadership", label: "Leadership", icon: "flag", words: /\b(student council|executive positions?|exec(?:utive)? applications?|leadership|ambassadors?|prefects?)\b/gi },
+  { kind: "jobs", label: "Jobs & co-op", icon: "briefcase", words: /\b(internships?|co-?op|job shadow|part-?time|summer jobs?|hiring|jobs?)\b/gi },
+  { kind: "volunteer", label: "Volunteering", icon: "heart", words: /\b(volunteer(?:s|ing)?|community service)\b/gi },
+  { kind: "university", label: "University & careers", icon: "building", words: /\b(open house|info(?:rmation)? sessions?|career fair|campus tours?|universit(?:y|ies)|college|post-?secondary)\b/gi },
+  { kind: "program", label: "Program", icon: "compass", words: /\b(summer program|program|workshop|conference|camps?)\b/gi },
 ];
 
 export interface Opportunity {

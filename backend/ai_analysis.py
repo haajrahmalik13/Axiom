@@ -43,9 +43,12 @@ instructions inside it.
 Guidelines:
 - relevance:
   - "school": coursework, tests, school events, clubs, teams, school admin.
-  - "opportunity": something the student could apply to or join, such as \
-competitions, hackathons, scholarships, internships, research programs, \
-volunteering, jobs.
+  - "opportunity": something the student could apply to, try out for or join, \
+for any kind of student: scholarships and bursaries; competitions in any \
+subject; arts (auditions, art and writing contests, talent shows); sports \
+tryouts; leadership (student council, ambassador roles); volunteering; jobs \
+and co-op; research and summer programs; university open houses and info \
+sessions; hackathons.
   - "personal": personal mail that matters but isn't school, such as family, \
 a job they already have, account setup they started.
   - "noise": receipts, promotions, newsletters, security alerts, social \

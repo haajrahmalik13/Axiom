@@ -42,9 +42,10 @@ SALES_WORDS = re.compile(
 )
 
 OPPORTUNITY_WORDS = re.compile(
-    r"competition|contest|hackathon|olympiad|scholarship|internship|"
+    r"competition|contest|hackathon|olympiad|scholarship|bursary|internship|"
     r"fellowship|research|science fair|applications? (open|due|close)|"
-    r"\bapply\b|registration|deadline|\bexam\b|summer (camp|program)",
+    r"\bapply\b|registration|deadline|\bexam\b|summer (camp|program|job)|"
+    r"audition|try-?out|talent show|student council|volunteer|open house|career fair",
     re.IGNORECASE,
 )
 

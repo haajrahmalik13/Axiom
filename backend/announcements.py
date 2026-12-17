@@ -47,9 +47,15 @@ def validate_announcement(data):
 _CATEGORY_WORDS = [
     ("club", r"\b(hosa|deca|robotics|crochet|clubs?)\b"),
     ("academic", r"\b(assignments?|homework|quiz(zes)?|exams?|tests?|midterms?|essays?|lab reports?)\b"),
-    ("opportunity", r"\b(hackathons?|scholarships?|bursar(y|ies)|volunteer(ing)?|internships?|fellowships?"
-                    r"|research program|summer program|competitions?|contests?|olympiad"
-                    r"|executive positions?|exec(utive)? applications?)\b"),
+    # For every kind of student: arts, sports, leadership, jobs, university
+    # and community, not only STEM.
+    ("opportunity", r"\b(hackathons?|scholarships?|bursar(y|ies)|grants?|volunteer(s|ing)?|internships?|fellowships?"
+                    r"|research program|summer program|summer camps?|competitions?|contests?|olympiad"
+                    r"|executive positions?|exec(utive)? applications?|student council|leadership (program|camp|conference)"
+                    r"|ambassadors?|auditions?|try-?outs?|talent show|art (show|contest|exhibit(ion)?)"
+                    r"|writing contest|poetry contest|science fair|model un|debate tournament"
+                    r"|part-?time (job|position)s?|summer jobs?|now hiring|co-?op placements?"
+                    r"|open house|info(rmation)? sessions?|career fair|campus tours?)\b"),
 ]
 
 
