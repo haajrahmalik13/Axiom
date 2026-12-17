@@ -1,0 +1,230 @@
+
+from typing import Literal
+
+from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi.responses import RedirectResponse
+from pydantic import BaseModel
+from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
+
+from backend.database import Base, engine, get_db
+from backend.models import AnnouncementRecord
+from backend.announcements import process_announcement
+from backend import google_auth
+from backend.sync import sync_all
+
+
+Base.metadata.create_all(bind=engine)
+
+app = FastAPI(title="Axiom AI")
+
+
+# Pydantic validation models
+
+class Announcement(BaseModel):
+    id: str
+    title: str
+    content: str
+    source: str
+    date_posted: str
+
+
+class PriorityUpdate(BaseModel):
+    priority: Literal["low", "medium", "high"]
+
+
+# Home endpoint
+
+@app.get("/")
+def home():
+    return {"message": "Welcome to Axiom AI"}
+
+
+# Retrieve and filter announcements
+
+@app.get("/announcements")
+def announcements(
+    priority: str | None = None,
+    source: str | None = None,
+    db: Session = Depends(get_db)
+):
+    query = db.query(AnnouncementRecord)
+
+    if priority is not None:
+        query = query.filter(
+            AnnouncementRecord.priority == priority
+        )
+
+    if source is not None:
+        query = query.filter(
+            AnnouncementRecord.source == source
+        )
+
+    records = query.all()
+
+    return [record.analysis for record in records]
+
+
+# Google sign-in
+
+@app.get("/auth/google/login")
+def google_login():
+    try:
+        return RedirectResponse(google_auth.get_authorization_url())
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=500, detail=str(exc))
+
+
+@app.get("/auth/google/callback")
+def google_callback(request: Request, state: str, error: str | None = None):
+    if error:
+        raise HTTPException(status_code=400, detail=f"Google sign-in failed: {error}")
+    try:
+        google_auth.finish_authorization(str(request.url), state)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"message": "Google account connected. POST /sync to import."}
+
+
+@app.get("/auth/status")
+def auth_status():
+    return {"google_connected": google_auth.is_connected()}
+
+
+@app.post("/auth/google/disconnect")
+def google_disconnect():
+    google_auth.disconnect()
+    return {"message": "Google account disconnected"}
+
+
+# Import from Classroom and Gmail
+
+@app.post("/sync")
+def sync(db: Session = Depends(get_db)):
+    try:
+        creds = google_auth.get_credentials()
+    except google_auth.GoogleNotConnected as exc:
+        raise HTTPException(
+            status_code=401,
+            detail=f"{exc} Visit /auth/google/login first."
+        )
+    return sync_all(db, creds)
+
+
+# Calendar endpoint (placeholder)
+
+@app.get("/calendar")
+def calendar():
+    return {"message": "Here is your calendar"}
+
+
+# Profile endpoint (placeholder)
+
+@app.get("/profile")
+def profile():
+    return {"name": "Haajrah"}
+
+
+# Process and store an announcement
+
+@app.post("/announcements", status_code=201)
+def receive_announcement(
+    data: Announcement,
+    db: Session = Depends(get_db)
+):
+    announcement = data.model_dump()
+    announcement["registration_deadline"] = None
+
+    result = process_announcement(announcement)
+
+    record = AnnouncementRecord(
+        id=data.id,
+        title=data.title,
+        content=data.content,
+        source=data.source,
+        date_posted=data.date_posted,
+        priority=result.get("priority"),
+        analysis=result
+    )
+
+    db.add(record)
+
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(
+            status_code=409,
+            detail="Announcement could not be saved. Check for a duplicate ID."
+        )
+
+    db.refresh(record)
+
+    return record.analysis
+
+
+# Retrieve a specific announcement
+
+@app.get("/announcements/{announcement_id}")
+def get_announcement(
+    announcement_id: str,
+    db: Session = Depends(get_db)
+):
+    record = db.get(AnnouncementRecord, announcement_id)
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Announcement not found"
+        )
+
+    return record.analysis
+
+
+# Delete an announcement
+
+@app.delete("/announcements/{announcement_id}")
+def delete_announcement(
+    announcement_id: str,
+    db: Session = Depends(get_db)
+):
+    record = db.get(AnnouncementRecord, announcement_id)
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Announcement not found"
+        )
+
+    db.delete(record)
+    db.commit()
+
+    return {"message": "Announcement deleted"}
+
+
+# Update announcement priority
+
+@app.patch("/announcements/{announcement_id}/priority")
+def update_priority(
+    announcement_id: str,
+    data: PriorityUpdate,
+    db: Session = Depends(get_db)
+):
+    record = db.get(AnnouncementRecord, announcement_id)
+
+    if record is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Announcement not found"
+        )
+
+    record.priority = data.priority
+
+    updated_analysis = dict(record.analysis)
+    updated_analysis["priority"] = data.priority
+    record.analysis = updated_analysis
+
+    db.commit()
+    db.refresh(record)
+
+    return record.analysis
