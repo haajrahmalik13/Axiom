@@ -15,6 +15,7 @@ interface Props {
   onOpenItem: (id: string) => void;
   onSync: () => void;
   onSignOut: () => void;
+  onAdd: () => void;
 }
 
 type Entry =
@@ -38,7 +39,7 @@ function matches(item: Item, words: string[]): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync, onSignOut }: Props) {
+export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync, onSignOut, onAdd }: Props) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -63,6 +64,10 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
         icon: "sync" as IconName, run: onSync,
       }] : []),
       {
+        kind: "command", id: "add", label: "Add a to-do or event", hint: "Your own plans, on your timeline (n)",
+        icon: "plus", run: onAdd,
+      },
+      {
         kind: "command", id: "sign-out", label: "Sign out", hint: "Leave Axiom on this device",
         icon: "person", run: onSignOut,
       },
@@ -77,7 +82,7 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
       .slice(0, 8)
       .map((item): Entry => ({ kind: "item", id: item.id, item }));
     return [...found, ...matchingCommands];
-  }, [query, items, connected, onNavigate, onSync, onSignOut]);
+  }, [query, items, connected, onNavigate, onSync, onSignOut, onAdd]);
 
   if (!open) return null;
 

@@ -5,6 +5,7 @@ export const SOURCE_LABEL: Record<string, string> = {
   classroom: "Classroom",
   announcements: "Announcements",
   gmail: "Email",
+  me: "Yours",
 };
 
 export function isNoise(item: Item): boolean {
@@ -85,6 +86,9 @@ export function presentTitle(item: Item): { title: string; context: string } {
     const prefix = `${item.course}: `;
     const title = item.title.startsWith(prefix) ? item.title.slice(prefix.length) : item.title;
     return { title, context: cleanCourse(item.course) };
+  }
+  if (item.source === "me") {
+    return { title: item.title, context: item.event_date ? "Your plans" : "Your to-do" };
   }
   if (item.source === "announcements") {
     return { title: item.title, context: item.club ?? "Morning announcements" };

@@ -44,6 +44,16 @@ export interface Item {
   merged_into?: string | null;
 }
 
+/** A to-do or event the student adds themselves (POST/PUT /tasks). */
+export interface TaskInput {
+  title: string;
+  date: string;
+  kind: "task" | "event";
+  start?: string | null;
+  end?: string | null;
+  note?: string | null;
+}
+
 /** Facts two messages can disagree on. */
 export type ReconcileField = "deadline" | "event_date" | "event_time" | "location";
 export type ReconcileAction = "apply" | "keep" | "separate";

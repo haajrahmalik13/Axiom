@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
-import type { Item, Proposal, ReconcileAction, Status } from "./types";
-import { todayISO } from "./lib/time";
+import type { Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
+import { fromISO, todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
 import { buildHorizon } from "./lib/horizon";
@@ -9,6 +9,7 @@ import { VIEWS, pathFor, viewFromPath, type View } from "./lib/routes";
 import { Sidebar } from "./components/Sidebar";
 import { Inspector } from "./components/Inspector";
 import { CommandPalette } from "./components/CommandPalette";
+import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
 import { Landing } from "./views/Landing";
 import { Today } from "./views/Today";
@@ -33,6 +34,7 @@ export default function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [composer, setComposer] = useState<ComposerStart | null>(null);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
@@ -129,6 +131,27 @@ export default function App() {
     setOpenId(id);
   }, []);
 
+  const saveTask = useCallback(async (input: TaskInput, editing?: Item) => {
+    const saved = editing ? await api.editTask(editing.id, input) : await api.addTask(input);
+    setItems((current) => editing
+      ? current?.map((item) => (item.id === saved.id ? saved : item)) ?? null
+      : [...(current ?? []), saved]);
+    const day = fromISO(input.date).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
+    setToast({ message: editing ? "Saved" : `Added to ${day}` });
+  }, []);
+
+  const deleteItem = useCallback(async (item: Item) => {
+    setItems((current) => current?.filter((i) => i.id !== item.id) ?? null);
+    setOpenId(null);
+    try {
+      await api.deleteItem(item.id);
+      setToast({ message: `Deleted "${item.title}"` });
+    } catch {
+      setItems((current) => (current ? [...current, item] : current));
+      setToast({ message: "Couldn't delete it. Try again." });
+    }
+  }, []);
+
   const signOut = useCallback(async () => {
     await api.signOut().catch(() => null);
     window.location.assign("/"); // a fresh page, so nothing of this account stays in memory
@@ -180,7 +203,7 @@ export default function App() {
     const [day] = workload(all, today, 1);
     return {
       today: new Set([...day.deadlines, ...day.events].map((i) => i.id)).size,
-      inbox: all.filter(isActive).length,
+      inbox: all.filter((item) => isActive(item) && item.source !== "me").length,
       horizon: buildHorizon(all, today).filter((o) => o.state === "open").length,
       reconcile: proposals.length,
     };
@@ -197,7 +220,7 @@ export default function App() {
         return;
       }
       const target = event.target as HTMLElement;
-      if (paletteOpen || target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (paletteOpen || composer || target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
 
       const index = order.findIndex((item) => item.id === selectedId);
       const move = (step: number) => {
@@ -213,6 +236,7 @@ export default function App() {
       if (shortcut) { navigate(shortcut.id); return; }
       switch (event.key) {
         case "/": event.preventDefault(); setPaletteOpen(true); break;
+        case "n": event.preventDefault(); setComposer({ date: today }); break;
         case "j": case "ArrowDown": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : 1); } break;
         case "k": case "ArrowUp": if (order.length) { event.preventDefault(); move(index < 0 ? 0 : -1); } break;
         case "Enter": if (selectedId && !openId) setOpenId(selectedId); break;
@@ -223,7 +247,7 @@ export default function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [order, selectedId, openId, paletteOpen, navigate, setStatus]);
+  }, [order, selectedId, openId, paletteOpen, composer, today, navigate, setStatus]);
 
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("landing")) return <Landing />;
   if (serverDown) return <ServerDown />;
@@ -256,6 +280,7 @@ export default function App() {
             onDismissWelcome={() => setWelcome(false)}
             onNavigate={navigate}
             onStatus={setStatus}
+            onAdd={setComposer}
             proposals={proposals}
             deciding={deciding}
             onDecide={decide}
@@ -276,6 +301,8 @@ export default function App() {
         items={all}
         onOpen={openItem}
         onUndoDecision={undoDecision}
+        onEdit={(item) => setComposer({ date: today, editing: item })}
+        onDelete={deleteItem}
       />
       <CommandPalette
         open={paletteOpen}
@@ -287,7 +314,9 @@ export default function App() {
         onOpenItem={openItem}
         onSync={() => runSync()}
         onSignOut={signOut}
+        onAdd={() => setComposer({ date: today })}
       />
+      <Composer start={composer} onClose={() => setComposer(null)} onSave={saveTask} />
       <Toast toast={toast} onDone={clearToast} />
     </div>
   );

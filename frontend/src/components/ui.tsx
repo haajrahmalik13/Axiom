@@ -5,7 +5,7 @@ import { presentTitle, snippet, whenLabel } from "../lib/present";
 
 export const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 
-const GLYPH: Record<string, IconName> = { classroom: "classroom", announcements: "announcements", gmail: "gmail" };
+const GLYPH: Record<string, IconName> = { classroom: "classroom", announcements: "announcements", gmail: "gmail", me: "me" };
 
 export function SourceGlyph({ source, size = 30 }: { source: string; size?: number }) {
   return (

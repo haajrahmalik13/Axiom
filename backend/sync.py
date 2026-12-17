@@ -73,7 +73,9 @@ def reanalyze(db, analyzer, *, user_id, everything=False):
 
     With analyzer=None only the free rules (junk filter included) are re-run.
     """
-    records = db.query(AnnouncementRecord).filter(AnnouncementRecord.user_id == user_id).all()
+    # The student's own tasks have nothing to extract: they typed the dates.
+    records = db.query(AnnouncementRecord).filter(
+        AnnouncementRecord.user_id == user_id, AnnouncementRecord.source != "me").all()
     if not everything and analyzer is not None:
         records = [r for r in records if (r.analysis or {}).get("analyzed_by") != "ai"]
 

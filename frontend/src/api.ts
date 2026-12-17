@@ -1,4 +1,4 @@
-import type { Item, Proposal, ReconcileAction, Status, SyncResult } from "./types";
+import type { Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
@@ -26,7 +26,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail ?? `Request failed (${response.status})`);
+    const detail = Array.isArray(body.detail) ? body.detail[0]?.msg?.replace(/^Value error, /, "") : body.detail;
+    throw new Error(detail ?? `Request failed (${response.status})`);
   }
   return response.json() as Promise<T>;
 }
@@ -42,6 +43,11 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
+  addTask: (input: TaskInput) => request<Item>("/tasks", { method: "POST", body: JSON.stringify(input) }),
+  editTask: (id: string, input: TaskInput) =>
+    request<Item>(`/tasks/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }),
+  deleteItem: (id: string) =>
+    request<{ message: string }>(`/announcements/${encodeURIComponent(id)}`, { method: "DELETE" }),
   proposals: () => request<Proposal[]>("/reconciliations"),
   decide: (id: string, action: ReconcileAction) =>
     request<{ older: Item; newer: Item }>(`/reconciliations/${encodeURIComponent(id)}`, {

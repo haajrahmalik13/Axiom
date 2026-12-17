@@ -17,6 +17,8 @@ interface Props {
   items: Item[];
   onOpen: (id: string) => void;
   onUndoDecision: (decisionId: string) => void;
+  onEdit: (item: Item) => void;
+  onDelete: (item: Item) => void;
 }
 
 /** Ticked to-dos are kept in this browser, per item. */
@@ -74,7 +76,7 @@ export function Inspector({ item, ...rest }: Props) {
   );
 }
 
-function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision }: Omit<Props, "item"> & { item: Item }) {
+function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete }: Omit<Props, "item"> & { item: Item }) {
   const { checked, toggle } = useChecklist(item.id);
   const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
@@ -83,6 +85,7 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision }:
   const deadline = deadlineOf(item);
   const time = timeRange(item);
   const link = item.url ?? item.gmail_url;
+  const mine = item.source === "me";
   const linkLabel = item.source === "classroom" ? "Open in Classroom" : item.source === "gmail" ? "Open in Gmail" : "Open original";
   const closed = item.status === "done" || item.status === "dismissed";
   const reasons = reasonsFor(item, today, false);
@@ -162,6 +165,12 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision }:
         </section>
       )}
 
+      {mine ? (item.content && (
+        <section className="source-text">
+          <h4>Notes</h4>
+          <div className="inspector-content">{item.content}</div>
+        </section>
+      )) : (
       <section className="source-text">
         <h4>Original message</h4>
         <div className={cx("inspector-content", showFull && "is-full")}>{body}</div>
@@ -171,8 +180,15 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision }:
           </button>
         )}
       </section>
+      )}
 
       <footer className="inspector-actions">
+        {mine && (
+          <>
+            <button className="btn btn-ghost" onClick={() => onEdit(item)}><Icon name="pencil" size={15} />Edit</button>
+            <button className="icon-btn" onClick={() => onDelete(item)} title="Delete" aria-label={`Delete ${item.title}`}><Icon name="trash" size={16} /></button>
+          </>
+        )}
         {link && (
           <a className="btn btn-ghost" href={link} target="_blank" rel="noreferrer">
             <Icon name="external" size={15} />{linkLabel}

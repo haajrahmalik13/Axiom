@@ -30,6 +30,7 @@ export function inboxList(items: Item[], { tab, source, query }: InboxFilters): 
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   return items
     .filter((item) => inTab(item, tab))
+    .filter((item) => item.source !== "me") // the Inbox is what Axiom read; your own items live on Today
     .filter((item) => source === "all" || item.source === source)
     .filter((item) => {
       if (!words.length) return true;

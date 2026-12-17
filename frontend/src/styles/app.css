@@ -291,6 +291,7 @@ kbd {
 }
 .glyph-classroom { color: var(--jade); background: var(--jade-soft); }
 .glyph-announcements { color: var(--amber); background: var(--amber-soft); }
+.glyph-me { color: var(--iris); background: var(--iris-soft); }
 
 .line {
   display: grid;
@@ -1073,6 +1074,47 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 .free-idea:hover { background: rgba(255, 255, 255, 0.07); color: var(--porcelain); }
 .free-idea:hover svg:last-child { opacity: 1; transform: none; }
 .free-none { font-size: 13.5px; color: var(--muted); }
+.free-plan {
+  margin-left: auto; display: inline-flex; align-items: center; gap: 5px;
+  padding: 5px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+  color: var(--jade); border: 1px solid color-mix(in srgb, var(--jade) 30%, transparent);
+  opacity: 0.75; transition: opacity 0.18s, background 0.18s;
+}
+.free-plan:hover, .free-plan:focus-visible { opacity: 1; background: color-mix(in srgb, var(--jade) 10%, transparent); }
+
+.tl-head-right { display: flex; align-items: center; gap: 14px; }
+.add-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px 8px 11px; border-radius: 999px;
+  font-size: 13.5px; font-weight: 800; color: #1A1433; background: var(--iris);
+  box-shadow: 0 6px 20px color-mix(in srgb, var(--iris) 30%, transparent);
+  transition: transform 0.18s var(--spring), box-shadow 0.18s;
+}
+.add-btn:hover { transform: translateY(-1px) scale(1.03); }
+
+/* Add or edit your own to-do or event. */
+.composer {
+  width: min(600px, 92vw); display: grid; gap: 14px; padding: 20px;
+  border-radius: 24px; border: 1px solid var(--line-2); background: var(--panel);
+  box-shadow: var(--shadow); animation: pop 0.18s var(--ease) both;
+}
+.composer-title {
+  width: 100%; border: 0; outline: 0; background: none; color: var(--porcelain);
+  font: inherit; font-size: 21px; font-weight: 700;
+}
+.composer-title::placeholder { color: var(--faint); }
+.composer-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.seg { display: inline-flex; padding: 3px; border-radius: 999px; background: var(--midnight); }
+.seg button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.seg button.is-on { background: var(--raised); color: var(--porcelain); }
+.field { display: inline-flex; align-items: center; gap: 8px; padding: 4px 6px 4px 12px; border-radius: 12px; background: var(--midnight); font-size: 12.5px; color: var(--muted); }
+.field input { border: 0; outline: 0; background: none; color: var(--porcelain); font: inherit; font-size: 13.5px; color-scheme: dark; padding: 4px; }
+.composer-note {
+  width: 100%; resize: vertical; padding: 12px 14px; border-radius: 14px; border: 0; outline: 0;
+  background: var(--midnight); color: var(--porcelain); font: inherit; font-size: 14px;
+}
+.composer-note::placeholder { color: var(--faint); }
+.composer-foot { display: flex; align-items: center; gap: 8px; font-size: 12.5px; }
+.composer-error { color: var(--rose); font-weight: 600; }
 
 /* Opportunities with nothing open: what Axiom watches for. */
 .radar { display: grid; gap: 18px; margin-bottom: 34px; padding: 26px; border-radius: 28px;

@@ -12,6 +12,7 @@ import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { dayEntries, duration, ideasFor, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
 import type { View } from "../lib/routes";
+import type { ComposerStart } from "../components/Composer";
 
 interface Props {
   items: Item[];
@@ -22,6 +23,7 @@ interface Props {
   onDismissWelcome: () => void;
   onOpen: (id: string) => void;
   onStatus: (id: string, status: Status) => void;
+  onAdd: (start: ComposerStart) => void;
   onNavigate: (view: View) => void;
   onReviewFiltered: () => void;
   proposals: Proposal[];
@@ -54,7 +56,7 @@ function dayWord(date: string, today: string): string {
  * timeline on the right. Tapping the circle on a row marks it done.
  */
 export function Today({
-  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onNavigate, onReviewFiltered,
+  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onNavigate, onReviewFiltered,
   proposals, deciding, onDecide,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
@@ -174,8 +176,13 @@ export function Today({
 
           <div className="tl-head">
             <h2>{isToday ? "Today's timeline" : `${word}'s timeline`}</h2>
-            {isToday ? <span className="mono">Now · {formatTime(now)}</span>
-              : <button className="text-btn" onClick={() => setSelected(today)}>Back to today</button>}
+            <div className="tl-head-right">
+              {isToday ? <span className="mono">Now · {formatTime(now)}</span>
+                : <button className="text-btn" onClick={() => setSelected(today)}>Back to today</button>}
+              <button className="add-btn" onClick={() => onAdd({ date: selected })} title="Add your own (n)">
+                <Icon name="plus" size={16} />Add
+              </button>
+            </div>
           </div>
 
           <ScheduleConflicts items={items} date={selected} onOpen={onOpen} />
@@ -185,7 +192,8 @@ export function Today({
               if (entry.kind === "now") return <li key="now" className="tl-now" aria-hidden="true"><span>{formatTime(now)}</span></li>;
               if (entry.kind === "free") {
                 return <FreeRow key={`free-${entry.gap.start}`} gap={entry.gap} idea={entry.idea} today={today}
-                  anyIdeas={ideas.length > 0} onOpen={onOpen} />;
+                  anyIdeas={ideas.length > 0} onOpen={onOpen}
+                  onPlan={() => onAdd({ date: selected, start: hhmm(entry.gap.start) })} />;
               }
               const prev = entries[i - 1];
               return (
@@ -262,8 +270,12 @@ function dueWord(date: string, today: string): string {
 }
 
 /** A stretch with nothing on it, and (if there is one) something worth starting early. */
-function FreeRow({ gap, idea, today, anyIdeas, onOpen }: {
-  gap: Gap; idea: Idea | null; today: string; anyIdeas: boolean; onOpen: (id: string) => void;
+function hhmm(minutes: number): string {
+  return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+}
+
+function FreeRow({ gap, idea, today, anyIdeas, onOpen, onPlan }: {
+  gap: Gap; idea: Idea | null; today: string; anyIdeas: boolean; onOpen: (id: string) => void; onPlan: () => void;
 }) {
   return (
     <li className="tl-row tl-free">
@@ -273,6 +285,7 @@ function FreeRow({ gap, idea, today, anyIdeas, onOpen }: {
         <div className="free-head">
           <b>Free · {duration(gap.end - gap.start)}</b>
           <span className="mono">{formatTime(gap.start)} – {formatTime(gap.end)}</span>
+          <button className="free-plan" onClick={onPlan}><Icon name="plus" size={13} />Plan something</button>
         </div>
         {idea ? (
           <button className="free-idea" onClick={() => onOpen(idea.item.id)}>

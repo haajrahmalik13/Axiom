@@ -13,7 +13,7 @@ from backend.database import engine, get_db, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, google_auth
+from backend import accounts, google_auth, tasks
 from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
 from backend.ai_analysis import make_analyzer
@@ -336,13 +336,44 @@ def update_status(
     return record.analysis
 
 
+# The student's own tasks and events
+
+def _own_task(db, user, task_id):
+    record = db.get(AnnouncementRecord, (user.id, task_id))
+    if record is None or record.source != tasks.SOURCE:
+        raise HTTPException(status_code=404, detail="No task of yours with that id")
+    return record
+
+
+@app.post("/tasks", status_code=201)
+def add_task(data: tasks.TaskIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    item_id = tasks.new_id()
+    result = tasks.analysis(data, item_id, posted=reconcile.today().isoformat())
+    db.add(AnnouncementRecord(user_id=user.id, id=item_id, title=result["title"], content=result["content"],
+                              source=tasks.SOURCE, date_posted=result["date_posted"],
+                              priority=result["priority"], analysis=result))
+    db.commit()
+    return result
+
+
+@app.put("/tasks/{task_id}")
+def edit_task(task_id: str, data: tasks.TaskIn, user: User = Depends(current_user),
+              db: Session = Depends(get_db)):
+    record = _own_task(db, user, task_id)
+    record.analysis = tasks.analysis(data, task_id, posted=record.date_posted, keep=record.analysis)
+    record.title, record.content = record.analysis["title"], record.analysis["content"]
+    db.commit()
+    return record.analysis
+
+
 # Reconciliation: messages that describe the same thing
 
 def _proposals(db, user):
     decided = {d.id for d in db.query(ReconciliationDecision.id)
                .filter(ReconciliationDecision.user_id == user.id)}
     items = [r.analysis for r in db.query(AnnouncementRecord)
-             .filter(AnnouncementRecord.user_id == user.id) if r.analysis]
+             .filter(AnnouncementRecord.user_id == user.id,
+                     AnnouncementRecord.source != tasks.SOURCE) if r.analysis]
     return reconcile.find_proposals(items, decided=decided)
 
 
