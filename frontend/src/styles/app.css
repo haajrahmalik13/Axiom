@@ -1250,9 +1250,22 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 @media (prefers-reduced-motion: reduce) {
   .axi-body, .axi-eyes, .bubble, .tl-row, .tl-row.is-done .tl-check { animation: none; }
 }
+/* One column: your day comes first. Both columns are flattened into one
+   list and reordered: greeting, Axi, the timeline, then everything else. */
 @media (max-width: 1100px) {
-  .today-layout { grid-template-columns: minmax(0, 1fr); }
-  .today-left { position: static; }
+  .today-layout { display: flex; flex-direction: column; align-items: stretch; gap: 16px; }
+  .today-left, .today-right { display: contents; }
+  .today-left > header { order: 1; }
+  .today-left > .buddy { order: 2; margin-bottom: 8px; }
+  .today-right > .tl-head { order: 3; }
+  .today-right > .overlaps { order: 4; }
+  .today-right > .timeline { order: 5; }
+  .today-right > .today-update { order: 6; margin-top: 18px; }
+  .today-left > .ring-card { order: 7; }
+  .today-left > .glance { order: 8; }
+  .today-right > .week-cards { order: 9; }
+  .today-left > .week-link { order: 10; margin-top: 0; }
+  .today-left > .today-foot { order: 11; }
 }
 @media (max-width: 860px) {
   .today-hello { font-size: 30px; }
@@ -1261,6 +1274,13 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
   .tl-time, .tl-now span { left: -72px; width: 50px; font-size: 11px; white-space: nowrap; }
   .tl-dot { left: -19px; }
   .wc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* The red now-line already shows the time. */
+  .tl-head { align-items: center; gap: 12px; }
+  .tl-head-right > .mono { display: none; }
+  .free-head { flex-wrap: wrap; row-gap: 4px; }
+  .free-head .free-plan { flex-basis: 100%; justify-content: center; margin: 6px 0 0; }
+  .free-idea-row { flex-direction: column; }
+  .free-idea-row .free-focus { align-self: flex-start; padding: 8px 14px; }
 }
 
 /* ---------- Small screens ---------- */
