@@ -1,8 +1,8 @@
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
-import { Empty, ItemLine, WhenChip, cx } from "../components/ui";
-import { SOURCE_LABEL, isClosed, isNoise, noiseBucket } from "../lib/present";
-import { daysBetween, postedAgo } from "../lib/time";
+import { Empty, SourceGlyph, WhenChip, cx } from "../components/ui";
+import { SOURCE_LABEL, isClosed, isNoise, matchesMessage, noiseBucket, presentTitle, snippet } from "../lib/present";
+import { daysBetween, shortDate } from "../lib/time";
 
 export type InboxTab = "active" | "done" | "filtered";
 export type SourceFilter = "all" | "classroom" | "announcements" | "gmail";
@@ -15,37 +15,40 @@ export interface InboxFilters {
 
 const TABS: { id: InboxTab; label: string }[] = [
   { id: "active", label: "Active" },
-  { id: "done", label: "Done & dismissed" },
-  { id: "filtered", label: "Filtered out" },
+  { id: "done", label: "History" },
+  { id: "filtered", label: "Filtered" },
 ];
 
-function inTab(item: Item, tab: InboxTab): boolean {
-  if (tab === "filtered") return isNoise(item);
-  if (tab === "done") return !isNoise(item) && isClosed(item);
-  return !isNoise(item) && !isClosed(item);
+function messageTab(item: Item): InboxTab {
+  if (isNoise(item)) return "filtered";
+  return isClosed(item) ? "done" : "active";
 }
 
-/** The items the Inbox shows, newest first. Also used for j/k order. */
-export function inboxList(items: Item[], { tab, source, query }: InboxFilters): Item[] {
+/** Keep counts and j/k navigation in step with the visible results. */
+function inboxResults(items: Item[], { tab, source, query }: InboxFilters) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  return items
-    .filter((item) => inTab(item, tab))
-    .filter((item) => item.source !== "me") // the Inbox is what Axiom read; your own items live on Today
-    .filter((item) => source === "all" || item.source === source)
-    .filter((item) => {
-      if (!words.length) return true;
-      const text = `${item.title} ${item.content} ${item.sender ?? ""} ${item.course ?? ""}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    })
-    .sort((a, b) => b.date_posted.localeCompare(a.date_posted));
+  const counts: Record<InboxTab, number> = { active: 0, done: 0, filtered: 0 };
+  const list = items.filter((item) => {
+    if (item.source === "me" || (source !== "all" && item.source !== source)) return false;
+    if (!matchesMessage(item, words)) return false;
+    const group = messageTab(item);
+    counts[group]++;
+    return group === tab;
+  });
+  list.sort((a, b) => b.date_posted.localeCompare(a.date_posted));
+  return { counts, list };
+}
+
+export function inboxList(items: Item[], filters: InboxFilters): Item[] {
+  return inboxResults(items, filters).list;
 }
 
 function period(item: Item, today: string): string {
   const age = daysBetween(item.date_posted, today);
   if (age <= 0) return "Today";
   if (age === 1) return "Yesterday";
-  if (age < 7) return "This week";
-  if (age < 31) return "This month";
+  if (age < 7) return "Past 7 days";
+  if (age < 31) return "Past month";
   return "Older";
 }
 
@@ -59,7 +62,7 @@ interface Props {
 }
 
 export function Inbox({ items, today, filters, selectedId, onFilters, onOpen }: Props) {
-  const list = inboxList(items, filters);
+  const { list, counts } = inboxResults(items, filters);
   const groups: { label: string; items: Item[] }[] = [];
   for (const item of list) {
     const label = period(item, today);
@@ -67,50 +70,43 @@ export function Inbox({ items, today, filters, selectedId, onFilters, onOpen }: 
     if (last?.label === label) last.items.push(item);
     else groups.push({ label, items: [item] });
   }
-  const tabCount = (tab: InboxTab) => items.filter((item) => inTab(item, tab)).length;
   const sources: SourceFilter[] = ["all", "classroom", "announcements", "gmail"];
 
   return (
     <div className="view inbox">
-      <header className="view-head compact">
-        <div className="stamp">INBOX · {items.length} READ</div>
+      <header className="inbox-head">
         <h1 className="display">Inbox</h1>
-        <p className="briefing">Everything Axiom read from Classroom, your school's announcements and your email, in one place.</p>
-      </header>
-
-      <div className="toolbar">
-        <div className="segmented" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={filters.tab === t.id}
-              className={cx(filters.tab === t.id && "is-active")}
-              onClick={() => onFilters({ ...filters, tab: t.id })}
-            >
-              {t.label}<span className="mono">{tabCount(t.id)}</span>
-            </button>
-          ))}
-        </div>
-        <label className="filter-search">
-          <Icon name="search" size={15} />
+        <label className="message-search">
+          <Icon name="search" size={18} />
           <input
+            type="search"
             value={filters.query}
             onChange={(e) => onFilters({ ...filters, query: e.target.value })}
-            placeholder="Filter this list"
-            aria-label="Filter this list"
+            placeholder="Search messages"
+            aria-label="Search messages"
           />
         </label>
-      </div>
-
-      <div className="source-chips">
-        {sources.map((s) => (
-          <button
-            key={s}
-            className={cx("source-chip", filters.source === s && "is-active")}
-            onClick={() => onFilters({ ...filters, source: s })}
+        <label className="source-select">
+          <Icon name="filter" size={17} />
+          <select
+            aria-label="Filter by source"
+            value={filters.source}
+            onChange={(e) => onFilters({ ...filters, source: e.target.value as SourceFilter })}
           >
-            {s === "all" ? "All sources" : SOURCE_LABEL[s]}
+            {sources.map((s) => <option key={s} value={s}>{s === "all" ? "All sources" : SOURCE_LABEL[s]}</option>)}
+          </select>
+          <Icon name="chevron" size={15} />
+        </label>
+      </header>
+      <div className="inbox-tabs" role="group" aria-label="Message status">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            aria-pressed={filters.tab === t.id}
+            title={t.id === "done" ? "Done and dismissed messages" : undefined}
+            onClick={() => onFilters({ ...filters, tab: t.id })}
+          >
+            {t.label}<span className="mono">{counts[t.id]}</span>
           </button>
         ))}
       </div>
@@ -118,40 +114,63 @@ export function Inbox({ items, today, filters, selectedId, onFilters, onOpen }: 
       {filters.tab === "filtered" && list.length > 0 && (
         <p className="tab-note">
           <Icon name="shield" size={14} />
-          These looked automated or promotional, so they're kept out of Today. Open one to see the exact reason. If Axiom got one wrong, open it in Gmail.
+          Axiom keeps automated and promotional messages off Today. Open a message to see why.
         </p>
       )}
 
+      {filters.tab === "done" && list.length > 0 && <p className="tab-note">Messages you marked done or dismissed. Open one to restore it.</p>}
       {list.length === 0 ? (
-        <Empty icon="inbox" title={filters.query ? "No matches" : "Nothing here"}>
-          {filters.query ? "Try fewer words, or another tab." : filters.tab === "done" ? "Items you mark done or dismiss end up here." : "When Axiom reads something new, it shows up here."}
+        <Empty icon="inbox" title={filters.query || filters.source !== "all" ? "No matches" : "Nothing here"}>
+          {filters.query || filters.source !== "all" ? "Try fewer words, all sources or another tab." : filters.tab === "done" ? "Items you mark done or dismiss end up here." : "When Axiom reads something new, it shows up here."}
         </Empty>
       ) : groups.map((group) => (
         <section key={group.label} className="inbox-group">
-          <h3 className="group-label">{group.label}</h3>
-          {group.items.map((item) => (
-            <ItemLine
-              key={item.id}
-              item={item}
-              today={today}
-              selected={selectedId === item.id}
-              onOpen={onOpen}
-              aside={filters.tab === "filtered"
-                ? <span className="chip tone-muted">{noiseBucket(item)}</span>
-                : <span className="line-meta"><WhenOrPosted item={item} today={today} /></span>}
-            />
-          ))}
+          <h2>{group.label}</h2>
+          <div className="message-list">
+            {group.items.map((item) => (
+              <MessageRow key={item.id} item={item} today={today} selected={selectedId === item.id} onOpen={onOpen} />
+            ))}
+          </div>
         </section>
       ))}
     </div>
   );
 }
 
-function WhenOrPosted({ item, today }: { item: Item; today: string }) {
+// A sender keeps the same colour as you filter or move between groups.
+const colours = ["#b8aaff", "#86dcca", "#ffa7bf", "#92c6ff", "#ffca8d", "#d9a6ff"];
+
+function MessageRow({ item, today, selected, onOpen }: {
+  item: Item; today: string; selected: boolean; onOpen: Props["onOpen"];
+}) {
+  const { title, context } = presentTitle(item);
+  const preview = snippet(item);
+  const names = context.split(/[@(]/)[0].match(/[\p{L}\p{N}]+/gu) ?? [];
+  const initials = names.slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
+  const hash = Array.from(context).reduce((sum, char) => sum + char.charCodeAt(0), 0);
+  const colour = item.source === "gmail" ? colours[hash % colours.length]
+    : item.source === "classroom" ? "var(--jade)" : "var(--amber)";
   return (
-    <>
-      <WhenChip item={item} today={today} />
-      <span className="mono muted posted">{postedAgo(item.date_posted, today)}</span>
-    </>
+    <button
+      id={"item-" + item.id}
+      className={cx("message-row", selected && "is-selected")}
+      onClick={() => onOpen(item.id)}
+      aria-haspopup="dialog"
+    >
+      {item.source === "gmail" && initials ? (
+        <span aria-hidden="true" className="sender-avatar" style={{ color: colour }}>{initials}</span>
+      ) : <SourceGlyph source={item.source} size={44} />}
+      <span className="message-byline" style={{ color: colour }}>
+        <span>{context}</span>
+        {daysBetween(item.date_posted, today) > 1 && <time dateTime={item.date_posted}> · {shortDate(item.date_posted)}</time>}
+      </span>
+      <span className="message-subject">{title}</span>
+      {preview && <span className="message-preview">{preview}</span>}
+      <span className="message-meta">
+        {isNoise(item) ? <span className="chip tone-muted">{noiseBucket(item)}</span>
+          : <WhenChip item={item} today={today} />}
+        <Icon name="chevronRight" size={18} />
+      </span>
+    </button>
   );
 }
