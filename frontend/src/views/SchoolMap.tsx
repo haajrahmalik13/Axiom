@@ -1,3 +1,5 @@
+import { SchoolModel } from "../components/SchoolModel";
+import { projection } from "../lib/projection";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { byId, findPlace, halls, places, searchPlaces, stairs, type Floor, type Place } from "../lib/school";
@@ -133,10 +135,13 @@ export function SchoolMap({ destination }: { destination?: Place }) {
   const [to, setTo] = useState(destination);
   const [target, setTarget] = useState<End>("to");
   const [floor, setFloor] = useState<Floor>(1);
+  const [model, setModel] = useState(true);
+  const [angle, setAngle] = useState(-24);
   const [choice, setChoice] = useState(0);
   const [camera, setCamera] = useState({ zoom: 1, x: .5, y: .5 });
   const { zoom } = camera;
   const [step, setStep] = useState<Step>();
+  const drag = useRef<{ x: number; angle: number; pointer: number; moved: boolean } | null>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const options = useMemo(() => from && to ? routes(from, to) : [], [from, to]);
   const route = options[choice];
@@ -147,7 +152,7 @@ export function SchoolMap({ destination }: { destination?: Place }) {
     el.scrollTop = el.scrollHeight * camera.y - el.clientHeight / 2;
   }, [camera]);
 
-  function showFloor(level: Floor, focus?: Step) {
+  function showFloor(level: Floor, focus?: Step, yaw = angle, in3D = model) {
     setFloor(level);
     setStep(focus);
     const el = viewport.current!;
@@ -156,10 +161,16 @@ export function SchoolMap({ destination }: { destination?: Place }) {
       return;
     }
     // Keep both ends of the selected turn visible, including space for nearby labels.
-    const { from: a, to: b } = focus;
-    const fit = Math.min(1000 / (Math.abs(a.x - b.x) + 175), 765 / (Math.abs(a.y - b.y) + 175));
+    const project = in3D ? projection(level, yaw).point : (x: number, y: number) => [x, y];
+    const [x1, y1] = project(focus.from.x, focus.from.y);
+    const [x2, y2] = project(focus.to.x, focus.to.y);
+    const fit = Math.min(1000 / (Math.abs(x1 - x2) + 175), 765 / (Math.abs(y1 - y2) + 175));
     const scale = Math.max(1, Math.floor(Math.min(fit, 850 / el.clientWidth, 3) * 2) / 2);
-    setCamera({ zoom: scale, x: (a.x + b.x) / 2000, y: (a.y + b.y) / 1530 });
+    setCamera({ zoom: scale, x: (x1 + x2) / 2000, y: (y1 + y2) / 1530 });
+  }
+  function rotate(yaw: number) {
+    setAngle(yaw);
+    showFloor(floor, step, yaw);
   }
   function change(a?: Place, b?: Place) {
     setFrom(a);
@@ -181,8 +192,18 @@ export function SchoolMap({ destination }: { destination?: Place }) {
   const tap = (place: Place) => target === "from" ? change(place, to) : change(from, place);
   return (
     <div className="view school">
-      <header><h1 className="display">School map</h1>
-        <p>Search by room number or name, or tap a room on the map.</p>
+      <header>
+        <div><h1 className="display">School map</h1>
+          <p>Search by room number or name, or tap a room on the map.</p>
+        </div>
+        <div className="map-controls">
+          <div>{[true, false].map(in3D => (
+            <button key={String(in3D)} aria-pressed={model === in3D} onClick={() => {
+              setModel(in3D);
+              showFloor(floor, step, angle, in3D);
+            }}><Icon name={in3D ? "cube" : "map"} />{in3D ? "3D" : "2D"}</button>
+          ))}</div>
+        </div>
       </header>
       <div className="map-layout">
         <div className="map-fields">
@@ -201,16 +222,40 @@ export function SchoolMap({ destination }: { destination?: Place }) {
               <button title="Zoom in" disabled={zoom === 3} onClick={() => adjustZoom(zoom + .5)}>+</button>
             </div>
           </div>
-          <div className="map-scroll" ref={viewport}>
+          <div className="map-scroll" ref={viewport} data-orbit={model && zoom === 1}
+            onPointerDown={event => {
+              drag.current = model && zoom === 1 && event.button === 0 && event.isPrimary
+                ? { x: event.clientX, angle, pointer: event.pointerId, moved: false } : null;
+            }}
+            onPointerMove={event => {
+              const start = drag.current;
+              if (!start || !event.buttons || event.pointerId !== start.pointer) return;
+              const dx = event.clientX - start.x;
+              if (!start.moved && Math.abs(dx) < 7) return;
+              if (!start.moved) event.currentTarget.setPointerCapture(event.pointerId);
+              start.moved = true;
+              setAngle(start.angle + dx * 180 / event.currentTarget.clientWidth);
+            }}
+            onPointerCancel={() => { drag.current = null; }}
+            onClickCapture={event => {
+              if (drag.current?.moved) event.stopPropagation();
+              drag.current = null;
+            }}>
             <div style={{ width: zoom * 100 + "%" }}>
-              <FloorPlan {...{ floor, from, to, route, step }} onPick={tap} onStairs={() => showFloor(otherFloor)} />
+              {model
+                ? <SchoolModel {...{ floor, angle, from, to, route, step }} onPick={tap} onStairs={() => showFloor(otherFloor)} />
+                : <FloorPlan {...{ floor, from, to, route, step }} onPick={tap} onStairs={() => showFloor(otherFloor)} />}
             </div>
           </div>
           <footer>
-            <span><i />Stairs</span>
+            {model ? <div className="map-turn">
+              <button title="Rotate left" onClick={() => rotate(angle - 30)}><Icon name="undo" size={17} /></button>
+              <button title="Reset angle" onClick={() => rotate(-24)}>Reset</button>
+              <button title="Rotate right" onClick={() => rotate(angle + 30)}><Icon name="undo" size={17} /></button>
+            </div> : <span><i />Stairs</span>}
             {stair ? <button onClick={() => showFloor(otherFloor)}>
               {stair.from.floor === floor ? "Continue on" : "Back to"} floor {otherFloor} <Icon name="arrow" size={14} />
-            </button> : <span>{zoom > 1 ? "Scroll to move around" : target === "to" ? "Tap to set destination" : "Tap to set start"}</span>}
+            </button> : <span>{zoom > 1 ? "Scroll to move around" : model ? "Drag to rotate" : target === "to" ? "Tap to set destination" : "Tap to set start"}</span>}
           </footer>
         </section>
         <section className="map-results" aria-label="Directions" aria-live="polite">
@@ -229,7 +274,7 @@ export function SchoolMap({ destination }: { destination?: Place }) {
                 <button aria-pressed={step === s} onClick={() => {
                   showFloor(s.to.floor, s);
                   viewport.current?.parentElement?.scrollIntoView({ block: "nearest" });
-                }}><b>{i + 1}</b>{s.text}</button>
+                }}><b>{i + 1}</b>{model ? s.text.replace(/^Head (up the|down the|left on the|right on the) map/, "Follow the path") : s.text}</button>
               </li>)}
             </ol>
           </> : from && to ? <p role="status">{from === to ? "You’re already there. Pick another room." : "No mapped route connects these places."}</p> : <>

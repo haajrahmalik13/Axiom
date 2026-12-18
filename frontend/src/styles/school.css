@@ -114,3 +114,36 @@
   .map-controls button { font-size: 12px; padding: 8px; }
   .map-canvas footer { font-size: 11px; }
 }
+
+.school header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
+.school header .map-controls button { display: flex; align-items: center; gap: 6px; }
+.map-turn { display: flex; align-items: center; background: var(--cell); padding: 2px; border-radius: 10px; }
+.map-turn button:last-child svg { transform: scaleX(-1); }
+.map-canvas .map-turn button { color: var(--text-2); border-radius: 8px; min-height: 32px; }
+.map-turn button:hover { background: var(--raised); color: white; }
+.model .front-wall { fill: color-mix(in srgb, var(--room) 49%, #17152b); }
+.model .side-wall { fill: color-mix(in srgb, var(--room) 30%, #17152b); }
+.model .room rect { fill: color-mix(in srgb, var(--room) 84%, #2a2741); stroke: #ffffff77; stroke-width: 1.5; }
+.model .room:is(.to,.from,:hover) rect { fill: var(--room); stroke: white; stroke-width: 3; }
+.model .roof-name { pointer-events: none; fill: #1e1939; }
+.model .entry-name { cursor: pointer; fill: white; stroke: #1a1726; stroke-width: 5px; paint-order: stroke; }
+.model .entry-name:hover { fill: var(--jade); }
+.model .room.sports { --room: #73e7c6; }
+.model .room.services { --room: #ffd997; }
+.model .room.from { --room: #e0d4ff; }
+.model .room.to { --room: #ff94b3; }
+@media (max-width: 600px) {
+  .school header { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px; }
+  .school header > div:first-child { display: contents; }
+  .school header p { grid-area: 2 / 1 / 3 / -1; margin: 3px 0 0; }
+  .school header .map-controls button { gap: 3px; padding: 8px 7px; }
+  .map-canvas .map-turn button { padding: 6px; }
+}
+@media (max-width: 365px) {
+  .school h1.display { font-size: 26px; }
+  .school header .map-controls svg { display: none; }
+  .map-canvas footer { gap: 5px; }
+  .map-canvas footer button { padding: 4px; }
+}
+.map-scroll[data-orbit="true"] { touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; }
+.map-scroll[data-orbit="true"]:active { cursor: grabbing; }
