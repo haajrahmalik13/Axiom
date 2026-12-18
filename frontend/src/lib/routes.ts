@@ -1,15 +1,16 @@
 import type { IconName } from "../components/Icon";
 
-export type View = "today" | "inbox" | "spaces" | "calendar" | "focus" | "horizon" | "reconcile";
+export type View = "today" | "inbox" | "spaces" | "calendar" | "focus" | "recap" | "horizon" | "reconcile";
 
-export const VIEWS: { id: View; label: string; short?: string; icon: IconName; key: string; blurb: string }[] = [
+export const VIEWS: { id: View; label: string; short?: string; phone?: boolean; icon: IconName; key: string; blurb: string }[] = [
   { id: "today", label: "Today", icon: "today", key: "1", blurb: "What needs you now" },
   { id: "inbox", label: "Inbox", icon: "inbox", key: "2", blurb: "Everything Axiom read" },
   { id: "spaces", label: "Spaces", icon: "spaces", key: "3", blurb: "A page for each class, club and team" },
   { id: "calendar", label: "Calendar", icon: "calendar", key: "4", blurb: "Every date, by month" },
   { id: "focus", label: "Focus", icon: "timer", key: "5", blurb: "A study timer, your focus time and streak" },
-  { id: "horizon", label: "Opportunities", short: "Radar", icon: "horizon", key: "6", blurb: "Programs, contests and scholarships you were sent" },
-  { id: "reconcile", label: "Updates", icon: "merge", key: "7", blurb: "When two messages disagree" },
+  { id: "recap", label: "Recap", phone: false, icon: "sparkle", key: "6", blurb: "Your week: what you finished, focus time, streaks" },
+  { id: "horizon", label: "Opportunities", short: "Radar", icon: "horizon", key: "7", blurb: "Programs, contests and scholarships you were sent" },
+  { id: "reconcile", label: "Updates", icon: "merge", key: "8", blurb: "When two messages disagree" },
 ];
 
 export function viewFromPath(path: string): View {

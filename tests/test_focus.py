@@ -72,3 +72,20 @@ def test_each_student_sees_only_their_own_time(client):
     client.post("/focus", json={"day": "2026-12-17", "minutes": 25})
     main.app.dependency_overrides[current_user] = lambda: OTHER
     assert client.get("/focus/summary?day=2026-12-17").json()["today_minutes"] == 0
+
+
+def test_best_streak_is_the_longest_run_ever():
+    from backend.focus import best_streak
+    assert best_streak(set()) == 0
+    assert best_streak({"2026-12-01", "2026-12-02", "2026-12-03", "2026-12-10", "2026-12-11"}) == 3
+
+
+def test_week_gives_seven_days_from_the_start(client):
+    for day, minutes in [("2026-12-13", 25), ("2026-12-14", 25), ("2026-12-14", 15), ("2026-12-16", 50)]:
+        client.post("/focus", json={"day": day, "minutes": minutes})
+    week = client.get("/focus/week", params={"start": "2026-12-14", "today": "2026-12-16"}).json()
+    assert [d["day"] for d in week["days"]] == [f"2026-12-{n}" for n in range(14, 21)]
+    assert week["days"][0] == {"day": "2026-12-14", "minutes": 40, "sessions": 2}
+    assert week["total_minutes"] == 90  # Sunday the 13th belongs to last week
+    assert week["streak"] == 1
+    assert week["best_streak"] == 2

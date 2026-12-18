@@ -20,6 +20,7 @@ import { Horizon } from "./views/Horizon";
 import { Reconcile } from "./views/Reconcile";
 import { Focus } from "./views/Focus";
 import { Spaces } from "./views/Spaces";
+import { Recap } from "./views/Recap";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
@@ -216,10 +217,11 @@ export default function App() {
 
   const setStatus = useCallback(async (id: string, status: Status) => {
     const previous = items?.find((item) => item.id === id)?.status ?? "open";
-    setItems((current) => current?.map((item) => (item.id === id ? { ...item, status } : item)) ?? null);
+    const doneOn = status === "done" ? todayISO() : undefined;
+    setItems((current) => current?.map((item) => (item.id === id ? { ...item, status, done_on: doneOn } : item)) ?? null);
     if (status !== "open") setOpenId((current) => (current === id ? null : current));
     try {
-      await api.setStatus(id, status);
+      await api.setStatus(id, status, todayISO());
       if (status !== "open") {
         setToast({
           message: status === "done" ? "Marked done" : "Dismissed",
@@ -363,6 +365,7 @@ export default function App() {
             onFinishEarly={() => { const { timer: next, finished } = focus.finishEarly(timer, Date.now()); setNowMs(Date.now()); setTimer(next); recordFocus(finished); }}
             onChange={setTimer} />
         )}
+        {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>

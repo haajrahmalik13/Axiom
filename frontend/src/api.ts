@@ -1,4 +1,4 @@
-import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput } from "./types";
+import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
@@ -38,10 +38,10 @@ export const api = {
   signOut: () => request<{ message: string }>("/auth/signout", { method: "POST" }),
   profile: () => request<{ name?: string }>("/profile"),
   sync: () => request<SyncResult>("/sync", { method: "POST" }),
-  setStatus: (id: string, status: Status) =>
+  setStatus: (id: string, status: Status, day: string) =>
     request<Item>(`/announcements/${encodeURIComponent(id)}/status`, {
       method: "PATCH",
-      body: JSON.stringify({ status }),
+      body: JSON.stringify({ status, day }),
     }),
   addTask: (input: TaskInput) => request<Item>("/tasks", { method: "POST", body: JSON.stringify(input) }),
   editTask: (id: string, input: TaskInput) =>
@@ -51,6 +51,7 @@ export const api = {
   finishFocus: (day: string, minutes: number, itemId: string | null) =>
     request<FocusSummary>("/focus", { method: "POST", body: JSON.stringify({ day, minutes, item_id: itemId }) }),
   focusSummary: (day: string) => request<FocusSummary>(`/focus/summary?day=${day}`),
+  focusWeek: (start: string, today: string) => request<FocusWeek>(`/focus/week?start=${start}&today=${today}`),
   proposals: () => request<Proposal[]>("/reconciliations"),
   decide: (id: string, action: ReconcileAction) =>
     request<{ older: Item; newer: Item }>(`/reconciliations/${encodeURIComponent(id)}`, {

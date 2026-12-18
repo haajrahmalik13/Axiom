@@ -40,8 +40,40 @@ def streak(days: set[str], today: date) -> int:
     return count
 
 
+def best_streak(days: set[str]) -> int:
+    """The longest run of consecutive days with a session, ever."""
+    best = 0
+    for text in days:
+        day = date.fromisoformat(text)
+        if (day - timedelta(days=1)).isoformat() in days:
+            continue  # not the start of a run
+        length = 0
+        while (day + timedelta(days=length)).isoformat() in days:
+            length += 1
+        best = max(best, length)
+    return best
+
+
+def week(db, user_id: str, start: date, today: date) -> dict:
+    """Minutes and sessions for each of the 7 days from start."""
+    rows = _rows(db, user_id)
+    days = [(start + timedelta(days=i)).isoformat() for i in range(7)]
+    all_days = {d for d, _ in rows}
+    return {
+        "days": [{"day": d, "minutes": sum(m for day, m in rows if day == d),
+                  "sessions": sum(1 for day, _ in rows if day == d)} for d in days],
+        "total_minutes": sum(m for d, m in rows if days[0] <= d <= days[-1]),
+        "streak": streak(all_days, today),
+        "best_streak": best_streak(all_days),
+    }
+
+
+def _rows(db, user_id):
+    return db.query(FocusSession.day, FocusSession.minutes).filter(FocusSession.user_id == user_id).all()
+
+
 def summary(db, user_id: str, today: date) -> dict:
-    rows = db.query(FocusSession.day, FocusSession.minutes).filter(FocusSession.user_id == user_id).all()
+    rows = _rows(db, user_id)
     week_start = today - timedelta(days=6)
     per_day: dict[str, int] = {}
     for day, minutes in rows:

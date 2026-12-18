@@ -8,6 +8,7 @@ import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO, longDate } from "../lib/time";
 import { isNoise, presentTitle, timeRange } from "../lib/present";
 import { buildHorizon } from "../lib/horizon";
+import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { dayEntries, duration, ideasFor, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
@@ -91,6 +92,7 @@ export function Today({
     [day.slots, ideas, isToday, now, selected, today],
   );
   const open = days.flatMap((d) => d.slots.filter((s) => !s.done));
+  const soFar = useMemo(() => buildRecap(items, null, weekStart(today), today), [items, today]);
   const glance = {
     deadlines: open.filter((s) => s.kind === "deadline").length,
     events: open.filter((s) => s.kind === "event").length,
@@ -147,6 +149,18 @@ export function Today({
               <div><b className="mono" style={{ color: "var(--jade)" }}>{glance.freeDays}</b><span>{glance.freeDays === 1 ? "free day" : "free days"}</span></div>
             </div>
           </section>
+
+          <button className="week-link" onClick={() => onNavigate("recap")}>
+            <span className="week-link-icon"><Icon name="sparkle" size={16} /></span>
+            <span>
+              <b>Your week so far</b>
+              <span>
+                {soFar.finished.length} finished
+                {soFar.doneStreak > 1 ? ` · ${soFar.doneStreak} days in a row` : " · see your recap"}
+              </span>
+            </span>
+            <Icon name="arrow" size={14} />
+          </button>
 
           <p className="today-foot">
             {openOpportunities > 0 && (

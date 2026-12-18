@@ -126,7 +126,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
       </nav>
 
       <nav className="tabbar" aria-label="Main">
-        {VIEWS.map((v) => (
+        {VIEWS.filter((v) => v.phone !== false).map((v) => (
           <button
             key={v.id}
             className={cx("tab", view === v.id && "is-active")}

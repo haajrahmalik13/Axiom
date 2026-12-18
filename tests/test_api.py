@@ -45,6 +45,14 @@ def test_mark_done_and_reopen(client, db):
     assert client.patch("/announcements/a/status", json={"status": "open"}).json()["status"] == "open"
 
 
+def test_done_remembers_the_students_day_and_reopening_forgets_it(client, db):
+    _store(db, "a")
+    done = client.patch("/announcements/a/status", json={"status": "done", "day": "2026-12-15"}).json()
+    assert done["done_on"] == "2026-12-15"
+    assert "done_on" not in client.patch("/announcements/a/status", json={"status": "open"}).json()
+    assert "done_on" not in client.patch("/announcements/a/status", json={"status": "dismissed"}).json()
+
+
 def test_status_must_be_known(client, db):
     _store(db, "a")
     assert client.patch("/announcements/a/status", json={"status": "archived"}).status_code == 422

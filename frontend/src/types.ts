@@ -26,6 +26,8 @@ export interface Item {
   location?: string | null;
   actions?: string[];
   noise_reasons?: string[];
+  /** The student's date when they marked it done. */
+  done_on?: string;
   /** A slide acted out as a dialogue; summary holds the real event. */
   skit?: boolean;
   analyzed_by?: "rules" | "ai";
@@ -53,6 +55,14 @@ export interface FocusSummary {
   week_minutes: number;
   streak: number;
   days: { day: string; minutes: number }[];
+}
+
+/** Focus time for one Monday-to-Sunday week, from GET /focus/week. */
+export interface FocusWeek {
+  days: { day: string; minutes: number; sessions: number }[];
+  total_minutes: number;
+  streak: number;
+  best_streak: number;
 }
 
 /** A to-do or event the student adds themselves (POST/PUT /tasks). */

@@ -41,6 +41,8 @@ class PriorityUpdate(BaseModel):
 
 class StatusUpdate(BaseModel):
     status: Literal["open", "done", "dismissed"]
+    # The student's local date, so "done today" means their today. For the weekly recap.
+    day: date | None = None
 
 
 class ReconcileDecision(BaseModel):
@@ -330,7 +332,11 @@ def update_status(
             detail="Announcement not found"
         )
 
-    record.analysis = {**record.analysis, "status": data.status}
+    analysis = {**record.analysis, "status": data.status}
+    analysis.pop("done_on", None)
+    if data.status == "done":
+        analysis["done_on"] = (data.day or date.today()).isoformat()
+    record.analysis = analysis
     db.commit()
     db.refresh(record)
 
@@ -374,6 +380,12 @@ def finish_focus(data: focus.FocusIn, user: User = Depends(current_user), db: Se
     """Record a finished focus session; returns the updated summary."""
     focus.record(db, user.id, data, reconcile.now_iso())
     return focus.summary(db, user.id, data.day)
+
+
+@app.get("/focus/week")
+def focus_week(start: date, today: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Focus time for the 7 days from start, with the current and best streak."""
+    return focus.week(db, user.id, start, today)
 
 
 @app.get("/focus/summary")
