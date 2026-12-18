@@ -39,6 +39,14 @@ export interface Item {
   sender?: string | null;
   classroom_type?: string | null;
   due_date?: string | null;
+  max_points?: number | null;
+
+  // your own Classroom submission
+  submission_state?: "NEW" | "CREATED" | "TURNED_IN" | "RETURNED" | "RECLAIMED_BY_STUDENT" | string | null;
+  late?: boolean;
+  assigned_grade?: number | null;
+  /** The day Axiom first saw this mark come back. */
+  mark_seen_on?: string;
   url?: string | null;
   gmail_url?: string | null;
 

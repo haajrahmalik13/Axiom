@@ -1,6 +1,7 @@
 """Pull items from connected sources, analyze them, and store new ones."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 
 from backend import slides
 from backend.announcements import process_announcement
@@ -94,17 +95,32 @@ def reanalyze(db, analyzer, *, user_id, everything=False):
     return {"analyzed": upgraded, "failed": failed}
 
 
-def refresh(record, item):
-    """Fill in source fields added since the record was stored.
+# Fields that change after an item is first stored: handing work in, a mark coming back.
+LIVE_FIELDS = ("submission_state", "late", "assigned_grade", "max_points")
 
-    Connectors gain new fields over time (e.g. Gmail labels for the junk
-    filter). Rule-analyzed records are re-analyzed with them; AI-analyzed
-    records just get the fields, so no AI cost is repeated.
+
+def refresh(record, item, today=None):
+    """Bring a stored record up to date with the source.
+
+    Live fields (hand-in state, marks) are copied every sync. When a mark
+    appears or changes, mark_seen_on records the day Axiom first saw it.
+
+    Connectors also gain new fields over time (e.g. Gmail labels for the
+    junk filter). Rule-analyzed records are re-analyzed with them;
+    AI-analyzed records just get the fields, so no AI cost is repeated.
     """
     analysis = record.analysis or {}
+    live = {k: item[k] for k in LIVE_FIELDS
+            if k in item and k in analysis and analysis[k] != item[k]}
+    if live:
+        if "assigned_grade" in live and live["assigned_grade"] is not None:
+            live["mark_seen_on"] = (today or date.today()).isoformat()
+        analysis = {**analysis, **live}
+        record.analysis = analysis
+
     missing = {k: v for k, v in item.items() if k not in analysis}
     if not missing:
-        return False
+        return bool(live)
 
     if analysis.get("analyzed_by") == "ai":
         record.analysis = {**analysis, **missing}

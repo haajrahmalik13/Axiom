@@ -9,10 +9,11 @@
 import type { FocusWeek, Item } from "../types";
 import type { IconName } from "../components/Icon";
 import { addDays, fromISO } from "./time";
-import { deadlineOf, isNoise } from "./present";
+import { cleanCourse, deadlineOf, isNoise } from "./present";
 import { daySlots } from "./day";
 import { spaceOf } from "./spaces";
 import { duration } from "./dayview";
+import { markLabel, workStatus } from "./marks";
 
 export interface RecapDay {
   date: string;
@@ -39,6 +40,8 @@ export interface Recap {
   filtered: number;
   spaces: { id: string; name: string; count: number }[];
   doneStreak: number;
+  /** Marks Axiom first saw come back this week. */
+  newMarks: Item[];
   wins: Win[];
 }
 
@@ -94,6 +97,7 @@ export function buildRecap(items: Item[], focus: FocusWeek | null, start: string
     filtered: posted.filter(isNoise).length,
     spaces: [...counts.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)).slice(0, 3),
     doneStreak: doneStreak(real, today),
+    newMarks: real.filter((i) => inWeek(i.mark_seen_on, start, end) && typeof i.assigned_grade === "number"),
     wins: [],
   };
   recap.wins = winsOf(recap);
@@ -114,6 +118,11 @@ export function doneStreak(items: Item[], today: string): number {
 
 function winsOf(r: Recap): Win[] {
   const wins: Win[] = [];
+  for (const item of r.newMarks.slice(0, 2)) {
+    const status = workStatus(item, r.end);
+    if (status?.kind !== "marked") continue;
+    wins.push({ icon: "award", text: `New mark: ${markLabel(status)}${item.course ? ` in ${cleanCourse(item.course)}` : ""}` });
+  }
   if (r.met.length && !r.missed.length) {
     wins.push({ icon: "check", text: r.met.length === 1 ? "Your deadline this week: met" : `All ${r.met.length} deadlines this week met` });
   }

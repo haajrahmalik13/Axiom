@@ -34,6 +34,7 @@ Pages:
 - **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
 - **Spaces**: a page for each class, club and team, plus one for school-wide news, with what's coming up and every post. Nothing to set up: a Classroom post belongs to its course, and a morning slide belongs to the club or team that names or signs it ("Crochet Club", "TSAC here!"). Click the club or class name on any item to open its space.
 - **Focus**: a study timer (15/3, 25/5 or 50/10) that can start on any item, with your focus minutes and day streak.
+- **Marks**: on each class's space, your marks as teachers return them in Classroom, your average (points earned over points available), and work that's handed in, late or missing. Axiom reads only your own submissions, read-only, and updates them on every sync. A new mark also shows up as a win in that week's recap. If your school blocks this, assignments still sync without marks.
 - **Recap**: your week, Monday to Sunday: what you finished, focus time per day, deadlines met or missed, your focus streak and best streak, the busiest spaces, and a look at next week. Wins are only shown when they're true. Axiom notes the day you mark something done; items finished before that was added aren't counted.
 
 Announcement slides acted out as a skit ("A: So, Ziggy from Mars…") are read for the real event inside: Axiom keeps the sentence with a date, place or link and drops the jokes. A skit with no event in it is filtered like junk mail.

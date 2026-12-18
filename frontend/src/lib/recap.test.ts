@@ -63,6 +63,14 @@ describe("weekly recap", () => {
     expect(r.filtered).toBe(1);
   });
 
+  it("celebrates marks that came back this week", () => {
+    const r = buildRecap([
+      item({ id: "m", course: "Chemistry", submission_state: "RETURNED", assigned_grade: 18, max_points: 20, mark_seen_on: "2026-12-16" }),
+      item({ id: "old", course: "English", submission_state: "RETURNED", assigned_grade: 9, max_points: 10, mark_seen_on: "2026-12-02" }),
+    ], null, start, today);
+    expect(r.wins.map((w) => w.text)).toEqual(["New mark: 18 / 20 · 90% in Chemistry"]);
+  });
+
   it("has no wins in an empty week", () => {
     expect(buildRecap([], null, start, today).wins).toEqual([]);
   });

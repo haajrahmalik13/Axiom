@@ -1,8 +1,16 @@
-"""Google Classroom connector: announcements and assignments."""
+"""Google Classroom connector: announcements, assignments, and your own marks.
+
+For each assignment Axiom also reads the student's own submission: whether
+it's handed in, whether Classroom flags it late, and the mark once the
+teacher returns it. That needs only the read-only "your coursework" access
+Axiom already asks for. A school can still refuse it; then assignments
+come without marks rather than the sync failing.
+"""
 
 from datetime import date
 
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 
 SOURCE = "classroom"
 TITLE_LENGTH = 80
@@ -25,8 +33,9 @@ def fetch(creds, per_course=20):
         coursework = service.courses().courseWork().list(
             courseId=course_id, pageSize=per_course, orderBy="updateTime desc"
         ).execute()
+        submissions = _submissions(service, course_id)
         for work in coursework.get("courseWork", []):
-            items.append(normalize_coursework(work, course))
+            items.append(normalize_coursework(work, course, submissions.get(work["id"])))
 
     return items
 
@@ -41,6 +50,34 @@ def _list_courses(service):
         page_token = response.get("nextPageToken")
         if not page_token:
             return courses
+
+
+def _submissions(service, course_id):
+    """The student's own submission for each assignment, by assignment id."""
+    found, page_token = {}, None
+    try:
+        while True:
+            response = service.courses().courseWork().studentSubmissions().list(
+                courseId=course_id, courseWorkId="-", userId="me", pageSize=100, pageToken=page_token
+            ).execute()
+            for submission in response.get("studentSubmissions", []):
+                found[submission["courseWorkId"]] = submission
+            page_token = response.get("nextPageToken")
+            if not page_token:
+                return found
+    except HttpError:
+        return found  # blocked or unavailable: assignments still sync, without marks
+
+
+def submission_fields(submission):
+    """Hand-in state, late flag and mark. Empty when there's no submission."""
+    if not submission:
+        return {}
+    return {
+        "submission_state": submission.get("state"),
+        "late": bool(submission.get("late")),
+        "assigned_grade": submission.get("assignedGrade"),
+    }
 
 
 def shorten(line, length=TITLE_LENGTH):
@@ -66,7 +103,7 @@ def normalize_announcement(post, course):
     }
 
 
-def normalize_coursework(work, course):
+def normalize_coursework(work, course, submission=None):
     title = (work.get("title") or "Untitled assignment").strip()
     description = (work.get("description") or "").strip()
 
@@ -82,6 +119,7 @@ def normalize_coursework(work, course):
         "due_date": _due_date(work.get("dueDate")),
         "due_time": _due_time(work.get("dueTime")),
         "max_points": work.get("maxPoints"),
+        **submission_fields(submission),
     }
 
 

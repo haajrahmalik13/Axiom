@@ -77,3 +77,23 @@ def test_extra_source_fields_are_kept_in_analysis(db):
     analysis = db.get(AnnouncementRecord, ("u1", "c1")).analysis
     assert analysis["due_date"] == "2026-11-21"
     assert analysis["url"] == "https://x"
+
+
+def test_hand_in_state_and_marks_update_on_every_sync(db):
+    from datetime import date
+    from backend.sync import refresh
+
+    work = {**_item("w1"), "source": "classroom", "submission_state": "CREATED", "late": False,
+            "assigned_grade": None, "max_points": 20}
+    sync_all(db, None, user_id="u1", sources={"classroom": lambda creds: [work]})
+    record = db.get(AnnouncementRecord, ("u1", "w1"))
+
+    assert refresh(record, {**work, "submission_state": "TURNED_IN"}) is True
+    assert record.analysis["submission_state"] == "TURNED_IN"
+    assert "mark_seen_on" not in record.analysis
+
+    refresh(record, {**work, "submission_state": "RETURNED", "assigned_grade": 18}, today=date(2026, 12, 18))
+    assert record.analysis["assigned_grade"] == 18
+    assert record.analysis["mark_seen_on"] == "2026-12-18"
+
+    assert refresh(record, {**work, "submission_state": "RETURNED", "assigned_grade": 18}) is False

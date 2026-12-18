@@ -4,6 +4,7 @@ import { Axi } from "../components/Axi";
 import { Empty, ItemLine, cx } from "../components/ui";
 import { KIND_INFO, type Space, type SpaceKind } from "../lib/spaces";
 import { presentTitle, timeRange } from "../lib/present";
+import { STATUS_TONE, classMarks, statusText, type ClassMarks } from "../lib/marks";
 import { dayName, daysBetween, fromISO, postedAgo } from "../lib/time";
 
 interface Props {
@@ -75,11 +76,16 @@ export function Spaces({ spaces, spaceId, today, selectedId, onOpen, onSpace }: 
 
 function SpaceCard({ space, today, onSpace }: { space: Space; today: string; onSpace: (id: string) => void }) {
   const next = space.upcoming[0];
+  const marks = space.kind === "class" ? classMarks(space.posts, today) : null;
   return (
     <button className="space-card" style={{ "--c": space.color } as React.CSSProperties} onClick={() => onSpace(space.id)}>
       <span className="space-card-top">
         <span className="space-icon"><Icon name={KIND_INFO[space.kind].icon} size={17} /></span>
-        {space.upcoming.length > 0 && <span className="space-badge">{space.upcoming.length} coming up</span>}
+        <span className="space-badges">
+          {marks?.missing ? <span className="space-badge is-rose">{marks.missing} missing</span> : null}
+          {marks?.average != null && <span className="space-badge">{Math.round(marks.average)}% avg</span>}
+          {space.upcoming.length > 0 && <span className="space-badge">{space.upcoming.length} coming up</span>}
+        </span>
       </span>
       <b className="space-card-name">{space.name}</b>
       {space.detail && <span className="space-card-detail">{space.detail}</span>}
@@ -99,6 +105,7 @@ function SpacePage({ space, today, selectedId, onOpen, onBack }: {
   space: Space; today: string; selectedId: string | null; onOpen: (id: string) => void; onBack: () => void;
 }) {
   const thisWeek = space.upcoming.filter((u) => daysBetween(today, u.date) < 7).length;
+  const marks = space.kind === "class" ? classMarks(space.posts, today) : null;
   return (
     <div className="view space-page" style={{ "--c": space.color } as React.CSSProperties}>
       <button className="back-link" onClick={onBack}><Icon name="chevron" size={14} />All spaces</button>
@@ -117,6 +124,8 @@ function SpacePage({ space, today, selectedId, onOpen, onBack }: {
         <div><b>{thisWeek}</b><span>in the next 7 days</span></div>
         <div><b>{space.posts.length}</b><span>{space.posts.length === 1 ? "post" : "posts"}</span></div>
       </div>
+
+      {marks && marks.work.length > 0 && <MarksSection marks={marks} selectedId={selectedId} onOpen={onOpen} />}
 
       <div className="space-cols">
         <section>
@@ -166,6 +175,39 @@ function SpacePage({ space, today, selectedId, onOpen, onBack }: {
 function latest(iso: string, today: string): string {
   const ago = postedAgo(iso, today);
   return /^[A-Z][a-z]{2} \d/.test(ago) ? ago : ago.toLowerCase();
+}
+
+function MarksSection({ marks, selectedId, onOpen }: { marks: ClassMarks; selectedId: string | null; onOpen: (id: string) => void }) {
+  return (
+    <section className="marks">
+      <div className="marks-summary">
+        <span className="marks-label">Your average</span>
+        <b className="mono">{marks.average == null ? "–" : `${Math.round(marks.average)}%`}</b>
+        <span className="marks-sub">
+          {marks.marked ? `from ${marks.marked} marked ${marks.marked === 1 ? "piece" : "pieces"} of work` : "No marks returned yet"}
+        </span>
+        <div className="marks-counts">
+          <span><i className="is-jade" />{marks.handedIn} handed in</span>
+          {marks.missing > 0 && <span><i className="is-rose" />{marks.missing} missing</span>}
+        </div>
+      </div>
+      <div className="marks-list">
+        <h3 className="group-label">Marks &amp; work</h3>
+        {marks.work.map(({ item, status }) => (
+          <button key={item.id} className={cx("mark-row", selectedId === item.id && "is-selected")} onClick={() => onOpen(item.id)}>
+            <span className="mark-title">{presentTitle(item).title}</span>
+            {status.kind === "marked" && status.percent != null && (
+              <span className="mark-bar"><span style={{ width: `${Math.min(status.percent, 100)}%` }} /></span>
+            )}
+            <span className={cx("chip", STATUS_TONE[status.kind])}>{statusText(status)}</span>
+          </button>
+        ))}
+        {!marks.marked && (
+          <p className="marks-note">When your teacher returns work in Classroom, the mark shows up here after the next sync.</p>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function plural(n: number, one: string, many: string): string {

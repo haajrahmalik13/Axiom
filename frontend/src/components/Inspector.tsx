@@ -9,6 +9,7 @@ import { priorityRule, reasonsFor } from "../lib/reasons";
 import { dayName, longDate, postedAgo } from "../lib/time";
 import { FIELD_LABEL, formatValue } from "../lib/reconcile";
 import { spaceOf } from "../lib/spaces";
+import { STATUS_TONE, statusText, workStatus } from "../lib/marks";
 
 interface Props {
   item: Item | null;
@@ -84,6 +85,7 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, o
   const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
   const space = spaceOf(item);
+  const work = workStatus(item, today);
   const body = bodyText(item, title);
   const event = eventOf(item);
   const deadline = deadlineOf(item);
@@ -115,7 +117,13 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, o
         : <div className="eyebrow">{context}</div>}
       <h2 className="inspector-title">{title}</h2>
       <div className="inspector-chips">
-        <WhenChip item={item} today={today} />
+        {/* Handed-in or marked work: its past due date isn't news. */}
+        {!(work && (work.kind === "marked" || work.kind === "handed-in")) && <WhenChip item={item} today={today} />}
+        {work && (
+          <span className={cx("chip", STATUS_TONE[work.kind])}>
+            {statusText(work)}
+          </span>
+        )}
         {item.status === "done" && <span className="chip tone-jade">Done</span>}
         {item.status === "dismissed" && <span className="chip tone-muted">Dismissed</span>}
       </div>

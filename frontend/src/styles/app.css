@@ -1480,3 +1480,30 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 .rw-empty { position: absolute; inset: 0 0 30px; display: grid; place-content: center; justify-items: center; gap: 12px;
   border-radius: 24px; background: color-mix(in srgb, var(--midnight) 82%, transparent); text-align: center; }
 .rw-empty p { font-size: 14.5px; color: var(--text-2); }
+
+/* Marks & work, on a class's space */
+.space-badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.space-badge.is-rose { background: var(--rose-soft); color: var(--rose); }
+.marks { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 3fr); gap: 16px; margin-bottom: 30px; }
+.marks-summary { display: grid; align-content: start; gap: 4px; padding: 22px; border-radius: 22px;
+  background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%), var(--midnight); }
+.marks-label { font-size: 12.5px; font-weight: 700; color: var(--c); }
+.marks-summary b { font-size: 46px; font-weight: 800; line-height: 1.05; color: var(--porcelain); }
+.marks-sub { font-size: 13px; color: var(--muted); }
+.marks-counts { display: grid; gap: 6px; margin-top: 14px; font-size: 13px; color: var(--text-2); }
+.marks-counts i { display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; }
+.marks-counts i.is-jade { background: var(--jade); }
+.marks-counts i.is-rose { background: var(--rose); }
+.marks-list { padding: 18px 20px; border-radius: 22px; background: var(--midnight); }
+.marks-list .group-label { margin-top: 0; }
+.mark-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 10px; border: 0; border-radius: 12px;
+  background: none; text-align: left; cursor: pointer; }
+.mark-row:hover, .mark-row.is-selected { background: rgba(255, 255, 255, 0.04); }
+.mark-title { flex: 1; min-width: 0; font-size: 14.5px; color: var(--porcelain); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mark-bar { flex: none; width: 90px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.06); overflow: hidden; }
+.mark-bar span { display: block; height: 100%; border-radius: 99px; background: var(--c); }
+.marks-note { margin-top: 10px; padding: 0 10px; font-size: 13px; color: var(--faint); }
+@media (max-width: 860px) {
+  .marks { grid-template-columns: 1fr; }
+  .mark-bar { display: none; }
+}

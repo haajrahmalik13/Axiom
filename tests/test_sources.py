@@ -63,6 +63,93 @@ def test_classroom_coursework_without_description_or_due_date():
     assert item["due_time"] is None
 
 
+
+def test_coursework_carries_your_hand_in_state_and_mark():
+    work = {"id": "w3", "title": "Lab report", "creationTime": "2026-11-01T09:00:00Z", "maxPoints": 20}
+    submission = {"courseWorkId": "w3", "state": "RETURNED", "late": True, "assignedGrade": 17.5}
+    item = classroom.normalize_coursework(work, COURSE, submission)
+
+    assert item["submission_state"] == "RETURNED"
+    assert item["late"] is True
+    assert item["assigned_grade"] == 17.5
+    assert item["max_points"] == 20
+
+
+def test_coursework_without_a_submission_has_no_mark_fields():
+    work = {"id": "w4", "title": "Reading", "creationTime": "2026-11-01T09:00:00Z"}
+    assert "submission_state" not in classroom.normalize_coursework(work, COURSE)
+
+
+class _Call:
+    def __init__(self, result=None, error=None):
+        self.result, self.error = result, error
+
+    def execute(self):
+        if self.error:
+            raise self.error
+        return self.result
+
+
+class _FakeClassroom:
+    """Just enough of the Classroom API for fetch()."""
+
+    def __init__(self, submissions):
+        self._submissions = submissions
+
+    def courses(self):
+        return self
+
+    def list(self, **kw):
+        if "studentId" in kw:
+            return _Call({"courses": [{"id": "c1", "name": "AP Chemistry"}]})
+        return _Call({"courseWork": [{"id": "w1", "title": "Lab", "creationTime": "2026-11-01T00:00:00Z"}]})
+
+    def announcements(self):
+        return _Ann()
+
+    def courseWork(self):
+        return self
+
+    def studentSubmissions(self):
+        return _Subs(self._submissions)
+
+
+class _Ann:
+    def list(self, **kw):
+        return _Call({"announcements": []})
+
+
+class _Subs:
+    def __init__(self, result):
+        self.result = result
+
+    def list(self, **kw):
+        assert kw["userId"] == "me"  # only ever the student's own work
+        return self.result if isinstance(self.result, _Call) else _Call(self.result)
+
+
+def test_fetch_attaches_each_submission(monkeypatch):
+    fake = _FakeClassroom({"studentSubmissions": [
+        {"courseWorkId": "w1", "state": "TURNED_IN", "late": False}]})
+    monkeypatch.setattr(classroom, "build", lambda *a, **k: fake)
+    [work] = classroom.fetch(None)
+    assert work["submission_state"] == "TURNED_IN"
+    assert work["assigned_grade"] is None
+
+
+def test_fetch_still_works_when_the_school_blocks_submissions(monkeypatch):
+    from googleapiclient.errors import HttpError
+
+    class Response(dict):
+        status, reason = 403, "Forbidden"
+
+    blocked = _Call(error=HttpError(Response(), b"{}"))
+    monkeypatch.setattr(classroom, "build", lambda *a, **k: _FakeClassroom(blocked))
+    [work] = classroom.fetch(None)
+    assert work["title"] == "AP Chemistry: Lab"
+    assert "submission_state" not in work
+
+
 # Gmail
 
 def _message(payload, snippet="", headers=None):
