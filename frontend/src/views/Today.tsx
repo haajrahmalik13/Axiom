@@ -9,7 +9,6 @@ import { ScheduleConflicts } from "../components/ScheduleConflicts";
 import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO, longDate } from "../lib/time";
 import { endMinutes, isNoise, presentTitle } from "../lib/present";
-import { buildHorizon } from "../lib/horizon";
 import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { dayEntries, duration, ideasFor, type Gap, type Idea } from "../lib/dayview";
@@ -89,7 +88,6 @@ export function Today({
 
   const doneHere = day.slots.filter((s) => s.done).length;
   const total = day.slots.length;
-  const openOpportunities = useMemo(() => buildHorizon(items, today).filter((o) => o.state === "open").length, [items, today]);
   const filtered = items.filter(isNoise).length;
   const isToday = selected === today;
   const word = dayWord(selected, today);
@@ -254,18 +252,16 @@ export function Today({
             <Icon name="arrow" size={14} />
           </button>}
 
-          {(openOpportunities > 0 || filtered > 0) && <p className="today-foot">
-            {openOpportunities > 0 && (
-              <button className="quiet-link" onClick={() => onNavigate("horizon")}>
-                <Icon name="horizon" size={14} />{openOpportunities} open {openOpportunities === 1 ? "opportunity" : "opportunities"}
-              </button>
-            )}
+          <p className="today-foot">
+            <button className="quiet-link" onClick={() => onNavigate("horizon")}>
+              <Icon name="horizon" size={16} />Explore opportunities
+            </button>
             {filtered > 0 && (
               <button className="quiet-link" onClick={onReviewFiltered}>
                 <Icon name="shield" size={14} />{filtered} messages filtered out
               </button>
             )}
-          </p>}
+          </p>
         </aside>
       </div>
     </div>

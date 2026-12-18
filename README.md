@@ -32,11 +32,13 @@ Pages:
 
 - **Today** groups your seven-day picker, schedule and progress together. Tap a circle to mark something done. Choose **Show free time** on a day with timed events to plan around them. Below the schedule, you'll see up to three upcoming items or recent messages. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
 - **School map** opens with the main entrance selected. Pick another starting point or destination by name, room number or by tapping the plan. You can also type a room number into the main search or choose Directions on an item with a recognized location.
-- **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
-- **Spaces**: a page for each class, club and team, plus one for school-wide news, with what's coming up and every post. Nothing to set up: a Classroom post belongs to its course, and a morning slide belongs to the club or team that names or signs it ("Crochet Club", "TSAC here!"). Click the club or class name on any item to open its space.
+- **Inbox** and **Calendar** show your messages and dates.
+- **Opportunities** includes Discover, From messages and Saved. Discover is a curated directory of 22 official links checked on December 18, 2026, covering York Region, the GTA, Ontario and Canada. Filter by area and category, search by interest or sort by published deadlines. Check each provider for current openings, fees and eligibility. This directory has no live vacancy feed. Update entries and dates in `frontend/src/lib/discover.ts`.
+- **Saved** bookmarks are kept in this browser per account. Once you bookmark a listing, choose **Similar to saved** in Discover to rank other listings by category and area. This uses only your bookmarks. **From messages** keeps the opportunities detected in your inbox and school posts.
+- **Classes & clubs** groups Classroom courses, teams, clubs and school news. Select a group in the sidebar to expand or collapse it. The existing `/spaces` links still work.
 - **Focus**: a study timer (15/3, 25/5 or 50/10) that can start on any item, with your focus minutes and day streak.
-- **Marks**: on each class's space, your marks as teachers return them in Classroom, your average (points earned over points available), and work that's handed in, late or missing. Axiom reads only your own submissions, read-only, and updates them on every sync. A new mark also shows up as a win in that week's recap. If your school blocks this, assignments still sync without marks.
-- **Recap**: your week, Monday to Sunday: what you finished, focus time per day, deadlines met or missed, your focus streak and best streak, the busiest spaces, and a look at next week. Wins are only shown when they're true. Axiom notes the day you mark something done; items finished before that was added aren't counted.
+- **Marks**: on each class page, your marks as teachers return them in Classroom, your average (points earned over points available), and work that's handed in, late or missing. Axiom reads only your own submissions, read-only, and updates them on every sync. A new mark also shows up as a win in that week's recap. If your school blocks this, assignments still sync without marks.
+- **Recap**: your week, Monday to Sunday: what you finished, focus time per day, deadlines met or missed, your focus streak and best streak, the most active classes and clubs, and a look at next week. Wins are only shown when they're true. Axiom notes the day you mark something done; items finished before that was added aren't counted.
 
 Offers ("shifts available, let me know if you're interested", "I need a sub for my shift") are listed under Opportunities, not put on your timeline or calendar: they're options, not plans. Email dates and times are read only from the new message, never from the quoted thread underneath. Dates are understood month-first or day-first ("December 28", "Monday, 28 Dec").
 
@@ -51,13 +53,21 @@ The look is dark and soft: Obsidian and Midnight surfaces, rounded cards, Plus J
 
 Sign in, open [School map](http://localhost:5173/map) or press `9`, and search for `213` in **To**. Compare the stairs by 104 and 110A. Select a step to focus the plan on that part of the route. The stair step switches floors. Swap the endpoints to see the way back. On a phone, the Map tab opens the plan and More contains search and the other tools.
 
-The map opens in 3D. Drag horizontally at 100% zoom or use the rotation buttons. When zoomed in, scroll to pan. Select **2D** for a flat plan. Both views share the floor, route, selected step and destinations. The room heights and wall shapes are illustrative. The 3D model uses an orthographic projection in `frontend/src/lib/projection.ts` to place the rooms, route and labels in the same coordinate system.
+The map opens in 3D. Drag horizontally at 100% zoom or use the rotation buttons. Pinch, scroll the mouse wheel or use the buttons to zoom up to 5×. Drag to pan while zoomed. Shift-drag rotates the model while zoomed. Select **2D** for a flat plan. Both views share the floor, route, selected step and destinations. The room heights and wall shapes are illustrative. The 3D model uses an orthographic projection in `frontend/src/lib/projection.ts` to place the rooms, route and labels in the same coordinate system.
 
-The two floor plans in `frontend/src/lib/school.ts` are a draft transcription of the supplied photos. The displayed corridors also define the graph in `frontend/src/lib/directions.ts`. The browser computes the shortest path in drawing units and looks for a second path, using a different stairwell on trips between floors. Walks on the same floor stay on that floor. Search and routing run locally without location tracking.
+The two floor plans in `frontend/src/lib/school.ts` are a draft transcription of the supplied photos. The displayed corridors also define the graph in `frontend/src/lib/directions.ts`. The browser computes the shortest path in drawing units and looks for a second path, using a different stairwell on trips between floors. Walks on the same floor stay on that floor. Search and routing run locally and work without enabling location.
 
 Before a student pilot, walk the routes with school staff to confirm doors, room numbers, restricted areas and the six assumed stair connections. The photos give no reliable scale, walking times, accessible routes or connections to portables. Follow posted signs and staff directions. The map is included in the frontend bundle, so confirm permission to distribute the plan before hosting it publicly.
 
 Run `npm test` in `frontend` to check map connectivity, floor transitions, alternate routes and room lookup. These tests verify the drawing and routing logic only.
+
+### Optional device location
+
+Choose **Use my location** on the map and allow browser access on HTTPS or localhost. Live readings, reported accuracy and calibration stay on the device. They are never sent to the server or written to browser storage. **Stop location**, leaving the map and hiding the page stop the watch. Manual alignment lasts until cleared or until the map unmounts.
+
+The photos contain no geographic reference. To align them, mark the main entrance while standing there, then move to the west entrance and mark it. Alternatively configure `VITE_SCHOOL_ENTRANCES` in `frontend/.env.local` as four comma-separated decimal degrees in the order `mainLatitude,mainLongitude,westLatitude,westLongitude`, using surveyed public entrance coordinates. Restart Vite after changing this value. Vite exposes these coordinates in the client bundle.
+
+This is an approximate alignment of a schematic. The blue ring represents device-reported horizontal accuracy and cannot account for errors in the drawing or reference points. Readings older than 30 seconds, outside the drawing or reporting accuracy worse than 25 metres do not produce a pin. Select the floor and route start yourself. The browser cannot reliably identify a classroom, stairwell or storey. Validate on site before a pilot.
 
 ## Connect Google (one-time setup)
 

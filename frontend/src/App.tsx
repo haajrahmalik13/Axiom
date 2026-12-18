@@ -4,7 +4,6 @@ import type { FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput }
 import { fromISO, todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
-import { buildHorizon } from "./lib/horizon";
 import { VIEWS, pathFor, spaceFromPath, viewFromPath, type View } from "./lib/routes";
 import { buildSpaces } from "./lib/spaces";
 import { Sidebar } from "./components/Sidebar";
@@ -274,7 +273,6 @@ export default function App() {
     return {
       today: new Set([...day.deadlines, ...day.events].map((i) => i.id)).size,
       inbox: all.filter((item) => isActive(item) && item.source !== "me").length,
-      horizon: buildHorizon(all, today).filter((o) => o.state === "open").length,
       reconcile: proposals.length,
     };
   }, [all, today, proposals]);
@@ -378,7 +376,7 @@ export default function App() {
             onChange={setTimer} />
         )}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
-        {view === "horizon" && <Horizon {...shared} />}
+        {view === "horizon" && <Horizon {...shared} account={account?.email} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
 
