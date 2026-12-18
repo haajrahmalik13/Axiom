@@ -68,6 +68,15 @@ def week(db, user_id: str, start: date, today: date) -> dict:
     }
 
 
+def sessions(db, user_id: str, since: date, limit: int = 50) -> list[dict]:
+    """Finished sessions from a day on, newest first: when, how long, on what."""
+    rows = (db.query(FocusSession)
+            .filter(FocusSession.user_id == user_id, FocusSession.day >= since.isoformat())
+            .order_by(FocusSession.day.desc(), FocusSession.finished_at.desc())
+            .limit(limit).all())
+    return [{"day": r.day, "minutes": r.minutes, "item_id": r.item_id, "finished_at": r.finished_at} for r in rows]
+
+
 def _rows(db, user_id):
     return db.query(FocusSession.day, FocusSession.minutes).filter(FocusSession.user_id == user_id).all()
 

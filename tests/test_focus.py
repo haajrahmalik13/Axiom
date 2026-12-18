@@ -89,3 +89,15 @@ def test_week_gives_seven_days_from_the_start(client):
     assert week["total_minutes"] == 90  # Sunday the 13th belongs to last week
     assert week["streak"] == 1
     assert week["best_streak"] == 2
+
+
+def test_sessions_list_newest_first_and_only_yours(client):
+    client.post("/focus", json={"day": "2026-12-14", "minutes": 25, "item_id": "lab"})
+    client.post("/focus", json={"day": "2026-12-16", "minutes": 50})
+    client.post("/focus", json={"day": "2026-12-01", "minutes": 15})  # before "since"
+    main.app.dependency_overrides[current_user] = lambda: OTHER
+    client.post("/focus", json={"day": "2026-12-16", "minutes": 99})
+    main.app.dependency_overrides[current_user] = lambda: ME
+
+    found = client.get("/focus/sessions", params={"since": "2026-12-14"}).json()
+    assert [(s["day"], s["minutes"], s["item_id"]) for s in found] == [("2026-12-16", 50, None), ("2026-12-14", 25, "lab")]

@@ -1,5 +1,9 @@
-import { useMemo } from "react";
-import type { FocusSummary, Item } from "../types";
+import { useEffect, useMemo, useState } from "react";
+import type { FocusSessionLog, FocusSummary, Item } from "../types";
+import { api } from "../api";
+import * as sounds from "../lib/sounds";
+import { byTask } from "../lib/focuslog";
+import { duration } from "../lib/dayview";
 import { Icon } from "../components/Icon";
 import { Axi } from "../components/Axi";
 import { cx } from "../components/ui";
@@ -7,7 +11,7 @@ import { PRESETS, clock, fresh, remaining, running, type PresetId, type Timer } 
 import { daySlots } from "../lib/day";
 import { ideasFor } from "../lib/dayview";
 import { presentTitle } from "../lib/present";
-import { fromISO } from "../lib/time";
+import { addDays, dayName, fromISO } from "../lib/time";
 
 interface Props {
   items: Item[];
@@ -24,6 +28,86 @@ interface Props {
 
 const PHASE_LABEL = { focus: "Focus", short: "Short break", long: "Long break" } as const;
 const RING = 2 * Math.PI * 128;
+
+/** Brown noise, pink noise or rain, made in the browser. */
+function SoundsCard() {
+  const [state, setState] = useState(sounds.current);
+  useEffect(() => sounds.subscribe(() => setState(sounds.current())), []);
+  return (
+    <section className="focus-card">
+      <h3 className="side-label">Focus sounds</h3>
+      <div className="sound-options" role="radiogroup" aria-label="Focus sound">
+        <button role="radio" aria-checked={!state.playing} className={cx("sound-option", !state.playing && "is-on")} onClick={() => sounds.stop()}>
+          Off
+        </button>
+        {sounds.SOUNDS.map((s) => (
+          <button key={s.id} role="radio" aria-checked={state.playing === s.id}
+            className={cx("sound-option", state.playing === s.id && "is-on")} onClick={() => sounds.play(s.id)}>
+            {state.playing === s.id && <span className="sound-wave" aria-hidden="true"><i /><i /><i /></span>}
+            {s.label}
+          </button>
+        ))}
+      </div>
+      <label className="sound-volume">
+        <span>Volume</span>
+        <input type="range" min={0} max={1} step={0.05} value={state.volume}
+          onChange={(e) => sounds.setVolume(Number(e.target.value))} aria-label="Sound volume" />
+      </label>
+      <p className="focus-card-note">Made on your device, nothing downloaded. Keeps playing on other pages until you pick Off.</p>
+    </section>
+  );
+}
+
+/** The last seven days of finished sessions, and which tasks got the time. */
+function FocusLog({ items, today, stats, onOpen }: { items: Item[]; today: string; stats: FocusSummary | null; onOpen: (id: string) => void }) {
+  const [log, setLog] = useState<FocusSessionLog[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    api.focusSessions(addDays(today, -6)).then((found) => { if (live) setLog(found); }).catch(() => { if (live) setLog([]); });
+    return () => { live = false; };
+  }, [today, stats]); // stats change when a session is saved
+  const tasks = useMemo(() => byTask(log ?? [], items), [log, items]);
+  const most = Math.max(1, ...tasks.map((t) => t.minutes));
+  const titleOf = (id: string | null) => {
+    const item = id ? items.find((i) => i.id === id) : undefined;
+    return item ? presentTitle(item).title : "No task chosen";
+  };
+
+  return (
+    <section className="focus-card">
+      <h3 className="side-label">Where your focus went</h3>
+      {log === null ? null : log.length === 0 ? (
+        <p className="focus-card-empty">
+          No sessions in the last 7 days. Finish a round and it shows up here, with what you worked on.
+        </p>
+      ) : (
+        <>
+          <ul className="task-times">
+            {tasks.slice(0, 4).map((t) => (
+              <li key={t.key}>
+                <button disabled={!t.itemId} onClick={() => t.itemId && onOpen(t.itemId)}>
+                  <span className="tt-title">{t.title}</span>
+                  <span className="tt-min mono">{duration(t.minutes)}</span>
+                  <span className="tt-bar"><i style={{ width: `${(t.minutes / most) * 100}%` }} /></span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <h4 className="focus-card-sub">Recent sessions</h4>
+          <ul className="session-list">
+            {log.slice(0, 5).map((s, n) => (
+              <li key={`${s.finished_at}-${n}`}>
+                <span className="mono">{dayName(s.day, today)} · {new Date(s.finished_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}</span>
+                <span className="sl-title">{titleOf(s.item_id)}</span>
+                <span className="mono sl-min">{s.minutes} min</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** What Axi says, from the timer's real state. */
 function axiLine(timer: Timer, isRunning: boolean, title: string | null): string {
@@ -56,6 +140,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
   return (
     <div className="view focus-v">
       <div className="focus-layout">
+        <div className="focus-left">
         <section className={cx("focus-stage", `phase-${timer.phase}`, isRunning && "is-running")}>
           <div className="focus-ring">
             <svg viewBox="0 0 300 300" aria-hidden="true">
@@ -97,6 +182,12 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
             ))}
           </div>
         </section>
+
+        <div className="focus-extras">
+          <SoundsCard />
+          <FocusLog items={items} today={today} stats={stats} onOpen={onOpen} />
+        </div>
+        </div>
 
         <aside className="focus-side">
           <div className="buddy">

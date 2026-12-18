@@ -69,6 +69,15 @@ export interface FocusSummary {
   days: { day: string; minutes: number }[];
 }
 
+/** One finished focus session, from GET /focus/sessions. */
+export interface FocusSessionLog {
+  day: string;
+  minutes: number;
+  item_id: string | null;
+  /** UTC timestamp, e.g. "2026-12-16T20:05:00+00:00". */
+  finished_at: string;
+}
+
 /** Focus time for one Monday-to-Sunday week, from GET /focus/week. */
 export interface FocusWeek {
   days: { day: string; minutes: number; sessions: number }[];

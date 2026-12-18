@@ -382,6 +382,12 @@ def finish_focus(data: focus.FocusIn, user: User = Depends(current_user), db: Se
     return focus.summary(db, user.id, data.day)
 
 
+@app.get("/focus/sessions")
+def focus_sessions(since: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """The student's finished sessions from a day on, newest first."""
+    return focus.sessions(db, user.id, since)
+
+
 @app.get("/focus/week")
 def focus_week(start: date, today: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Focus time for the 7 days from start, with the current and best streak."""

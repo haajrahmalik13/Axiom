@@ -1,4 +1,4 @@
-import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek } from "./types";
+import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
@@ -51,6 +51,7 @@ export const api = {
   finishFocus: (day: string, minutes: number, itemId: string | null) =>
     request<FocusSummary>("/focus", { method: "POST", body: JSON.stringify({ day, minutes, item_id: itemId }) }),
   focusSummary: (day: string) => request<FocusSummary>(`/focus/summary?day=${day}`),
+  focusSessions: (since: string) => request<FocusSessionLog[]>(`/focus/sessions?since=${since}`),
   focusWeek: (start: string, today: string) => request<FocusWeek>(`/focus/week?start=${start}&today=${today}`),
   proposals: () => request<Proposal[]>("/reconciliations"),
   decide: (id: string, action: ReconcileAction) =>
