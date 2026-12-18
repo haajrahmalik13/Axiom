@@ -28,6 +28,8 @@ export interface Item {
   noise_reasons?: string[];
   /** The student's date when they marked it done. */
   done_on?: string;
+  /** Asks whether you want something (a shift, a sub): not your plan. */
+  offer?: boolean;
   /** A slide acted out as a dialogue; summary holds the real event. */
   skit?: boolean;
   analyzed_by?: "rules" | "ai";

@@ -19,7 +19,7 @@ export const KINDS: { kind: Kind; label: string; icon: IconName; words: RegExp }
   { kind: "sports", label: "Sports & tryouts", icon: "ball", words: /\b(try-?outs?|athletics|intramurals?|varsity|sports?)\b/gi },
   { kind: "competition", label: "Competitions", icon: "trophy", words: /\b(competitions?|contests?|olympiad|tournament|debate|model un)\b/gi },
   { kind: "leadership", label: "Leadership", icon: "flag", words: /\b(student council|executive positions?|exec(?:utive)? applications?|leadership|ambassadors?|prefects?)\b/gi },
-  { kind: "jobs", label: "Jobs & co-op", icon: "briefcase", words: /\b(internships?|co-?op|job shadow|part-?time|summer jobs?|hiring|jobs?)\b/gi },
+  { kind: "jobs", label: "Jobs & co-op", icon: "briefcase", words: /\b(internships?|co-?op|job shadow|part-?time|summer jobs?|hiring|jobs?|shifts?|lifeguards?|sub needed)\b/gi },
   { kind: "volunteer", label: "Volunteering", icon: "heart", words: /\b(volunteer(?:s|ing)?|community service)\b/gi },
   { kind: "university", label: "University & careers", icon: "building", words: /\b(open house|info(?:rmation)? sessions?|career fair|campus tours?|universit(?:y|ies)|college|post-?secondary)\b/gi },
   { kind: "program", label: "Program", icon: "compass", words: /\b(summer program|program|workshop|conference|camps?)\b/gi },

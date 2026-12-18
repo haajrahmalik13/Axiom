@@ -189,12 +189,25 @@ def _sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", text or "") if s.strip()]
 
 
+_GREETING = re.compile(r"^(hi|hello|hey|dear|good (morning|afternoon|evening))\b[^.!?]{0,40}[,!.]?$", re.IGNORECASE)
+_HAS_WHEN = re.compile(
+    r"\d{1,2}(:\d{2})?\s*(am|pm)\b|\b(mon|tues|wednes|thurs|fri|satur|sun)day\b|"
+    r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+\d{1,2}\b|\b(room|rm)\.?\s*\d+",
+    re.IGNORECASE,
+)
+
+
 def _evidence(item):
-    """The sentence that shows what changed, quoted to the student."""
-    sentences = _sentences(item.get("content"))
-    for sentence in sentences:
-        if UPDATE_SIGNAL.search(sentence):
-            return sentence[:240]
+    """The sentence that shows what changed, quoted to the student.
+
+    A sentence saying it's an update wins; then one with a date, time or
+    place; never a bare greeting like "Hi All,".
+    """
+    sentences = [s for s in _sentences(item.get("content")) if not _GREETING.match(s)]
+    for test in (UPDATE_SIGNAL.search, _HAS_WHEN.search):
+        for sentence in sentences:
+            if test(sentence):
+                return sentence[:240]
     return sentences[0][:240] if sentences else (item.get("title") or "")
 
 
@@ -216,7 +229,10 @@ def _side(item):
 
 
 def _eligible(item):
-    return (item.get("priority") != "ignore"
+    # Two offers ("shift available Tuesday", "shift available Wednesday")
+    # are separate options, never one thing that changed.
+    return (not item.get("offer")
+            and item.get("priority") != "ignore"
             and item.get("relevance") != "noise"
             and item.get("status", "open") == "open"
             and not item.get("merged_into"))

@@ -29,3 +29,15 @@ describe("opportunity kinds cover every kind of student", () => {
     expect(kindOf(title, content)).toBe(kind);
   });
 });
+
+describe("offers", () => {
+  it("files a shift offer under jobs", () => {
+    const offer = {
+      id: "s", title: "Shifts Available During Intersession", content: "We are looking for a LG. Let me know if you are interested.",
+      source: "gmail", sender: "Pool <pool@example.com>", date_posted: "2026-12-17", priority: "medium",
+      relevance: "opportunity", offer: true, event_date: "2026-12-22",
+    } as Item;
+    const [card] = buildHorizon([offer], "2026-12-18");
+    expect([card.kind, card.state, card.deadline]).toEqual(["jobs", "open", "2026-12-22"]);
+  });
+});

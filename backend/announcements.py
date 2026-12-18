@@ -79,6 +79,19 @@ _MONTH_DATE = re.compile(
     r"\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?",
     re.IGNORECASE,
 )
+# Day first, as in "Monday, 28 Dec" or "28th of December 2026".
+_DAY_MONTH = re.compile(
+    r"\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?"
+    r"(January|February|March|April|May|June|July|August|September|"
+    r"October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\b\.?(?:,?\s+(\d{4}))?",
+    re.IGNORECASE,
+)
+# Where quoted reply history starts in an email: "On Mon, ... wrote:",
+# Outlook's "From: ... Sent: ...", or "-----Original Message-----".
+_QUOTED_HISTORY = re.compile(
+    r"^\s*(?:On\b.{0,200}\bwrote:|-{2,}\s*Original Message\s*-{2,}|From:\s.+\n\s*(?:Sent|Date):\s)",
+    re.IGNORECASE | re.MULTILINE,
+)
 _RELATIVE_DATE = re.compile(
     r"\b(today|tonight|tomorrow)\b"
     r"|\b(this|next|on|by|due|until|before)\s+"
@@ -101,11 +114,13 @@ def extract_dates(data):
     Relative to the posted date: "today", "tomorrow", "this Wednesday",
     "next Friday", "by Monday". The first date of each kind wins.
     """
-    text = data["content"]
+    text = own_text(data)
     posted = _posted_date(data)
 
     for position, found in sorted(_date_mentions(text, posted), key=lambda m: m[0]):
         context = re.split(r"[.!?;\n]", text[:position])[-1]
+        # "by Monday, 28 Dec": the "by" belongs to the date after the weekday.
+        context = re.sub(r"\b(?:mon|tues|wednes|thurs|fri|satur|sun)day,?\s*$", "", context, flags=re.IGNORECASE)
         if _DEADLINE_CONTEXT.search(context) or _is_deadline_word(text, position):
             if data.get("registration_deadline") is None:
                 data["registration_deadline"] = found.isoformat()
@@ -115,12 +130,35 @@ def extract_dates(data):
     return data
 
 
+def own_text(data):
+    """The message's own words: an email without the quoted thread under it.
+
+    A reply quotes earlier mail ("Sent: Sunday, December 13, 2026"), and
+    those dates belong to the old message, not this one.
+    """
+    text = data.get("content") or ""
+    if data.get("source") != "gmail":
+        return text
+    text = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith(">"))
+    cut = _QUOTED_HISTORY.search(text)
+    return text[:cut.start()] if cut else text
+
+
+def _explicit_dates(text):
+    """(match, month name, day, year) for "December 28" and "28 Dec" alike."""
+    for match in _MONTH_DATE.finditer(text):
+        month_name, day, year = match.groups()
+        yield match, month_name, day, year
+    for match in _DAY_MONTH.finditer(text):
+        day, month_name, year = match.groups()
+        yield match, month_name, day, year
+
+
 def _date_mentions(text, posted):
     """(position, date) for every date the text mentions."""
     mentions = []
 
-    for match in _MONTH_DATE.finditer(text):
-        month_name, day, year = match.groups()
+    for match, month_name, day, year in _explicit_dates(text):
         month = MONTHS[month_name[:3].lower()]
         try:
             if year:
@@ -137,7 +175,7 @@ def _date_mentions(text, posted):
         mentions.append((match.start(), found))
 
     if posted:
-        explicit_starts = {match.start() for match in _MONTH_DATE.finditer(text)}
+        explicit_starts = {match.start() for match, *_ in _explicit_dates(text)}
         for match in _RELATIVE_DATE.finditer(text):
             # "Thursday, December 31": the full date is the real one.
             if match.group(3) and any(
@@ -179,7 +217,7 @@ def _posted_date(data):
 
 
 def extract_location(data):
-    match = re.search(r"\bRoom\s+\d+[A-Za-z]?\b", data["content"], re.IGNORECASE)
+    match = re.search(r"\bRoom\s+\d+[A-Za-z]?\b", own_text(data), re.IGNORECASE)
     if match:
         data["location"] = match.group()
     return data
@@ -198,7 +236,7 @@ def extract_event_time(data):
     For a range like "from 3 to 4pm", the start takes the end's AM/PM
     ("3 PM") and the end goes in end_time.
     """
-    content = data["content"]
+    content = own_text(data)
 
     span = _TIME_RANGE.search(content)
     if span and _valid_range(span):

@@ -3,7 +3,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 
-from backend import slides
+from backend import offers, slides
 from backend.announcements import process_announcement
 from backend.filters import screen
 from backend.models import AnnouncementRecord
@@ -141,8 +141,9 @@ def analyze_all(items, analyzer):
         with ThreadPoolExecutor(max_workers=AI_WORKERS) as pool:
             for index, analyzed in zip(worth_ai, pool.map(analyzer.analyze, [results[i] for i in worth_ai])):
                 results[index] = analyzed
+    # Offers are decided by rule after the AI too, so both paths agree.
     # Facts the student confirmed in Reconciliation win over re-extraction.
-    return [apply_overrides(r) for r in results]
+    return [apply_overrides(offers.mark(r)) for r in results]
 
 
 def analyze_with_rules(item):
@@ -157,7 +158,7 @@ def analyze_with_rules(item):
     if verdict["relevance"] == "noise":
         result.update(priority="ignore", important=False,
                       noise_reasons=verdict["noise_reasons"])
-    return result
+    return offers.mark(result)
 
 
 def _read_skit(result):
@@ -186,7 +187,7 @@ def _original(record):
 # Fields added by AI analysis, dropped before re-analyzing.
 AI_FIELDS = {
     "relevance", "summary", "end_time", "deadline", "deadline_label", "effort",
-    "analyzed_by", "ai_model", "ai_error", "noise_reasons", "skit",
+    "analyzed_by", "ai_model", "ai_error", "noise_reasons", "skit", "offer",
 }
 
 

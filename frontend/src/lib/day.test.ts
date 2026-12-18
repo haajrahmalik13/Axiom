@@ -50,3 +50,10 @@ describe("Axi", () => {
     expect(line.text).toBe("Nothing on your plate this week. Enjoy it!");
   });
 });
+
+describe("offers", () => {
+  it("never land on the timeline", () => {
+    const offer = item({ id: "o", source: "gmail", event_date: today, offer: true });
+    expect(daySlots([offer], today)).toEqual([]);
+  });
+});

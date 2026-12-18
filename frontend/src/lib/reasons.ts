@@ -95,8 +95,13 @@ export interface DayLoad {
   events: Item[];
 }
 
-/** Each date an item lands on: its deadline and its event, if they differ. */
+/**
+ * Each date an item puts on the student's schedule: its deadline and its
+ * event, if they differ. An offer ("shift available Tuesday, let me know")
+ * puts none there: it's an option, listed with opportunities.
+ */
 export function datesOf(item: Item): { date: string; kind: "deadline" | "event" }[] {
+  if (item.offer) return [];
   const out: { date: string; kind: "deadline" | "event" }[] = [];
   const deadline = deadlineOf(item);
   const event = eventOf(item);

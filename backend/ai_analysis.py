@@ -72,6 +72,11 @@ known due date if one is given. deadline_label says what the deadline is for.
 ("A: ... B: ..."). Ignore the banter and jokes: summarize only the real \
 event inside it, and take the organization from the slide's sign-off. A skit \
 with no real event, date, place or sign-up is "noise".
+- An offer or request is not the student's plan: "shifts available, let me \
+know if you're interested", "I need a sub for my shift". Treat it as an \
+"opportunity", and say in the summary that it's an offer.
+- Email replies quote earlier messages ("On ... wrote:", "From: ... Sent: ..."). \
+Take dates and times only from the new message, not the quoted thread.
 - Use null for anything the item doesn't state. Never invent dates.
 """
 
