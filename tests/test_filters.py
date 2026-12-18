@@ -197,3 +197,31 @@ def test_refresh_keeps_ai_analysis(db):
     sync_all(db, None, user_id="u1", sources={"gmail": lambda creds: [{**_email("t"), "id": "a"}]})
     record = db.get(AnnouncementRecord, ("u1", "a"))
     assert record.priority == "high" and record.analysis["labels"] == ["CATEGORY_PERSONAL"]
+
+
+@pytest.mark.parametrize("subject", [
+    "Sam Lee - Research Coordinator reacted to this post: As an innovator",
+    "Dr. Jane Doe - Assistant Professor posted: I am seeking a research assistant",
+    "Alex liked your comment",
+    "Pat mentioned you in a comment",
+])
+def test_social_notifications_are_junk(subject):
+    assert _verdict(subject) == "noise"
+
+
+@pytest.mark.parametrize("subject", [
+    "Sam, 15 minutes on your research?",
+    "Lee, Sam's spot is still held",
+])
+def test_mailing_list_greeting_by_name_is_junk(subject):
+    assert _verdict(subject, bulk=True) == "noise"
+
+
+@pytest.mark.parametrize("subject,bulk", [
+    ("Sam, 15 minutes on your research?", False),   # a person writing to you
+    ("Reminder, science fair forms due Friday", True),
+    ("Re: Shift Available", True),
+    ("What could you talk about for an hour?", True),
+])
+def test_name_greeting_rule_keeps_real_mail(subject, bulk):
+    assert _verdict(subject, bulk=bulk) is None

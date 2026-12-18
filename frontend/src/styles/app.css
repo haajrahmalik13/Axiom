@@ -1382,6 +1382,8 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 .rw-day b { font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .rw-day.is-today b { color: var(--porcelain); }
 .rw-day.is-today .rw-bar { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--iris) 60%, transparent); }
+/* Behind the empty-state message, the today outline only looks like a stray box. */
+.recap-week.is-empty .rw-day.is-today .rw-bar { box-shadow: none; }
 .rw-day.is-future { opacity: 0.4; }
 .rw-legend { position: absolute; left: 22px; bottom: 12px; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--faint); }
 .rw-key { display: inline-block; margin-left: 8px; }

@@ -32,7 +32,15 @@ HARD_JUNK = re.compile(r"|".join([
     r"shared some google account data", r"unread messages", r"impressions",
     r"viewed your profile", r"commented on your", r"want to connect",
     r"\bis hiring\b", r"hired near you", r"jobs? that match",
+    r"reacted to (this|your|a) (post|comment)", r"\bposted: ", r"liked your",
+    r"mentioned you",
 ]), re.IGNORECASE)
+
+# "Haajrah, 15 minutes on your research?": a mail-merge greeting. From a
+# mailing list it's marketing, even when it says "research" or "fellowship".
+MAIL_MERGE = re.compile(r"^(?!(?:re|fwd?|reminder|hi|hello|hey|update|note|attention|"
+                        r"heads up|final|last|urgent|important)\b)"
+                        r"[A-Z][\w'-]+(?: [A-Z][\w'-]+)?, ", re.IGNORECASE)
 
 SALES_WORDS = re.compile(
     r"% off|\$\d+ off|\bpromo\b|\bsale\b|early bird|pricing|\bdeal\b|"
@@ -76,6 +84,8 @@ def screen(item):
     hard = HARD_JUNK.search(subject)
     if hard:
         return {"relevance": "noise", "noise_reasons": [f"subject: {hard.group(0).lower()}"]}
+    if item.get("bulk") and MAIL_MERGE.match(subject):
+        return {"relevance": "noise", "noise_reasons": ["mailing list writing to you by name"]}
 
     score, reasons = 0, []
 

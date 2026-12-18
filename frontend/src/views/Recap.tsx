@@ -78,7 +78,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
         </div>
       </div>
 
-      <section className="recap-week" aria-label="Day by day">
+      <section className={cx("recap-week", recap.isCurrent && !recap.focusMinutes && !recap.finished.length && "is-empty")} aria-label="Day by day">
         {recap.days.map((d) => (
           <div key={d.date} className={cx("rw-day", d.isToday && "is-today", d.isFuture && "is-future")}
             title={`${d.minutes} min focus · ${d.done} done`}>
