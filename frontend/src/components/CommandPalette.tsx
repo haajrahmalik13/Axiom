@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./Icon";
 import { SourceGlyph, WhenChip, cx } from "./ui";
 import { VIEWS, type View } from "../lib/routes";
 import { findPlace, type Place } from "../lib/school";
-import { isNoise, presentTitle } from "../lib/present";
+import { isNoise, matchesMessage, presentTitle } from "../lib/present";
 import { KIND_INFO, type Space } from "../lib/spaces";
 
 interface Props {
@@ -36,13 +36,6 @@ const SHORTCUTS: [string, string][] = [
   ["x", "Dismiss"],
   ["Esc", "Close"],
 ];
-
-/** Lower-case words that all have to appear somewhere in the item. */
-function matches(item: Item, words: string[]): boolean {
-  const haystack = [item.title, item.content, item.sender, item.course, item.club, item.teacher, item.location]
-    .filter(Boolean).join(" ").toLowerCase();
-  return words.every((word) => haystack.includes(word));
-}
 
 export function CommandPalette({ open, items, today, connected, onClose, onDirections, onNavigate, onOpenItem, onSync, onSignOut, onAdd, spaces, onSpace }: Props) {
   const [query, setQuery] = useState("");
@@ -90,7 +83,7 @@ export function CommandPalette({ open, items, today, connected, onClose, onDirec
       }));
 
     const found = items
-      .filter((item) => matches(item, words))
+      .filter((item) => matchesMessage(item, words))
       .sort((a, b) => Number(isNoise(a)) - Number(isNoise(b)) || b.date_posted.localeCompare(a.date_posted))
       .slice(0, 8)
       .map((item): Entry => ({ kind: "item", id: item.id, item }));

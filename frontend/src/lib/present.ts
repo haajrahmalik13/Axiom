@@ -1,3 +1,4 @@
+import { emailTitle, previewText } from "./reading";
 import type { Item } from "../types";
 import { daysBetween, dayName, formatTime, isISODate, parseTime, shortDate } from "./time";
 
@@ -94,41 +95,28 @@ export function presentTitle(item: Item): { title: string; context: string } {
     return { title: item.title, context: item.club ?? "Morning announcements" };
   }
   if (item.source === "gmail") {
-    return { title: item.title, context: senderName(item.sender) };
+    const context = senderName(item.sender);
+    return { title: emailTitle(item, context), context };
   }
   return { title: item.title, context: SOURCE_LABEL[item.source] ?? item.source };
 }
 
-/**
- * A title for small spaces like calendar chips: an email subject that opens
- * with a name as a greeting ("Asghari, about the place") loses it. It counts
- * as a name only if the message itself uses it too ("Hi Asghari"), so
- * "Reminder, forms due" keeps its first word.
- */
 export function shortTitle(item: Item): string {
-  const { title } = presentTitle(item);
-  const match = item.source === "gmail" ? title.match(/^([A-Z][a-z'’-]+),\s+(?=\S)/) : null;
-  if (!match || !new RegExp(`\\b${match[1]}\\b`).test(item.content ?? "")) return title;
-  const rest = title.slice(match[0].length);
-  return rest.charAt(0).toUpperCase() + rest.slice(1);
+  return presentTitle(item).title;
 }
 
-/** A one- or two-line preview: the AI summary, or the start of the text. */
-export function snippet(item: Item, max = 150): string {
-  if (item.summary) return item.summary;
-  let text = item.content ?? "";
-  const { title } = presentTitle(item);
-  if (text.startsWith(title)) text = text.slice(title.length);
-  text = text
-    .replace(/<?https?:\/\/\S+>?/g, "")
-    // Pieces of links split across lines, e.g. "pQLSfNx1q3193gSl72FN/viewform".
-    .replace(/\S*\/(viewform|edit|view|usp=\S*)\S*/gi, "")
-    .replace(/\S*[A-Za-z0-9_-]{12,}\S*/g, (token) => (/[a-z][A-Z]|\d[A-Za-z]|[A-Za-z]\d/.test(token) && /\d/.test(token) ? "" : token))
-    .replace(/\s+/g, " ")
-    .trim();
-  if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  return cut.slice(0, cut.lastIndexOf(" ")).replace(/[,.;:!-]+$/, "") + "…";
+export function snippet(item: Item, max = 120): string {
+  const { title, context } = presentTitle(item);
+  return previewText(item, title, context, max);
+}
+
+/** Both the original wording and what students see in the list are searchable. */
+export function matchesMessage(item: Item, words: string[]): boolean {
+  if (!words.length) return true;
+  const { title, context } = presentTitle(item);
+  const text = [title, context, item.title, item.content, item.summary, item.sender, item.course,
+    item.club, item.teacher, item.location].filter(Boolean).join(" ").toLowerCase();
+  return words.every((word) => text.includes(word));
 }
 
 export type Tone = "urgent" | "soon" | "calm" | "past";
