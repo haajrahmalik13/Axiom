@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { findPlace, type Place } from "../lib/school";
 import type { HistoryEntry, Item, Status } from "../types";
 import { Icon, type IconName } from "./Icon";
-import { SourceGlyph, WhenChip, cx } from "./ui";
+import { SourceGlyph, cx } from "./ui";
 import {
-  SOURCE_LABEL, bodyText, cleanCourse, deadlineOf, eventOf, isNoise, presentTitle, senderName, timeRange,
+  SOURCE_LABEL, bodyText, cleanCourse, deadlineOf, eventOf, isNoise, presentTitle, timeRange,
 } from "../lib/present";
 import { priorityRule, reasonsFor } from "../lib/reasons";
 import { dayName, longDate, postedAgo } from "../lib/time";
@@ -51,7 +51,7 @@ function useChecklist(id: string | undefined) {
 function fullDay(iso: string, today: string): string {
   const name = dayName(iso, today);
   const long = longDate(iso);
-  return long.startsWith(name) ? long : `${name} · ${long}`;
+  return name.includes(",") || long.startsWith(name) ? long : `${name} · ${long}`;
 }
 
 function Fact({ icon, label, children }: { icon: IconName; label: string; children: React.ReactNode }) {
@@ -65,6 +65,20 @@ function Fact({ icon, label, children }: { icon: IconName; label: string; childr
 
 export function Inspector({ item, ...rest }: Props) {
   const open = item !== null;
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const trigger = document.activeElement;
+    return () => {
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
+    };
+  }, [open]);
+  useEffect(() => {
+    if (item && panel.current) {
+      panel.current.scrollTop = 0;
+      panel.current.focus({ preventScroll: true });
+    }
+  }, [item?.id]);
   // Keep the last item drawn while the panel slides away.
   const [shown, setShown] = useState<Item | null>(item);
   useEffect(() => {
@@ -75,9 +89,13 @@ export function Inspector({ item, ...rest }: Props) {
   return (
     <>
       <div className={cx("scrim", open && "is-open")} onClick={rest.onClose} />
-      <aside className={cx("inspector", open && "is-open")} aria-hidden={!open} role="dialog" aria-label="Item details">
+      <div
+        ref={panel} tabIndex={-1} inert={!open}
+        className={cx("inspector", open && "is-open")}
+        aria-hidden={!open} role="dialog" aria-labelledby={current ? "detail-subject" : undefined}
+      >
         {current && <Body key={current.id} item={current} {...rest} />}
-      </aside>
+      </div>
     </>
   );
 }
@@ -85,11 +103,11 @@ export function Inspector({ item, ...rest }: Props) {
 function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace }: Omit<Props, "item"> & { item: Item }) {
   const place = findPlace(item.location);
   const { checked, toggle } = useChecklist(item.id);
-  const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
   const space = spaceOf(item);
   const work = workStatus(item, today);
-  const body = bodyText(item, title);
+  const subject = item.source === "gmail" && item.title.trim() ? item.title : title;
+  const body = item.source === "gmail" || item.source === "me" ? item.content : bodyText(item, subject);
   const event = eventOf(item);
   const deadline = deadlineOf(item);
   const time = timeRange(item);
@@ -118,10 +136,8 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
             {context}<Icon name="arrow" size={12} />
           </button>
         : <div className="eyebrow">{context}</div>}
-      <h2 className="inspector-title">{title}</h2>
+      <h2 id="detail-subject" className="inspector-title">{subject}</h2>
       <div className="inspector-chips">
-        {/* Handed-in or marked work: its past due date isn't news. */}
-        {!(work && (work.kind === "marked" || work.kind === "handed-in")) && <WhenChip item={item} today={today} />}
         {work && (
           <span className={cx("chip", STATUS_TONE[work.kind])}>
             {statusText(work)}
@@ -147,29 +163,10 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
         {deadline && (
           <Fact icon="flag" label={item.deadline_label ?? "Deadline"}>{fullDay(deadline, today)}</Fact>
         )}
-        {item.course && <Fact icon="classroom" label="Class">{cleanCourse(item.course)}</Fact>}
+        {item.course && item.source !== "classroom" && <Fact icon="classroom" label="Class">{cleanCourse(item.course)}</Fact>}
         {item.teacher && <Fact icon="person" label="Teacher">{item.teacher}</Fact>}
-        {item.source === "gmail" && item.sender && <Fact icon="gmail" label="From">{senderName(item.sender)}</Fact>}
         {item.source === "announcements" && item.school && <Fact icon="announcements" label="From">{item.school}</Fact>}
       </div>
-
-      {(reasons.length > 0 || rule) && (
-        <section className="why">
-          <h4>Why it's here</h4>
-          {reasons.length > 0 && (
-            <ul className="reasons">
-              {reasons.map((r) => <li key={r.text} className={`tone-${r.tone}`}>{r.text}</li>)}
-            </ul>
-          )}
-          {isNoise(item) && item.noise_reasons?.length ? (
-            <p className="why-rule"><Icon name="shield" size={14} />Filtered because: {item.noise_reasons.join(", ")}</p>
-          ) : rule ? (
-            <p className="why-rule"><span className={`prio prio-${item.priority}`} />{rule}</p>
-          ) : null}
-        </section>
-      )}
-
-      {item.history?.length ? <History entries={item.history} onOpen={onOpen} onUndo={onUndoDecision} /> : null}
 
       {item.summary && <p className="inspector-summary"><Icon name="sparkle" size={14} />{item.summary}</p>}
       {item.skit && (
@@ -180,7 +177,7 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
 
       {actions.length > 0 && (
         <section className="todo">
-          <h4>To do</h4>
+          <h3>To do</h3>
           {actions.map((action, i) => (
             <label key={action} className={cx("todo-item", checked.includes(i) && "is-checked")}>
               <input type="checkbox" checked={checked.includes(i)} onChange={() => toggle(i)} />
@@ -191,22 +188,30 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
         </section>
       )}
 
-      {mine ? (item.content && (
+      {body && (
         <section className="source-text">
-          <h4>Notes</h4>
-          <div className="inspector-content">{item.content}</div>
+          <h3>{mine ? "Notes" : "Original message"}</h3>
+          <div className="inspector-content">{body}</div>
         </section>
-      )) : (
-      <section className="source-text">
-        <h4>Original message</h4>
-        <div className={cx("inspector-content", showFull && "is-full")}>{body}</div>
-        {body.length > 600 && (
-          <button className="text-btn" onClick={() => setShowFull(!showFull)}>
-            {showFull ? "Show less" : "Show the full message"}
-          </button>
-        )}
-      </section>
       )}
+
+      {(reasons.length > 0 || rule || !!item.noise_reasons?.length) && (
+        <details className="why" open={isNoise(item)}>
+          <summary>Why it's here</summary>
+          {reasons.length > 0 && (
+            <ul className="reasons">
+              {reasons.map((r) => <li key={r.text} className={`tone-${r.tone}`}>{r.text}</li>)}
+            </ul>
+          )}
+          {isNoise(item) && item.noise_reasons?.length ? (
+            <p className="why-rule"><Icon name="shield" size={14} />Filtered because: {item.noise_reasons.join(", ")}</p>
+          ) : rule ? (
+            <p className="why-rule"><span className={`prio prio-${item.priority}`} />{rule}</p>
+          ) : null}
+        </details>
+      )}
+
+      {item.history?.length ? <History entries={item.history} onOpen={onOpen} onUndo={onUndoDecision} /> : null}
 
       <footer className="inspector-actions">
         {mine && (
@@ -242,7 +247,7 @@ function History({ entries, onOpen, onUndo }: { entries: HistoryEntry[]; onOpen:
   const decisions = [...new Set(entries.map((e) => e.decision))].reverse();
   return (
     <section className="history">
-      <h4>Changes</h4>
+      <h3>Changes</h3>
       {decisions.map((decision) => {
         const group = entries.filter((e) => e.decision === decision);
         const fields = group.filter((e) => e.field);
