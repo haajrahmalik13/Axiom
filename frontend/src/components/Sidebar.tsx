@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { LOGIN_URL, type Account } from "../api";
 import { VIEWS, pathFor, type View } from "../lib/routes";
 import type { Space } from "../lib/spaces";
@@ -40,6 +40,8 @@ interface Props {
 }
 
 export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
+  const more = useRef<HTMLDivElement>(null);
+  const primary: View[] = ["today", "inbox", "calendar", "map"];
   const now = useNow(30_000);
   return (
     <>
@@ -55,7 +57,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
         <div className="nav-label">Workspace</div>
         <ul className="nav">
           {VIEWS.map((v) => (
-            <li key={v.id}>
+            <li key={v.id} className={v.id === "focus" ? "nav-break" : undefined}>
               <a
                 href={v.id === "today" ? "/" : `/${v.id}`}
                 className={cx("nav-item", view === v.id && "is-active")}
@@ -126,7 +128,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
       </nav>
 
       <nav className="tabbar" aria-label="Main">
-        {VIEWS.filter((v) => v.phone !== false).map((v) => (
+        {VIEWS.filter((v) => primary.includes(v.id)).map((v) => (
           <button
             key={v.id}
             className={cx("tab", view === v.id && "is-active")}
@@ -136,10 +138,22 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             <span>{v.short ?? v.label}</span>
           </button>
         ))}
-        <button className="tab" onClick={onSearch}>
-          <Icon name="search" size={20} />
-          <span>Search</span>
+        <button className={cx("tab", !primary.includes(view) && "is-active")} popoverTarget="more-tools">
+          <Icon name="more" size={20} />
+          <span>More</span>
         </button>
+        <div id="more-tools" ref={more} popover="auto" className="more-tools"
+          onClick={event => { if ((event.target as HTMLElement).closest("button")) more.current?.hidePopover(); }}>
+          <button onClick={onSearch}><Icon name="search" />Search</button>
+          {VIEWS.filter(v => !primary.includes(v.id)).map(v => (
+            <button key={v.id} aria-current={view === v.id ? "page" : undefined} onClick={() => onNavigate(v.id)}>
+              <Icon name={v.icon} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
+            </button>
+          ))}
+          {connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>
+            : <a href={LOGIN_URL}><Icon name="sync" />Reconnect Google</a>}
+          {account && <button onClick={onSignOut}><Icon name="person" />Sign out</button>}
+        </div>
       </nav>
     </>
   );

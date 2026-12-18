@@ -1,17 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import type { Item, Proposal, ReconcileAction, Status } from "../types";
-import { Icon } from "../components/Icon";
+import { Icon, type IconName } from "../components/Icon";
 import { Axi } from "../components/Axi";
 import { ConflictCard } from "../components/ConflictCard";
 import { ScheduleConflicts } from "../components/ScheduleConflicts";
 import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO, longDate } from "../lib/time";
-import { isNoise, presentTitle, timeRange } from "../lib/present";
+import { endMinutes, isNoise, presentTitle } from "../lib/present";
 import { buildHorizon } from "../lib/horizon";
 import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { dayEntries, duration, ideasFor, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
+import { byId, findPlace, type Place } from "../lib/school";
 import type { View } from "../lib/routes";
 import type { ComposerStart } from "../components/Composer";
 
@@ -26,6 +27,7 @@ interface Props {
   onStatus: (id: string, status: Status) => void;
   onAdd: (start: ComposerStart) => void;
   onFocus: (id: string) => void;
+  onDirections: (place?: Place) => void;
   onNavigate: (view: View) => void;
   onReviewFiltered: () => void;
   proposals: Proposal[];
@@ -34,6 +36,12 @@ interface Props {
 }
 
 const LOAD_LABEL: Record<Load, string> = { free: "Free", light: "Light", busy: "Busy", heavy: "Heavy" };
+const firstDayStops: [string, string, IconName][] = [
+  ["Office", "Check in", "building"],
+  ["Guidance", "Ask about classes", "heart"],
+  ["Library", "Find a study spot", "map"],
+  ["Cafeteria", "Meet for lunch", "clock"],
+];
 const RING = 2 * Math.PI * 52;
 
 function useNowMinutes() {
@@ -58,13 +66,14 @@ function dayWord(date: string, today: string): string {
  * timeline on the right. Tapping the circle on a row marks it done.
  */
 export function Today({
-  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onReviewFiltered,
+  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onDirections, onReviewFiltered,
   proposals, deciding, onDecide,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
-  const [selected, setSelected] = useState(today);
+  const [picked, setSelected] = useState(today);
   const now = useNowMinutes();
-  const day = days.find((d) => d.date === selected) ?? days[0];
+  const day = days.find((d) => d.date === picked) ?? days[0];
+  const selected = day.date;
   const todaySlots = days[0].slots;
   const update = proposals[0];
 
@@ -91,14 +100,13 @@ export function Today({
     () => (selected >= today ? dayEntries(day.slots, ideas, isToday ? now : null) : dayEntries(day.slots, [], null).filter((e) => e.kind === "slot")),
     [day.slots, ideas, isToday, now, selected, today],
   );
-  const open = days.flatMap((d) => d.slots.filter((s) => !s.done));
+  const nextRoom = day.slots.filter(s => s.kind === "event" && !s.done && (!isToday || s.minutes === null || s.minutes >= now))
+    .map(s => findPlace(s.item.location)).find(Boolean);
+  const upcoming = days.filter(d => d.date > day.date)
+    .flatMap(d => d.slots.filter(s => !s.done).map(slot => ({ slot, date: d.date })))
+    .slice(0, 3);
+  const quietWeek = days.every(d => !d.slots.length);
   const soFar = useMemo(() => buildRecap(items, null, weekStart(today), today), [items, today]);
-  const glance = {
-    deadlines: open.filter((s) => s.kind === "deadline").length,
-    events: open.filter((s) => s.kind === "event").length,
-    freeDays: days.filter((d) => d.load === "free").length,
-  };
-
   return (
     <div className="view today-v">
       {welcome && (
@@ -119,7 +127,7 @@ export function Today({
         <aside className="today-left">
           <header>
             <div className="stamp">{longDate(today)}</div>
-            <h1 className="today-hello">Hi{name ? ` ${name}` : ""}.<br /><span>Here's your day.</span></h1>
+            <h1 className="today-hello">Hi{name ? ` ${name}` : ""}<span>!</span></h1>
           </header>
 
           <div className="buddy">
@@ -141,16 +149,21 @@ export function Today({
             </div>
           )}
 
-          <section className="glance" aria-label="The next seven days">
-            <h3 className="side-label">Next 7 days</h3>
-            <div className="glance-row">
-              <div><b className="mono" style={{ color: "var(--amber)" }}>{glance.deadlines}</b><span>{glance.deadlines === 1 ? "deadline" : "deadlines"}</span></div>
-              <div><b className="mono" style={{ color: "var(--iris)" }}>{glance.events}</b><span>{glance.events === 1 ? "event" : "events"}</span></div>
-              <div><b className="mono" style={{ color: "var(--jade)" }}>{glance.freeDays}</b><span>{glance.freeDays === 1 ? "free day" : "free days"}</span></div>
-            </div>
-          </section>
+          <button className="map-link" onClick={() => onDirections(nextRoom)}>
+            <span><Icon name="map" size={16} /> School map</span>
+            <b>{nextRoom ? nextRoom.name : "Find a room"} <Icon name="arrow" size={19} /></b>
+            <svg className="map-art" viewBox="0 0 150 130" fill="none" aria-hidden="true">
+              <g transform="rotate(-18 75 65)">
+                <path d="M18 -5v150M74 -5v163M130 -8v154M-5 24h176M-5 78h176M-5 115h176" stroke="#806bd1" strokeWidth="9" opacity=".55" />
+                <path d="M22 78h44q8 0 8-8V56q0-8 8-8h30" stroke="#b2ffdc" strokeWidth="5" strokeLinecap="round" />
+                <circle cx="22" cy="78" r="7" stroke="#b2ffdc" strokeWidth="4" fill="#443880" />
+              </g>
+              <path d="M104 43S86 27 86 15a18 18 0 1 1 36 0c0 12-18 28-18 28" fill="#ffacc2" />
+              <circle cx="104" cy="15" r="7" fill="#463478"/>
+            </svg>
+          </button>
 
-          <button className="week-link" onClick={() => onNavigate("recap")}>
+          {(!quietWeek || soFar.finished.length > 0) && <button className="week-link" onClick={() => onNavigate("recap")}>
             <span className="week-link-icon"><Icon name="sparkle" size={16} /></span>
             <span>
               <b>Your week so far</b>
@@ -160,7 +173,7 @@ export function Today({
               </span>
             </span>
             <Icon name="arrow" size={14} />
-          </button>
+          </button>}
 
           <p className="today-foot">
             {openOpportunities > 0 && (
@@ -189,11 +202,13 @@ export function Today({
             </div>
           )}
 
+          <section className="week-strip" aria-label="Next seven days">
+            {days.map(d => <WeekCard key={d.date} day={d} selected={day === d} onPick={() => setSelected(d.date)} />)}
+          </section>
           <div className="tl-head">
             <h2>{isToday ? "Today's timeline" : `${word}'s timeline`}</h2>
             <div className="tl-head-right">
-              {isToday ? <span className="mono">Now · {formatTime(now)}</span>
-                : <button className="text-btn" onClick={() => setSelected(today)}>Back to today</button>}
+              {!isToday && <button className="text-btn" onClick={() => setSelected(today)}>Back to today</button>}
               <button className="add-btn" onClick={() => onAdd({ date: selected })} title="Add your own (n)">
                 <Icon name="plus" size={16} />Add
               </button>
@@ -207,7 +222,7 @@ export function Today({
               if (entry.kind === "now") return <li key="now" className="tl-now" aria-hidden="true"><span>{formatTime(now)}</span></li>;
               if (entry.kind === "free") {
                 return <FreeRow key={`free-${entry.gap.start}`} gap={entry.gap} idea={entry.idea} today={today}
-                  anyIdeas={ideas.length > 0} onOpen={onOpen} onFocus={onFocus}
+                  startsNow={entry.gap.start === now && isToday} onOpen={onOpen} onFocus={onFocus}
                   onPlan={() => onAdd({ date: selected, start: hhmm(entry.gap.start) })} />;
               }
               const prev = entries[i - 1];
@@ -217,22 +232,39 @@ export function Today({
                   selected={selectedId === entry.slot.item.id} onOpen={onOpen} onStatus={onStatus} />
               );
             })}
-            {entries.length === 0 && (
+            {!entries.some(entry => entry.kind !== "now") && (
               <li className="tl-empty">
                 <Axi mood="happy" size={56} />
-                <div><b>Nothing happened on {word}.</b><p>Axiom didn't find anything dated this day.</p></div>
+                <div><b>All clear for today.</b><p>Pick another day to plan ahead.</p></div>
               </li>
             )}
           </ol>
 
-          <section className="week-cards" aria-label="The rest of your week">
-            <h3 className="side-label">The rest of your week</h3>
-            <div className="wc-grid">
-              {days.slice(1).map((d) => (
-                <WeekCard key={d.date} day={d} selected={selected === d.date} onPick={() => setSelected(selected === d.date ? today : d.date)} />
+          {quietWeek && <section className="first-day">
+            <h3>Get to know your school</h3>
+            <p>Choose a stop for directions from the main entrance.</p>
+            <div>
+              {firstDayStops.map(([id, hint, icon]) => (
+                <button key={id} onClick={() => onDirections(byId.get(id))}>
+                  <span><Icon name={icon} size={21} /></span>
+                  <div><b>{id}</b><small>{hint}</small></div>
+                  <Icon name="arrow" />
+                </button>
               ))}
             </div>
-          </section>
+          </section>}
+          {upcoming.length > 0 && <section className="next-days">
+            <h3>Coming up</h3>
+            {upcoming.map(({ slot, date }) => (
+              <button key={slot.item.id + slot.kind + date} onClick={() => onOpen(slot.item.id)}>
+                <span>{dayWord(date, today)}</span>
+                <i style={{ background: colorFor(slot.item) }} />
+                <b>{presentTitle(slot.item).title}</b>
+                <span>{slotLabel(slot)}</span>
+                <Icon name="chevronRight" size={15} />
+              </button>
+            ))}
+          </section>}
         </section>
       </div>
     </div>
@@ -250,9 +282,9 @@ function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
 }) {
   const { item, kind, done } = slot;
   const { title, context } = presentTitle(item);
-  const range = kind === "event" ? timeRange(item) : null;
+  const end = kind === "event" ? endMinutes(item) : null;
   const label = sameAsAbove ? "" : slotLabel(slot);
-  const sub = kind === "deadline" ? `Due · ${context}` : range ? `${context} · ${range}` : context;
+  const sub = [context, end !== null && "Until " + formatTime(end), item.location].filter(Boolean).join(" · ");
   return (
     <>
       <li className={cx("tl-row", done && "is-done", selected && "is-selected")} style={{ "--c": colorFor(item) } as React.CSSProperties}>
@@ -289,21 +321,21 @@ function hhmm(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-function FreeRow({ gap, idea, today, anyIdeas, onOpen, onFocus, onPlan }: {
-  gap: Gap; idea: Idea | null; today: string; anyIdeas: boolean;
+function FreeRow({ gap, idea, today, startsNow, onOpen, onFocus, onPlan }: {
+  gap: Gap; idea: Idea | null; today: string; startsNow: boolean;
   onOpen: (id: string) => void; onFocus: (id: string) => void; onPlan: () => void;
 }) {
   return (
     <li className="tl-row tl-free">
-      <span className="tl-time mono">{formatTime(gap.start)}</span>
+      <span className="tl-time mono">{!startsNow && formatTime(gap.start)}</span>
       <span className="tl-dot" aria-hidden="true" />
       <div className="free-card">
         <div className="free-head">
           <b>Free · {duration(gap.end - gap.start)}</b>
-          <span className="mono">{formatTime(gap.start)} – {formatTime(gap.end)}</span>
-          <button className="free-plan" onClick={onPlan}><Icon name="plus" size={13} />Plan something</button>
+          <span className="mono">until {formatTime(gap.end)}</span>
+          <button className="free-plan" onClick={onPlan} aria-label={`Plan something at ${formatTime(gap.start)}`}><Icon name="plus" size={13} />Plan</button>
         </div>
-        {idea ? (
+        {idea && (
           <div className="free-idea-row">
             <button className="free-idea" onClick={() => onOpen(idea.item.id)}>
               <Icon name="sparkle" size={14} />
@@ -314,40 +346,23 @@ function FreeRow({ gap, idea, today, anyIdeas, onOpen, onFocus, onPlan }: {
               <Icon name="timer" size={15} />Focus
             </button>
           </div>
-        ) : (
-          <p className="free-none">{anyIdeas ? "Yours to use." : "Nothing due in the next two weeks. This time is yours."}</p>
         )}
       </div>
     </li>
   );
 }
 
-const MAX_CHIPS = 3;
-
-/** One upcoming day: how busy it is and what's on it. Tap to see its timeline. */
 function WeekCard({ day, selected, onPick }: { day: WeekDay; selected: boolean; onPick: () => void }) {
   const date = fromISO(day.date);
-  const shown = day.slots.slice(0, MAX_CHIPS);
+  const summary = day.slots.map(s => presentTitle(s.item).title).join(", ");
   return (
-    <button className={cx("wc", selected && "is-selected")} onClick={onPick} aria-pressed={selected}
-      aria-label={`${longDate(day.date)}: ${LOAD_LABEL[day.load]}`}>
-      <span className="wc-head">
-        <span className="wc-dow">{date.toLocaleDateString("en-US", { weekday: "short" })}</span>
-        <span className="wc-n mono">{date.getDate()}</span>
-        <span className={`wc-load load-${day.load}`}>{LOAD_LABEL[day.load]}</span>
-      </span>
-      {shown.length ? (
-        <span className="wc-chips">
-          {shown.map((s) => (
-            <span key={`${s.item.id}-${s.kind}`} className={cx("wc-chip", s.done && "is-done")} style={{ "--c": colorFor(s.item) } as React.CSSProperties}>
-              {s.kind === "deadline" && <em>Due</em>}{presentTitle(s.item).title}
-            </span>
-          ))}
-          {day.slots.length > MAX_CHIPS && <span className="wc-more">+{day.slots.length - MAX_CHIPS} more</span>}
-        </span>
-      ) : (
-        <span className="wc-empty">Nothing yet</span>
-      )}
+    <button aria-pressed={selected} onClick={onPick} title={summary || "Free"}
+      aria-label={`${longDate(day.date)}, ${LOAD_LABEL[day.load]}, ${day.slots.length} scheduled`}>
+      {date.toLocaleDateString("en-US", { weekday: "short" })}
+      <b>{date.getDate()}</b>
+      <span>{day.slots.slice(0, 3).map(s => (
+        <i key={s.item.id + s.kind} style={{ background: s.done ? "var(--jade)" : colorFor(s.item) }} />
+      ))}</span>
     </button>
   );
 }

@@ -30,7 +30,8 @@ Open [the local workspace](http://localhost:5173). Run `npm test` and `npm run b
 
 Pages:
 
-- **Today**: your day as a timeline. Tap the circle on a row when it's done. On the left, Axi (a small mountain buddy) sums up your day in one line, built only from your real items. Below it are a progress ring, what's coming up, and this week's days with light / busy / heavy bars.
+- **Today** shows your timeline, a seven-day picker and the next three upcoming items. Tap a circle to mark something done. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
+- **School map** opens with the main entrance selected. Pick another starting point or destination by name, room number or by tapping the plan. You can also type a room number into the main search or choose Directions on an item with a recognized location.
 - **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
 - **Spaces**: a page for each class, club and team, plus one for school-wide news, with what's coming up and every post. Nothing to set up: a Classroom post belongs to its course, and a morning slide belongs to the club or team that names or signs it ("Crochet Club", "TSAC here!"). Click the club or class name on any item to open its space.
 - **Focus**: a study timer (15/3, 25/5 or 50/10) that can start on any item, with your focus minutes and day streak.
@@ -45,6 +46,16 @@ Announcement slides acted out as a skit ("A: So, Ziggy from Mars…") are read f
 Today flags events on the same day whose explicit start and end times overlap.
 
 The look is dark and soft: Obsidian and Midnight surfaces, rounded cards, Plus Jakarta Sans, and an Iris accent. Amber marks deadlines, Jade light days and Rose heavy days. Motion is gentle and turns off when the system asks for reduced motion.
+
+### Try the indoor map
+
+Sign in, open [School map](http://localhost:5173/map) or press `9`, and search for `213` in **To**. Compare the stairs by 104 and 110A. Select a step to focus the plan on that part of the route. The stair step switches floors. Swap the endpoints to see the way back. On a phone, the Map tab opens the plan and More contains search and the other tools.
+
+The two floor plans in `frontend/src/lib/school.ts` are a draft transcription of the supplied photos. The displayed corridors also define the graph in `frontend/src/lib/directions.ts`. The browser computes the shortest path in drawing units and looks for a second path, using a different stairwell on trips between floors. Walks on the same floor stay on that floor. Search and routing run locally without location tracking.
+
+Before a student pilot, walk the routes with school staff to confirm doors, room numbers, restricted areas and the six assumed stair connections. The photos give no reliable scale, walking times, accessible routes or connections to portables. Follow posted signs and staff directions. The map is included in the frontend bundle, so confirm permission to distribute the plan before hosting it publicly.
+
+Run `npm test` in `frontend` to check map connectivity, floor transitions, alternate routes and room lookup. These tests verify the drawing and routing logic only.
 
 ## Connect Google (one-time setup)
 

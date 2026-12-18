@@ -13,6 +13,8 @@ import { CommandPalette } from "./components/CommandPalette";
 import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
 import { Landing } from "./views/Landing";
+import { SchoolMap } from "./views/SchoolMap";
+import type { Place } from "./lib/school";
 import { Today } from "./views/Today";
 import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
 import { Calendar } from "./views/Calendar";
@@ -39,6 +41,7 @@ export default function App() {
   const [view, setView] = useState<View>(() => viewFromPath(window.location.pathname));
   const [spaceId, setSpaceId] = useState<string | null>(() => spaceFromPath(window.location.pathname));
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [mapTarget, setMapTarget] = useState<Place>();
   const [openId, setOpenId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [composer, setComposer] = useState<ComposerStart | null>(null);
@@ -125,6 +128,7 @@ export default function App() {
 
   useEffect(() => {
     const onPop = () => {
+      setMapTarget(undefined);
       setView(viewFromPath(window.location.pathname));
       setSpaceId(spaceFromPath(window.location.pathname));
     };
@@ -133,12 +137,19 @@ export default function App() {
   }, []);
 
   const navigate = useCallback((next: View, space: string | null = null) => {
+    setMapTarget(undefined);
     setView(next);
     setSpaceId(space);
     setSelectedId(null);
     window.history.pushState(null, "", pathFor(next, space));
     workspace.current?.scrollTo({ top: 0 });
   }, []);
+
+  function showMap(destination?: Place) {
+    setOpenId(null);
+    navigate("map");
+    setMapTarget(destination);
+  }
 
   const openItem = useCallback((id: string) => {
     setSelectedId(id);
@@ -340,7 +351,7 @@ export default function App() {
 
       <main className="workspace" ref={workspace}>
         {view === "today" && (
-          <Today
+          <Today onDirections={showMap}
             {...shared}
             name={name}
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
@@ -357,6 +368,7 @@ export default function App() {
         )}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "spaces" && <Spaces {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
+        {view === "map" && <SchoolMap key={mapTarget?.id} destination={mapTarget} />}
         {view === "calendar" && <Calendar {...shared} />}
         {view === "focus" && (
           <Focus items={all} today={today} timer={timer} now={nowMs} stats={focusStats} onOpen={openItem}
@@ -370,7 +382,7 @@ export default function App() {
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
 
-      <Inspector
+      <Inspector onDirections={showMap}
         item={all.find((item) => item.id === openId) ?? null}
         today={today}
         onClose={() => setOpenId(null)}
@@ -384,6 +396,7 @@ export default function App() {
         onSpace={(id) => { setOpenId(null); openSpace(id); }}
       />
       <CommandPalette
+        onDirections={showMap}
         open={paletteOpen}
         items={all}
         today={today}

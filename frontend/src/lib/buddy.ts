@@ -35,7 +35,7 @@ export function buddyLine({ today, openToday, doneToday, updates, nextDeadline }
     return { mood: "happy", text: next ? `Everything for today is done. Nice work! Next: ${next}.` : "Everything for today is done. Nice work!" };
   }
   if (openToday === 0) {
-    return { mood: "happy", text: next ? `Nothing due today. Next up: ${next}.` : "Nothing on your plate this week. Enjoy it!" };
+    return { mood: "happy", text: next ? `Nothing due today. Next up: ${next}.` : "Your schedule is clear today. Enjoy it!" };
   }
   const things = openToday === 1 ? "One thing today" : `${openToday} things today`;
   if (doneToday > 0) return { mood: "calm", text: `${doneToday} done, ${openToday} to go. You've got this.` };

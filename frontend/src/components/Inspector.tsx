@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { findPlace, type Place } from "../lib/school";
 import type { HistoryEntry, Item, Status } from "../types";
 import { Icon, type IconName } from "./Icon";
 import { SourceGlyph, WhenChip, cx } from "./ui";
@@ -14,6 +15,7 @@ import { STATUS_TONE, statusText, workStatus } from "../lib/marks";
 interface Props {
   item: Item | null;
   today: string;
+  onDirections: (place: Place) => void;
   onClose: () => void;
   onStatus: (id: string, status: Status) => void;
   items: Item[];
@@ -80,7 +82,8 @@ export function Inspector({ item, ...rest }: Props) {
   );
 }
 
-function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace }: Omit<Props, "item"> & { item: Item }) {
+function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace }: Omit<Props, "item"> & { item: Item }) {
+  const place = findPlace(item.location);
   const { checked, toggle } = useChecklist(item.id);
   const [showFull, setShowFull] = useState(false);
   const { title, context } = presentTitle(item);
@@ -138,7 +141,9 @@ function Body({ item, today, onClose, onStatus, items, onOpen, onUndoDecision, o
       <div className="facts">
         {event && <Fact icon="calendar" label="When">{fullDay(event, today)}</Fact>}
         {time && <Fact icon="clock" label="Time">{time}</Fact>}
-        {item.location && <Fact icon="pin" label="Where">{item.location}</Fact>}
+        {item.location && <Fact icon="pin" label="Where">
+          {place ? <button className="text-btn" onClick={() => onDirections(place)}>{item.location} · Directions <Icon name="map" /></button> : item.location}
+        </Fact>}
         {deadline && (
           <Fact icon="flag" label={item.deadline_label ?? "Deadline"}>{fullDay(deadline, today)}</Fact>
         )}

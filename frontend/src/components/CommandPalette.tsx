@@ -3,6 +3,7 @@ import type { Item } from "../types";
 import { Icon, type IconName } from "./Icon";
 import { SourceGlyph, WhenChip, cx } from "./ui";
 import { VIEWS, type View } from "../lib/routes";
+import { findPlace, type Place } from "../lib/school";
 import { isNoise, presentTitle } from "../lib/present";
 import { KIND_INFO, type Space } from "../lib/spaces";
 
@@ -12,6 +13,7 @@ interface Props {
   today: string;
   connected: boolean;
   onClose: () => void;
+  onDirections: (place: Place) => void;
   onNavigate: (view: View) => void;
   onOpenItem: (id: string) => void;
   onSync: () => void;
@@ -27,7 +29,7 @@ type Entry =
 
 const SHORTCUTS: [string, string][] = [
   ["⌘K or /", "Search"],
-  ["1 – 8", "Switch page"],
+  ["1 – 9", "Switch page"],
   ["j / k", "Move through a list"],
   ["Enter", "Open"],
   ["e", "Mark done"],
@@ -42,7 +44,7 @@ function matches(item: Item, words: string[]): boolean {
   return words.every((word) => haystack.includes(word));
 }
 
-export function CommandPalette({ open, items, today, connected, onClose, onNavigate, onOpenItem, onSync, onSignOut, onAdd, spaces, onSpace }: Props) {
+export function CommandPalette({ open, items, today, connected, onClose, onDirections, onNavigate, onOpenItem, onSync, onSignOut, onAdd, spaces, onSpace }: Props) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -92,8 +94,14 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
       .sort((a, b) => Number(isNoise(a)) - Number(isNoise(b)) || b.date_posted.localeCompare(a.date_posted))
       .slice(0, 8)
       .map((item): Entry => ({ kind: "item", id: item.id, item }));
-    return [...matchingSpaces, ...found, ...matchingCommands];
-  }, [query, items, connected, spaces, onNavigate, onSync, onSignOut, onAdd, onSpace]);
+    const results = [...matchingSpaces, ...found, ...matchingCommands];
+    const room = findPlace(query);
+    if (room) results.unshift({
+      kind: "command", id: "directions", label: "Directions to " + room.name, icon: "map",
+      hint: "School map · Floor " + room.floor, run: () => onDirections(room),
+    });
+    return results;
+  }, [query, items, connected, spaces, onDirections, onNavigate, onSync, onSignOut, onAdd, onSpace]);
 
   if (!open) return null;
 
@@ -121,7 +129,7 @@ export function CommandPalette({ open, items, today, connected, onClose, onNavig
             value={query}
             onChange={(e) => { setQuery(e.target.value); setCursor(0); }}
             onKeyDown={onKeyDown}
-            placeholder="Search everything Axiom read, or type a command"
+            placeholder="Search items, rooms and commands"
             aria-label="Search"
           />
           <kbd>esc</kbd>

@@ -47,7 +47,7 @@ describe("Axi", () => {
 
   it("only uses real data", () => {
     const line = buddyLine({ today, openToday: 0, doneToday: 0, updates: 0, nextDeadline: null });
-    expect(line.text).toBe("Nothing on your plate this week. Enjoy it!");
+    expect(line.text).toBe("Your schedule is clear today. Enjoy it!");
   });
 });
 
