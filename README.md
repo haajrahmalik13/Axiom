@@ -30,7 +30,7 @@ Open [the local workspace](http://localhost:5173). Run `npm test` and `npm run b
 
 Pages:
 
-- **Today** shows your timeline, a seven-day picker and the next three upcoming items. Tap a circle to mark something done. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
+- **Today** groups your seven-day picker, schedule and progress together. Tap a circle to mark something done. Choose **Show free time** on a day with timed events to plan around them. Below the schedule, you'll see up to three upcoming items or recent messages. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
 - **School map** opens with the main entrance selected. Pick another starting point or destination by name, room number or by tapping the plan. You can also type a room number into the main search or choose Directions on an item with a recognized location.
 - **Inbox**, **Calendar**, **Opportunities**: every message, every date, and the programs and contests you were sent.
 - **Spaces**: a page for each class, club and team, plus one for school-wide news, with what's coming up and every post. Nothing to set up: a Classroom post belongs to its course, and a morning slide belongs to the club or team that names or signs it ("Crochet Club", "TSAC here!"). Click the club or class name on any item to open its space.
@@ -50,6 +50,8 @@ The look is dark and soft: Obsidian and Midnight surfaces, rounded cards, Plus J
 ### Try the indoor map
 
 Sign in, open [School map](http://localhost:5173/map) or press `9`, and search for `213` in **To**. Compare the stairs by 104 and 110A. Select a step to focus the plan on that part of the route. The stair step switches floors. Swap the endpoints to see the way back. On a phone, the Map tab opens the plan and More contains search and the other tools.
+
+The map opens in 3D. Drag horizontally at 100% zoom or use the rotation buttons. When zoomed in, scroll to pan. Select **2D** for a flat plan. Both views share the floor, route, selected step and destinations. The room heights and wall shapes are illustrative. The 3D model uses an orthographic projection in `frontend/src/lib/projection.ts` to place the rooms, route and labels in the same coordinate system.
 
 The two floor plans in `frontend/src/lib/school.ts` are a draft transcription of the supplied photos. The displayed corridors also define the graph in `frontend/src/lib/directions.ts`. The browser computes the shortest path in drawing units and looks for a second path, using a different stairwell on trips between floors. Walks on the same floor stay on that floor. Search and routing run locally without location tracking.
 

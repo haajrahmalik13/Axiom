@@ -58,6 +58,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
         <ul className="nav">
           {VIEWS.map((v) => (
             <li key={v.id} className={v.id === "focus" ? "nav-break" : undefined}>
+              {v.id === "focus" && <div className="nav-label">Tools</div>}
               <a
                 href={v.id === "today" ? "/" : `/${v.id}`}
                 className={cx("nav-item", view === v.id && "is-active")}
@@ -74,7 +75,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
 
         {spaces.length > 0 && (
           <>
-            <div className="nav-label">Spaces</div>
+            <div className="nav-label">My spaces</div>
             <ul className="nav side-spaces">
               {spaces.map((s) => (
                 <li key={s.id}>
