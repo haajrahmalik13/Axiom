@@ -70,6 +70,15 @@ export function priorityRule(item: Item): string | null {
  * opportunity (a survey, a product launch). It can stay in the Inbox, but it
  * should never be the one thing Today tells a student to do next.
  */
+/**
+ * General mail sent through a mailing list: newsletters and contests like
+ * "Win a MacBook Pro". Its dates aren't the student's plans. Mail filed as
+ * an opportunity, a club or schoolwork is kept.
+ */
+export function isMassMail(item: Item): boolean {
+  return item.source === "gmail" && !!item.bulk && (item.category ?? "general") === "general" && !item.course;
+}
+
 export function isPromotion(item: Item): boolean {
   return item.source === "gmail" && (item.category ?? "general") === "general" && !item.course;
 }
@@ -101,7 +110,7 @@ export interface DayLoad {
  * puts none there: it's an option, listed with opportunities.
  */
 export function datesOf(item: Item): { date: string; kind: "deadline" | "event" }[] {
-  if (item.offer) return [];
+  if (item.offer || isMassMail(item)) return [];
   const out: { date: string; kind: "deadline" | "event" }[] = [];
   const deadline = deadlineOf(item);
   const event = eventOf(item);

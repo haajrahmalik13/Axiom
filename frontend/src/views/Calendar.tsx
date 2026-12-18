@@ -3,7 +3,7 @@ import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, ItemLine, cx } from "../components/ui";
 import { addDays, fromISO, longDate, toISO } from "../lib/time";
-import { isNoise, presentTitle, timeRange } from "../lib/present";
+import { isNoise, presentTitle, shortTitle, timeRange } from "../lib/present";
 import { datesOf } from "../lib/reasons";
 
 interface Entry { item: Item; kind: "deadline" | "event" }
@@ -92,7 +92,10 @@ export function Calendar({ items, today, selectedId, onOpen }: Props) {
                     onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}
                     title={presentTitle(item).title}
                   >
-                    {kind === "deadline" ? "Due · " : timeRange(item) ? `${timeRange(item)} · ` : ""}{presentTitle(item).title}
+                    {(kind === "deadline" || timeRange(item)) && (
+                      <span className="cal-pill-when">{kind === "deadline" ? "Due" : timeRange(item)}</span>
+                    )}
+                    <span className="cal-pill-title">{shortTitle(item)}</span>
                   </button>
                 ))}
                 {entries.length > SHOWN_PER_DAY && <span className="cal-more">+{entries.length - SHOWN_PER_DAY} more</span>}

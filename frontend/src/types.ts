@@ -39,6 +39,8 @@ export interface Item {
   teacher?: string | null;
   school?: string | null;
   sender?: string | null;
+  /** Sent through a mailing list (Gmail's bulk headers). */
+  bulk?: boolean;
   classroom_type?: string | null;
   due_date?: string | null;
   max_points?: number | null;

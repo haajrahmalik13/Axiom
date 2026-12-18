@@ -99,6 +99,20 @@ export function presentTitle(item: Item): { title: string; context: string } {
   return { title: item.title, context: SOURCE_LABEL[item.source] ?? item.source };
 }
 
+/**
+ * A title for small spaces like calendar chips: an email subject that opens
+ * with a name as a greeting ("Asghari, about the place") loses it. It counts
+ * as a name only if the message itself uses it too ("Hi Asghari"), so
+ * "Reminder, forms due" keeps its first word.
+ */
+export function shortTitle(item: Item): string {
+  const { title } = presentTitle(item);
+  const match = item.source === "gmail" ? title.match(/^([A-Z][a-z'’-]+),\s+(?=\S)/) : null;
+  if (!match || !new RegExp(`\\b${match[1]}\\b`).test(item.content ?? "")) return title;
+  const rest = title.slice(match[0].length);
+  return rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** A one- or two-line preview: the AI summary, or the start of the text. */
 export function snippet(item: Item, max = 150): string {
   if (item.summary) return item.summary;
