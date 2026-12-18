@@ -55,6 +55,7 @@ export function Landing() {
           <p className="fine">
             School account blocked by your board? Sign in with a personal account and forward your Classroom emails to it.
           </p>
+          <p className="fine"><a href="/privacy">Privacy: what Axiom reads, keeps and how to delete it</a></p>
 
           <ol className="landing-steps">
             <li><span className="mono">01</span><b>Reads</b> Classroom posts, slide announcements and email</li>

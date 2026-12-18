@@ -36,6 +36,7 @@ export const api = {
   items: () => request<Item[]>("/announcements?include_noise=true"),
   authStatus: () => request<AuthStatus>("/auth/status"),
   signOut: () => request<{ message: string }>("/auth/signout", { method: "POST" }),
+  deleteAccount: () => request<{ message: string }>("/account", { method: "DELETE" }),
   profile: () => request<{ name?: string }>("/profile"),
   sync: () => request<SyncResult>("/sync", { method: "POST" }),
   setStatus: (id: string, status: Status, day: string) =>

@@ -127,6 +127,9 @@ def google_callback(request: Request, state: str | None = None, error: str | Non
         creds, identity = google_auth.finish_authorization(str(request.url), state)
     except ValueError:
         return _back_to_app(auth_error="expired")
+    if not accounts.invited(identity.get("email")):
+        google_auth.revoke(creds.to_json())  # keep nothing from someone not invited
+        return _back_to_app(auth_error="not_invited")
     cookie = accounts.sign_in(db, identity, creds.to_json())
     response = _back_to_app(connected="1")
     response.delete_cookie(STATE_COOKIE)
@@ -157,6 +160,15 @@ def auth_status(request: Request, db: Session = Depends(get_db)):
 def sign_out(request: Request, db: Session = Depends(get_db)):
     accounts.sign_out(db, request.cookies.get(accounts.COOKIE))
     response = JSONResponse({"message": "Signed out"})
+    response.delete_cookie(accounts.COOKIE)
+    return response
+
+
+@app.delete("/account")
+def delete_account(user: User = Depends(accounts.current_user), db: Session = Depends(get_db)):
+    """Delete my data: every item, task, focus session, decision and sign-in."""
+    counts = accounts.delete_account(db, user)
+    response = JSONResponse({"message": "Your Axiom data is deleted.", **counts})
     response.delete_cookie(accounts.COOKIE)
     return response
 

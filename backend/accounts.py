@@ -6,6 +6,7 @@ can't read it). The database keeps only its sha256 hash.
 
 import hashlib
 import json
+import os
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -14,10 +15,28 @@ from sqlalchemy.orm import Session
 
 from backend import crypto, google_auth
 from backend.database import UNCLAIMED, get_db
-from backend.models import AnnouncementRecord, ReconciliationDecision, SessionRecord, User
+from backend.models import (AnnouncementRecord, FocusSession, ReconciliationDecision,
+                            SessionRecord, User)
 
 COOKIE = "axiom_session"
 SESSION_DAYS = 30
+
+
+def invited(email: str) -> bool:
+    """Is this Google account on the pilot's invite list?
+
+    AXIOM_ALLOWED_EMAILS is a comma-separated list of addresses, or "@domain"
+    entries for a whole domain. Unset means anyone may sign in, which is fine
+    on your own computer but not on a hosted pilot.
+    """
+    raw = os.getenv("AXIOM_ALLOWED_EMAILS", "").strip()
+    if not raw:
+        return True
+    email = (email or "").strip().lower()
+    for entry in (e.strip().lower() for e in raw.split(",")):
+        if entry and (email == entry or (entry.startswith("@") and email.endswith(entry))):
+            return True
+    return False
 
 
 def _now():
@@ -68,6 +87,22 @@ def sign_out(db: Session, cookie: str | None):
         db.commit()
 
 
+def delete_account(db: Session, user: User) -> dict:
+    """Erase everything Axiom keeps for this student and cancel Google access.
+
+    Rows go first, so a failed call to Google never leaves data behind.
+    """
+    token = crypto.decrypt(user.token) if user.token else None
+    counts = {}
+    for name, table in (("items", AnnouncementRecord), ("decisions", ReconciliationDecision),
+                        ("focus_sessions", FocusSession), ("sessions", SessionRecord)):
+        counts[name] = db.query(table).filter(table.user_id == user.id).delete()
+    db.delete(user)
+    db.commit()
+    counts["google_access_revoked"] = google_auth.revoke(token)
+    return counts
+
+
 def current_user(request: Request, db: Session = Depends(get_db)) -> User:
     """FastAPI dependency: the signed-in student, or 401."""
     user = optional_user(request, db)
@@ -87,7 +122,10 @@ def optional_user(request: Request, db: Session) -> User | None:
         db.delete(session)
         db.commit()
         return None
-    return db.get(User, session.user_id)
+    user = db.get(User, session.user_id)
+    if user is None or not invited(user.email):  # removed from the pilot
+        return None
+    return user
 
 
 def google_credentials(db: Session, user: User):

@@ -101,7 +101,8 @@ items, statuses and Updates decisions. How it works:
   stores only its SHA-256 hash.
 - Each student's Google token is encrypted (Fernet) with a key from
   `AXIOM_SECRET_KEY` or `database/secret.key` (created on first run, gitignored).
-- **Sign out** is at the bottom of the sidebar, and in search (⌘K) on a phone.
+- **Sign out** is in the account dialog (your name at the bottom of the sidebar),
+  under More on a phone, and in search (⌘K).
 
 Data saved before sign-in existed is unclaimed until the Google account that
 `token.json` belongs to signs in; then it moves to that account and `token.json`
@@ -116,6 +117,35 @@ is deleted.
   Sync says Google access expired.
 - Gmail import takes the last 30 days, skipping Promotions and Social. Change it
   with the `AXIOM_GMAIL_QUERY` environment variable (Gmail search syntax).
+
+### Running a small pilot
+
+Before inviting other students:
+
+1. **Invite list.** Set `AXIOM_ALLOWED_EMAILS` for the backend, comma-separated
+   (`ana@gmail.com,ben@gmail.com`, or `@example.org` for a whole domain). Anyone
+   else is turned away after Google sign-in, nothing of theirs is kept, and the
+   access Google just granted is revoked. Taking someone off the list ends their
+   sessions on their next request. Unset means anyone may sign in, which is only
+   for your own computer. Also add each tester under **Audience → Test users** in
+   Google Cloud: Google's list and this one must both include them.
+2. **Privacy page.** `/privacy` says what Axiom reads, keeps and how to delete it.
+   It's readable signed out, and Google's consent screen asks for its address.
+   Keep it true: when the code starts reading or keeping something new, update
+   `frontend/src/views/Privacy.tsx`. It promises that whoever runs Axiom doesn't
+   read students' messages, so don't browse the database.
+3. **Delete my data.** In the account dialog (your name at the bottom of the
+   sidebar, or More → Account & privacy on a phone). `DELETE /account` erases the
+   student's items, tasks, statuses, focus sessions, Updates decisions and
+   sign-ins, then revokes Axiom's Google access. Data goes first, so if Google
+   can't be reached the data is still gone.
+4. **Contact and feedback** (frontend, in `frontend/.env.local`):
+   `VITE_CONTACT_EMAIL` adds a Questions section to the privacy page, and
+   `VITE_FEEDBACK_URL` (a form link or `mailto:`) adds **Send feedback** to the
+   account dialog. Without them, neither appears.
+
+In Testing mode Google ends each tester's sign-in after 7 days. Axiom then shows
+**Reconnect** in the sidebar, and their data stays.
 
 ## AI analysis (Claude)
 

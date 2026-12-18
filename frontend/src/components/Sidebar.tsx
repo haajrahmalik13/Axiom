@@ -29,6 +29,7 @@ interface Props {
   account: Account | null;
   focusPill: string | null;
   onSignOut: () => void;
+  onAccount: () => void;
   syncing: boolean;
   lastSynced: number | null;
   onNavigate: (view: View) => void;
@@ -39,7 +40,7 @@ interface Props {
   onSearch: () => void;
 }
 
-export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
+export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, onAccount, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
   const more = useRef<HTMLDivElement>(null);
   const primary: View[] = ["today", "inbox", "calendar", "map"];
   const now = useNow(30_000);
@@ -109,13 +110,15 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
           )}
           {account && (
             <div className="account">
-              {account.picture
-                ? <img className="avatar" src={account.picture} alt="" referrerPolicy="no-referrer" />
-                : <span className="avatar">{(account.name ?? account.email).charAt(0).toUpperCase()}</span>}
-              <span className="account-text">
-                <span className="account-name">{account.name ?? "Signed in"}</span>
-                <span className="account-email">{account.email}</span>
-              </span>
+              <button className="account-open" onClick={onAccount} title="Account, privacy and your data">
+                {account.picture
+                  ? <img className="avatar" src={account.picture} alt="" referrerPolicy="no-referrer" />
+                  : <span className="avatar">{(account.name ?? account.email).charAt(0).toUpperCase()}</span>}
+                <span className="account-text">
+                  <span className="account-name">{account.name ?? "Signed in"}</span>
+                  <span className="account-email">{account.email}</span>
+                </span>
+              </button>
               <button className="account-out" onClick={onSignOut} title="Sign out">Sign out</button>
             </div>
           )}
@@ -158,6 +161,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
           ))}
           {connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>
             : <a href={LOGIN_URL}><Icon name="sync" />Reconnect Google</a>}
+          {account && <button onClick={onAccount}><Icon name="shield" />Account & privacy</button>}
           {account && <button onClick={onSignOut}><Icon name="person" />Sign out</button>}
         </div>
       </nav>

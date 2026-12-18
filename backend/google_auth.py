@@ -124,6 +124,34 @@ def credentials_from_json(token_json):
     raise GoogleNotConnected("Google token is invalid. Sign in again.")
 
 
+REVOKE_URL = "https://oauth2.googleapis.com/revoke"
+
+
+def revoke(token_json) -> bool:
+    """Ask Google to cancel Axiom's access. Best effort: True if Google agreed.
+
+    Revoking the refresh token also ends every access token made from it, and
+    removes Axiom from the student's "Third-party apps" list in their Google account.
+    """
+    if not token_json:
+        return False
+    data = json.loads(token_json)
+    token = data.get("refresh_token") or data.get("token")
+    if not token:
+        return False
+    try:
+        response = _post_form(REVOKE_URL, token)
+    except Exception:  # offline or Google down: the data is still deleted
+        return False
+    return response.status_code == 200
+
+
+def _post_form(url, token):
+    import requests
+    return requests.post(url, data={"token": token}, timeout=10,
+                         headers={"content-type": "application/x-www-form-urlencoded"})
+
+
 def legacy_account_email():
     """Email of the account token.json belongs to, or None.
 

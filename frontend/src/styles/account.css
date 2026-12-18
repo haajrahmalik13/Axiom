@@ -1,0 +1,67 @@
+/* Account dialog (privacy, sign out, delete my data) and the privacy page. */
+
+.account-open {
+  display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;
+  padding: 0; border-radius: 10px; text-align: left; color: inherit;
+}
+.account-open:hover .account-name { color: var(--iris); }
+.account-open:focus-visible { outline: 2px solid var(--iris-line); outline-offset: 4px; }
+
+.account-dialog {
+  width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - 40px);
+  padding: 0; border: 1px solid var(--line-2); border-radius: 22px;
+  background: var(--midnight); color: var(--porcelain); box-shadow: var(--shadow);
+}
+.account-dialog::backdrop { background: rgba(8, 6, 14, 0.62); backdrop-filter: blur(4px); }
+.account-dialog[open] { animation: ad-in 0.22s var(--ease); }
+@keyframes ad-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.ad-body { display: grid; gap: 18px; padding: 22px; }
+.ad-head { display: flex; align-items: center; gap: 12px; }
+.ad-head .avatar { width: 42px; height: 42px; font-size: 17px; }
+.ad-head h2 { font-size: 17px; font-weight: 800; }
+.ad-head p { font-size: 13px; }
+.ad-close { margin-left: auto; align-self: flex-start; padding: 6px; border-radius: 10px; color: var(--muted); }
+.ad-close:hover { color: var(--porcelain); background: rgba(255, 255, 255, 0.05); }
+
+.ad-actions { display: grid; gap: 6px; }
+.ad-row {
+  display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-radius: 14px;
+  background: var(--raised); color: var(--text-2); font-size: 14px; text-decoration: none; text-align: left;
+}
+.ad-row span { flex: 1; }
+.ad-row svg:first-child { color: var(--iris); }
+.ad-row:hover { color: var(--porcelain); background: color-mix(in srgb, var(--raised) 80%, var(--iris) 20%); }
+
+.ad-danger {
+  display: grid; gap: 10px; padding: 16px; border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent); background: color-mix(in srgb, var(--rose-soft) 40%, transparent);
+}
+.ad-danger h3 { font-size: 14.5px; font-weight: 800; color: var(--rose); }
+.ad-danger p { font-size: 13px; line-height: 1.55; color: var(--text-2); }
+.ad-delete { justify-self: start; color: var(--rose); border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
+.ad-delete:hover:not(:disabled) { background: var(--rose-soft); border-color: var(--rose); }
+.ad-delete:disabled { opacity: 0.45; cursor: not-allowed; }
+.ad-confirm { display: grid; gap: 8px; }
+.ad-confirm label { font-size: 13px; color: var(--text-2); }
+.ad-confirm-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.ad-confirm input {
+  flex: 1; min-width: 140px; padding: 10px 12px; border-radius: 12px;
+  border: 1px solid var(--line-2); background: var(--cell); color: var(--porcelain); font: inherit;
+}
+.ad-confirm input:focus { outline: none; border-color: var(--rose); }
+.ad-confirm .btn-ghost { justify-self: start; }
+.ad-error { color: var(--rose); font-size: 13px; }
+
+.fine a, .privacy a:not(.btn):not(.privacy-home) { color: var(--iris); text-decoration: underline; text-underline-offset: 2px; }
+
+.privacy { min-height: 100vh; background: radial-gradient(1200px 600px at 20% -10%, var(--iris-soft), transparent 60%), var(--obsidian); }
+.privacy-inner { max-width: 720px; margin: 0 auto; padding: 48px 24px 80px; display: grid; gap: 26px; }
+.privacy-home { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: 0.28em; font-size: 14px; color: var(--porcelain); text-decoration: none; }
+.privacy h1 { font-size: clamp(36px, 6vw, 52px); font-weight: 800; letter-spacing: -0.03em; }
+.privacy-lede { font-size: 16px; line-height: 1.6; color: var(--text-2); }
+.privacy section { display: grid; gap: 10px; padding: 22px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
+.privacy h2 { font-size: 18px; font-weight: 800; }
+.privacy p, .privacy li { font-size: 14.5px; line-height: 1.65; color: var(--text-2); }
+.privacy ul { display: grid; gap: 8px; padding-left: 20px; }
+.privacy li b, .privacy p b { color: var(--porcelain); }
+.privacy .btn { justify-self: start; }

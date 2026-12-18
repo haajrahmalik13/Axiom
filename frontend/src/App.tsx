@@ -12,6 +12,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
 import { Landing } from "./views/Landing";
+import { AccountDialog } from "./components/AccountDialog";
 import { SchoolMap } from "./views/SchoolMap";
 import type { Place } from "./lib/school";
 import { Today } from "./views/Today";
@@ -32,6 +33,7 @@ export default function App() {
   const [deciding, setDeciding] = useState<string | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const [name, setName] = useState("");
   const [serverDown, setServerDown] = useState(false);
@@ -93,7 +95,8 @@ export default function App() {
         if (!status.signed_in) {
           setSignedOut(true);
           const params = new URLSearchParams(window.location.search);
-          if (params.has("auth_error")) setToast({ message: "Google sign-in didn't finish. Try again when you're ready." });
+          const toast = signedOutMessage(params);
+          if (toast) setToast({ message: toast });
           return;
         }
         setConnected(status.google_connected);
@@ -337,6 +340,7 @@ export default function App() {
         focusPill={focus.running(timer) && view !== "focus"
           ? `${timer.phase === "focus" ? "Focus" : "Break"} · ${focus.clock(focus.remaining(timer, nowMs))}` : null}
         onSignOut={signOut}
+        onAccount={() => setAccountOpen(true)}
         syncing={syncing}
         lastSynced={lastSynced}
         onNavigate={navigate}
@@ -409,7 +413,17 @@ export default function App() {
         onSpace={openSpace}
       />
       <Composer start={composer} onClose={() => setComposer(null)} onSave={saveTask} />
+      {account && <AccountDialog account={account} open={accountOpen} onClose={() => setAccountOpen(false)} onSignOut={signOut} />}
       <Toast toast={toast} onDone={clearToast} />
     </div>
   );
+}
+
+/** Why the visitor is looking at the sign-in page, if there's something to say. */
+function signedOutMessage(params: URLSearchParams): string | null {
+  if (params.has("deleted")) return "Your Axiom data is deleted and Google access is cancelled.";
+  const error = params.get("auth_error");
+  if (error === "not_invited") return "Axiom is in a small invite-only pilot, and this Google account isn't on the list yet.";
+  if (error) return "Google sign-in didn't finish. Try again when you're ready.";
+  return null;
 }
