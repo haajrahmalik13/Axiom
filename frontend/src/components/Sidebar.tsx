@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_URL, type Account } from "../api";
 import { VIEWS, pathFor, type View } from "../lib/routes";
-import type { Space } from "../lib/spaces";
+import { KIND_INFO, type Space } from "../lib/spaces";
 import { Icon, Wordmark } from "./Icon";
 import { cx } from "./ui";
 
@@ -46,7 +46,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
   return (
     <>
       <nav className="sidebar" aria-label="Main">
-        <div className="sidebar-brand"><Wordmark size={26} /></div>
+        <div className="sidebar-brand"><Wordmark size={32} /></div>
 
         <button className="search-trigger" onClick={onSearch}>
           <Icon name="search" size={15} />
@@ -54,6 +54,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
           <kbd>⌘K</kbd>
         </button>
 
+        <div className="sidebar-scroll">
         <div className="nav-label">Workspace</div>
         <ul className="nav">
           {VIEWS.map((v) => (
@@ -61,11 +62,11 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
               {v.id === "focus" && <div className="nav-label">Tools</div>}
               <a
                 href={v.id === "today" ? "/" : `/${v.id}`}
-                className={cx("nav-item", view === v.id && "is-active")}
-                aria-current={view === v.id ? "page" : undefined}
+                className={cx("nav-item", view === v.id && !spaceId && "is-active")}
+                aria-current={view === v.id && !spaceId ? "page" : undefined}
                 onClick={(event) => { event.preventDefault(); onNavigate(v.id); }}
               >
-                <Icon name={v.icon} size={17} />
+                <Icon name={v.icon} size={20} />
                 <span>{v.label}</span>
                 {counts[v.id] ? <span className="nav-count">{counts[v.id]}</span> : null}
               </a>
@@ -73,28 +74,32 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
           ))}
         </ul>
 
-        {spaces.length > 0 && (
-          <>
-            <div className="nav-label">My spaces</div>
-            <ul className="nav side-spaces">
-              {spaces.map((s) => (
-                <li key={s.id}>
-                  <a
-                    href={pathFor("spaces", s.id)}
-                    className={cx("nav-item space-link", spaceId === s.id && "is-active")}
-                    aria-current={spaceId === s.id ? "page" : undefined}
-                    onClick={(event) => { event.preventDefault(); onSpace(s.id); }}
-                    title={s.name}
-                  >
-                    <span className="space-dot" style={{ background: s.color }} />
-                    <span className="space-name">{s.name}</span>
-                    {s.upcoming.length > 0 && <span className="nav-count">{s.upcoming.length}</span>}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
+        {(["class", "club", "school"] as const).map(kind => {
+          const group = spaces.filter(s => s.kind === kind);
+          if (!group.length) return null;
+          return (
+            <details key={kind} open className="course-nav">
+              <summary><Icon name={KIND_INFO[kind].icon} size={17} />{KIND_INFO[kind].label}
+                <span>{group.length}</span><Icon name="chevron" size={16} />
+              </summary>
+              <ul className="nav side-spaces">
+                {group.map(s => (
+                  <li key={s.id}>
+                    <a href={pathFor("spaces", s.id)}
+                      className={cx("nav-item space-link", spaceId === s.id && "is-active")}
+                      aria-current={spaceId === s.id ? "page" : undefined}
+                      onClick={event => { event.preventDefault(); onSpace(s.id); }}>
+                      <span className="space-dot" style={{ background: s.color }} />
+                      <span className="space-name">{s.name}</span>
+                      {s.upcoming.length > 0 && <span className="nav-count">{s.upcoming.length}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          );
+        })}
+        </div>
 
         <div className="sidebar-foot">
           {focusPill && (

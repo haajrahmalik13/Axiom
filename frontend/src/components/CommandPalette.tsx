@@ -85,7 +85,7 @@ export function CommandPalette({ open, items, today, connected, onClose, onDirec
       .filter((s) => words.every((w) => s.name.toLowerCase().includes(w)))
       .map((s): Entry => ({
         kind: "command", id: `space-${s.id}`, label: s.name, icon: KIND_INFO[s.kind].icon,
-        hint: `Space · ${s.upcoming.length ? `${s.upcoming.length} coming up` : `${s.posts.length} posts`}`,
+        hint: `${KIND_INFO[s.kind].label} · ${s.upcoming.length ? `${s.upcoming.length} coming up` : `${s.posts.length} posts`}`,
         run: () => onSpace(s.id),
       }));
 

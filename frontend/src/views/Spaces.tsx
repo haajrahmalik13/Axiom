@@ -1,6 +1,5 @@
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
-import { Axi } from "../components/Axi";
 import { Empty, ItemLine, cx } from "../components/ui";
 import { KIND_INFO, type Space, type SpaceKind } from "../lib/spaces";
 import { presentTitle, timeRange } from "../lib/present";
@@ -19,49 +18,29 @@ interface Props {
 
 const KINDS: SpaceKind[] = ["class", "club", "school"];
 
-const KIND_BLURB: Record<SpaceKind, string> = {
-  class: "Classroom posts and work, one page per course.",
-  club: "Found in the morning slides and your mail: whoever signed or named the post.",
-  school: "Morning slides and school mail that aren't from one class or club.",
-};
-
 export function Spaces({ spaces, spaceId, today, selectedId, onOpen, onSpace }: Props) {
   const space = spaces.find((s) => s.id === spaceId);
   if (space) return <SpacePage space={space} today={today} selectedId={selectedId} onOpen={onOpen} onBack={() => onSpace(null)} />;
 
-  const count = (kind: SpaceKind) => spaces.filter((s) => s.kind === kind).length;
-  const classes = count("class"), clubs = count("club");
-  const upcoming = spaces.reduce((n, s) => n + s.upcoming.length, 0);
-
   return (
     <div className="view spaces">
       <header className="view-head compact">
-        <div className="stamp">SPACES · {spaces.length}</div>
-        <h1 className="display">Your spaces</h1>
-        <p className="briefing">Every class, club and team gets its own page, built from what they post. Nothing to set up.</p>
+        <h1 className="display">Classes &amp; clubs</h1>
+        <p className="briefing">Choose a class to see marks and assignments, or a club or team for meetings and announcements.</p>
       </header>
 
       {spaces.length === 0 ? (
-        <Empty icon="spaces" title="No spaces yet">
-          Spaces appear once Axiom has read your Classroom and the morning announcements. Sync to fill them.
+        <Empty icon="spaces" title="No classes or clubs yet">
+          Sync Classroom and your school announcements to see them here.
         </Empty>
       ) : (
         <>
-          <div className="spaces-hello">
-            <Axi mood="happy" size={64} />
-            <p className="bubble">
-              I found {plural(classes, "class", "classes")} and {plural(clubs, "club or team", "clubs and teams")} in your messages.
-              {upcoming > 0 ? ` Between them, ${plural(upcoming, "thing is", "things are")} coming up.` : " Nothing is coming up in any of them."}
-            </p>
-          </div>
-
           {KINDS.map((kind) => {
             const group = spaces.filter((s) => s.kind === kind);
             if (!group.length) return null;
             return (
               <section key={kind} className="space-group">
                 <h3 className="group-label"><Icon name={KIND_INFO[kind].icon} size={14} />{KIND_INFO[kind].label}<span>{group.length}</span></h3>
-                <p className="space-group-blurb">{KIND_BLURB[kind]}</p>
                 <div className="space-grid">
                   {group.map((s) => <SpaceCard key={s.id} space={s} today={today} onSpace={onSpace} />)}
                 </div>
@@ -108,7 +87,7 @@ function SpacePage({ space, today, selectedId, onOpen, onBack }: {
   const marks = space.kind === "class" ? classMarks(space.posts, today) : null;
   return (
     <div className="view space-page" style={{ "--c": space.color } as React.CSSProperties}>
-      <button className="back-link" onClick={onBack}><Icon name="chevron" size={14} />All spaces</button>
+      <button className="back-link" onClick={onBack}><Icon name="chevron" size={14} />Classes &amp; clubs</button>
 
       <header className="space-hero">
         <span className="space-icon is-large"><Icon name={KIND_INFO[space.kind].icon} size={26} /></span>

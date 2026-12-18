@@ -166,7 +166,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
           )}
 
           <section className="recap-card">
-            <h3 className="group-label">Busiest spaces</h3>
+            <h3 className="group-label">Most active classes & clubs</h3>
             {recap.spaces.length ? (
               <ul className="busy-spaces">
                 {recap.spaces.map((s) => (

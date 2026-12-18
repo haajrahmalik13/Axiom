@@ -114,7 +114,7 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
       </header>
 
       {space
-        ? <button className="eyebrow eyebrow-link" onClick={() => onSpace(space.id)} title={`Open the ${space.name} space`}>
+        ? <button className="eyebrow eyebrow-link" onClick={() => onSpace(space.id)} title={`Open ${space.name}`}>
             {context}<Icon name="arrow" size={12} />
           </button>
         : <div className="eyebrow">{context}</div>}
