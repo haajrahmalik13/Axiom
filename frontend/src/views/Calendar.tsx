@@ -202,8 +202,10 @@ function AgendaRow({ entry, day, today, selected, onOpen }: {
 function GoogleStatus({ status }: { status: GoogleCalendarResult["status"] | undefined }) {
   if (status === "needs_permission") {
     return (
-      <a className="cal-connect" href={LOGIN_URL}>
-        <Icon name="calendar" size={14} />Connect Google Calendar
+      // New sign-ins include Calendar. This shows for sign-ins from before it
+      // was added, or when the Calendar box was unticked on Google's screen.
+      <a className="cal-connect" href={LOGIN_URL} title="Sign in with Google again and keep the Calendar box ticked">
+        <Icon name="calendar" size={14} />Show Google Calendar · sign in once more
       </a>
     );
   }
