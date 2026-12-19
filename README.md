@@ -54,7 +54,23 @@ The look is dark and soft: Obsidian and Midnight surfaces, rounded cards, Plus J
 
 Sign in, open [School map](http://localhost:5173/map) or press `9`, and search for `213` in **To**. Compare the stairs by 104 and 110A. Select a step to focus the plan on that part of the route. The stair step switches floors. Swap the endpoints to see the way back. On a phone, the Map tab opens the plan and More contains search and the other tools.
 
-The map opens in 3D. Drag horizontally at 100% zoom or use the rotation buttons. Pinch, scroll the mouse wheel or use the buttons to zoom up to 5×. Drag to pan while zoomed. Shift-drag rotates the model while zoomed. Select **2D** for a flat plan. Both views share the floor, route, selected step and destinations. The room heights and wall shapes are illustrative. The 3D model uses an orthographic projection in `frontend/src/lib/projection.ts` to place the rooms, route and labels in the same coordinate system.
+The 3D map opens on the PETHS exterior, or directly on a route when opened from an event. **Entrance** takes you closer to the front doors. Choose **Floor 1** or **Floor 2** to open that floor alone. Drag to rotate, right-drag to pan, pinch or scroll to zoom and use **Reset** to reframe. The six gold stair symbols mark the same connections on both floors and the exterior. Roof markers indicate approximate indoor stairs, separate from the Main, Music and West doors. Tap a roof symbol to see its landing, then tap the stair symbol inside to switch floors. The active route highlights the stair to use. On a phone, tap a wing label to zoom in. Select **2D** for the flat plan. Both maps share your selected floor, endpoints, route and step. The line stops at the stairs and continues on the next floor. The location dot uses the floor you select manually.
+
+**Model sources and limits**
+
+- [YRDSB lists Pierre Elliott Trudeau High School](https://www2.yrdsb.ca/school-profiles/pierre-elliott-trudeau-hs) at 90 Bur Oak Avenue, Markham. The 46 exterior vertices in frontend/src/lib/peths.ts come from [York Region Building Footprint](https://www.arcgis.com/home/item.html?id=1142c5a1212a47d48ad5e57ac296399d), building ID 224899, retrieved December 18, 2026. The source record says 2014. The polygon was projected into local metres, aligned to the long walls and rounded to centimetres. The resulting area is within 0.1% of the source polygon. That comparison checks the conversion only. Later building changes may be missing.
+- Contains public sector information made available under The Regional Municipality of York's Open Data Licence.
+- [Front elevation photos](https://www.canbridge.com/school/view-1314.html) and [entrance photo](https://commons.wikimedia.org/wiki/File:Pierre_elliott_trudeau_high_School_front_entrance_markham_ontario.JPG) informed the masonry, windows and tiled corridor. Textures and geometry are drawn locally. No remote assets are fetched while using the map. Roof details, elevations, landscaping, furniture and door placement are illustrative.
+- The indoor cutaways use the supplied school plans separately from the exterior outline. They are schematic. No surveyed 3D model or verified indoor positioning data was available. The 3D viewer loads on demand and has a 2D fallback for devices without WebGL.
+
+**Walk with camera** opens a full-screen phone view under the route options. Tap **Check location** at PETHS. The app checks the phone’s reading against the York Region building outline before asking for the camera or motion sensors. A clearly off-site reading shows “You must be at school.” Uncertain signals and blocked permissions have separate retry instructions. You can still plan and read routes on the map from anywhere. Once PETHS is confirmed, weak or missing GPS inside the building doesn't end the walk: the phone keeps the last good reading, shows **GPS weak · using steps**, and keeps asking for a fresh one. Only a confident off-site reading or blocked permission stops it.
+
+- **Scan room sign** works at the start or mid-walk. Stand still, put just the number inside the frame and tap **Read sign**. Check the proposed door and floor, then confirm to recalculate from that door. You can also enter a known room number or landmark. A scan of your destination still requires confirmation.
+- The scanner loads Tesseract.js, its WebAssembly core and English data from this app on demand. It reads one cropped image locally. It accepts a single known room number with a recognition score of at least 55. Camera images, position readings and scanned numbers are never uploaded or saved. The original route choices are in the walk URL.
+- **Front camera** pauses guidance. **Back camera** resumes it. The walking circle shows estimated progress from the confirmed start. Motion sensors estimate the heading and steps (about 0.7 m each). Use the buttons to confirm turns, stairs, floor changes and arrival. The app never infers a floor from GPS. If camera access fails, the map, typed room checks and manual controls still work after the location check.
+- Keep your eyes on the hallway and follow posted signs. Stop before scanning. Walking distance uses a rough scale of 6.72 plan units per metre. Both signs and step estimates need testing inside PETHS.
+
+To try it on a phone, run `npm run dev:phone` in `frontend` alongside the normal servers, then open the **Network** address it prints, for example `https://192.168.x.x:5174/walk?from=Main%20entrance&to=213`, on a phone on the same Wi-Fi. Camera and motion sensors only work on secure pages, so this mode uses a self-signed certificate: accept the warning once. It is reachable only on your local network. On the dev server (`npm run dev` or `dev:phone`), the walk's first screen also offers **Developer preview: try it away from school**, which skips the location check and is labelled as a preview. It can't be turned on in a production build.
 
 The two floor plans in `frontend/src/lib/school.ts` are a draft transcription of the supplied photos. The displayed corridors also define the graph in `frontend/src/lib/directions.ts`. The browser computes the shortest path in drawing units and looks for a second path, using a different stairwell on trips between floors. Walks on the same floor stay on that floor. Search and routing run locally and work without enabling location.
 
@@ -64,11 +80,11 @@ Run `npm test` in `frontend` to check map connectivity, floor transitions, alter
 
 ### Optional device location
 
-Choose **Use my location** on the map and allow browser access on HTTPS or localhost. Live readings, reported accuracy and calibration stay on the device. They are never sent to the server or written to browser storage. **Stop location**, leaving the map and hiding the page stop the watch. Manual alignment lasts until cleared or until the map unmounts.
+Choose **Use my location** on the map and allow browser access on HTTPS or localhost. Location is optional for planning and required for live walking. The map and walk both stop tracking when hidden or closed. Live walking stops if location is lost. Check again and confirm your starting door before continuing.
 
-The photos contain no geographic reference. To align them, mark the main entrance while standing there, then move to the west entrance and mark it. Alternatively configure `VITE_SCHOOL_ENTRANCES` in `frontend/.env.local` as four comma-separated decimal degrees in the order `mainLatitude,mainLongitude,westLatitude,westLongitude`, using surveyed public entrance coordinates. Restart Vite after changing this value. Vite exposes these coordinates in the client bundle.
+The initial position uses the first geographic vertex and wall angle of York Region building 224899. This maps a reading to the building and then approximately to the photographed plan. A fresh reading must be within the outline or its 5 m doorway allowance and report accuracy within 25 m. When the uncertainty radius overlaps the boundary, an outside reading gets a retry prompt. Readings expire after 30 seconds. These are tuning choices for a pilot, not proof of presence.
 
-This is an approximate alignment of a schematic. The blue ring represents device-reported horizontal accuracy and cannot account for errors in the drawing or reference points. Readings older than 30 seconds, outside the drawing or reporting accuracy worse than 25 metres do not produce a pin. Select the floor and route start yourself. The browser cannot reliably identify a classroom, stairwell or storey. Validate on site before a pilot.
+The blue ring shows reported horizontal uncertainty. It cannot account for errors in the plan. Choose the floor manually. Optional **Adjust map alignment** lets you mark the main entrance and then the west entrance in one map visit. Alternatively, set `VITE_SCHOOL_ENTRANCES` in `frontend/.env.local` to four comma-separated decimal degrees in the order `mainLatitude,mainLongitude,westLatitude,westLongitude` using surveyed public entrances and restart Vite. This public configuration changes map alignment only. The school check always uses the building outline.
 
 ## Connect Google (one-time setup)
 
@@ -101,8 +117,10 @@ stored. Cancelled and declined events are left out, and so are Classroom's
 per-class calendars, whose due dates Axiom already has. Chips above the month
 switch each calendar on or off (kept in the browser).
 
-Students who signed in before Calendar was added see **Connect Google Calendar**;
-signing in again asks only for the new permission. Each stored token keeps the
+Calendar is part of the normal Google sign-in, so new students have it from
+the start. Students who signed in before Calendar was added, or unticked it on
+Google's screen, see **Show Google Calendar · sign in once more**; signing in
+again asks only for the new permission. Each stored token keeps the
 scopes Google actually granted, so a refresh never asks for one the student
 unticked, which would otherwise sign them out of everything. If the API isn't
 enabled in the Google Cloud project, the page says so.
@@ -187,6 +205,30 @@ Without credentials Axiom still works, using rule-based analysis only.
 
 Settings (environment variables): `AXIOM_MODEL` (default `claude-opus-5-5`),
 `AXIOM_AI_EFFORT` (default `low`).
+
+### Study help
+
+**Study** (key `0`) lists the student's Classroom classes. Each class shows its
+upcoming tests and assignments, a topic box for a practice quiz, and free
+resources for its subject. The subject and grade come from the Ontario course
+code in the class name (`ENG2D1-3` is Grade 10 English), or from words like
+"Chemistry" when there's no code.
+
+`POST /study/quiz` (`backend/study.py`) asks Claude for 5 or 10 multiple-choice
+questions at the course's grade, each with an explanation and the skill tested.
+**Practise for this** on an upcoming test sends that post's id: the server reads
+the post from the student's own data and gives it to Claude as class material,
+so the quiz matches what the teacher posted. Malformed questions are dropped.
+Quizzes aren't stored. Questions answered wrong are kept in the browser to
+**Review**, and leave the list once answered right. Each student gets 30 quizzes
+a day (`AXIOM_STUDY_DAILY_LIMIT`); `AXIOM_STUDY_EFFORT` defaults to `medium`.
+Without Claude credentials the page still shows classes and resources and says
+quizzes need `ant auth login`.
+
+Every resource link was checked to load on December 19, 2026 (Khan Academy,
+OpenStax, PhET, Desmos, Purdue OWL, IDÉLLO, TVO Learn, the Ontario curriculum).
+Publisher textbooks such as Nelson are copyrighted, so the page points students
+to their teacher for the online edition instead of copying or linking them.
 
 ## API
 

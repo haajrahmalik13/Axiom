@@ -1,4 +1,5 @@
 import type { GoogleCalendarResult } from "./lib/gcal";
+import type { QuizResult } from "./lib/study";
 import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
@@ -57,6 +58,8 @@ export const api = {
   focusSummary: (day: string) => request<FocusSummary>(`/focus/summary?day=${day}`),
   focusSessions: (since: string) => request<FocusSessionLog[]>(`/focus/sessions?since=${since}`),
   focusWeek: (start: string, today: string) => request<FocusWeek>(`/focus/week?start=${start}&today=${today}`),
+  studyQuiz: (body: { topic: string; course: string | null; item_id: string | null; count: number }) =>
+    request<QuizResult>("/study/quiz", { method: "POST", body: JSON.stringify(body) }),
   proposals: () => request<Proposal[]>("/reconciliations"),
   decide: (id: string, action: ReconcileAction) =>
     request<{ older: Item; newer: Item }>(`/reconciliations/${encodeURIComponent(id)}`, {

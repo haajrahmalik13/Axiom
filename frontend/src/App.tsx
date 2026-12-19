@@ -22,6 +22,7 @@ import { Horizon } from "./views/Horizon";
 import { Reconcile } from "./views/Reconcile";
 import { Focus } from "./views/Focus";
 import { Spaces } from "./views/Spaces";
+import { Study } from "./views/Study";
 import { Recap } from "./views/Recap";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
@@ -379,6 +380,7 @@ export default function App() {
             onFinishEarly={() => { const { timer: next, finished } = focus.finishEarly(timer, Date.now()); setNowMs(Date.now()); setTimer(next); recordFocus(finished); }}
             onChange={setTimer} />
         )}
+        {view === "study" && <Study items={all} today={today} />}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}

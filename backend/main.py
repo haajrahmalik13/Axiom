@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 
 from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
@@ -14,7 +14,7 @@ from backend.database import engine, get_db, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, focus, google_auth, tasks
+from backend import accounts, focus, google_auth, study, tasks
 from backend import google_calendar as google_calendar_api
 from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
@@ -408,6 +408,42 @@ def edit_task(task_id: str, data: tasks.TaskIn, user: User = Depends(current_use
     record.title, record.content = record.analysis["title"], record.analysis["content"]
     db.commit()
     return record.analysis
+
+
+# Study help
+
+class QuizRequest(BaseModel):
+    topic: str = Field(min_length=2, max_length=200)
+    course: str | None = Field(default=None, max_length=200)
+    # One of the student's own items (a test or assignment) to quiz on. Its
+    # text is read here from their data, never taken from the request.
+    item_id: str | None = None
+    count: int = Field(default=5, ge=3, le=10)
+
+
+_quiz_limit = study.DailyLimit()
+
+
+@app.post("/study/quiz")
+def study_quiz(data: QuizRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """A practice quiz made by Claude. Nothing about it is stored."""
+    material, course = None, data.course
+    if data.item_id:
+        record = db.get(AnnouncementRecord, (user.id, data.item_id))
+        if record is None:
+            raise HTTPException(status_code=404, detail="That item isn't in your Axiom")
+        material = f"{record.title}\n\n{record.content}"
+        course = course or (record.analysis or {}).get("course")
+    if not _quiz_limit.take(user.id):
+        raise HTTPException(status_code=429, detail="That's today's limit of practice quizzes. More tomorrow.")
+    try:
+        quiz = study.make_quiz(course, data.topic.strip(), data.count, material)
+    except study.StudyUnavailable:
+        return {"status": "ai_off"}
+    except study.QuizFailed as exc:
+        study.log.warning("Quiz failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Couldn't make that quiz. Try again or change the topic.")
+    return {"status": "ok", "quiz": quiz.model_dump()}
 
 
 # Focus sessions

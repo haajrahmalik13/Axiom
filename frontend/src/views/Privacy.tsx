@@ -13,7 +13,7 @@ export function Privacy() {
         <h1>Privacy</h1>
         <p className="privacy-lede">
           Axiom is a student project in a small pilot. This page says what it reads, what it keeps,
-          and how to delete it. Last updated December 18, 2026.
+          and how to delete it. Last updated December 19, 2026.
         </p>
 
         <section>
@@ -32,8 +32,8 @@ export function Privacy() {
           <ul>
             <li>On Axiom's server: copies of the messages and posts it read (sender, subject, date and up to 5,000 characters of text), what it worked out from them (dates, places, categories), and what you do in Axiom: tasks you add, things you mark done or dismiss, and focus sessions.</li>
             <li>Your Google sign-in token is stored encrypted. Your sign-in cookie is stored only as a one-way hash.</li>
-            <li>In your browser only: saved opportunities, checklist ticks, a running focus timer, your custom timer lengths and any music you add for focusing. Your music is never uploaded.</li>
-            <li>If you choose "Use my location" on the school map, your location stays on your device. It is never sent to the server or saved.</li>
+            <li>In your browser only: saved opportunities, checklist ticks, a running focus timer, your custom timer lengths, any music you add for focusing and practice-quiz questions you got wrong. Your music is never uploaded.</li>
+            <li>The school map and Walk with camera process phone location, motion and camera images on your device. Axiom never saves or uploads these readings or scans. Hiding or leaving the page stops tracking. The starting place and destination you choose on the map appear in the walking link and may appear in browser history or server logs.</li>
           </ul>
         </section>
 
@@ -44,6 +44,7 @@ export function Privacy() {
             <li>The person running Axiom does not read your messages. They look at stored data only to fix a problem you report, with your permission, or if the law requires it.</li>
             <li>Nothing is sold, shared with advertisers or used for ads.</li>
             <li>If AI reading is switched on, the text of a message is sent to Anthropic's Claude to pick out dates and categories. It's used only to give you that result. Otherwise Axiom reads messages with its own rules and nothing leaves the server.</li>
+            <li>When you ask for a practice quiz, the topic and your class name are sent to Claude. If you start from one of your tests or assignments, that post's text is sent too. Quizzes aren't saved on the server.</li>
           </ul>
           <p>
             Axiom's use and transfer of information received from Google APIs adheres to
