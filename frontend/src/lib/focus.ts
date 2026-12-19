@@ -8,16 +8,37 @@
  */
 
 export type Phase = "focus" | "short" | "long";
-export type PresetId = "classic" | "deep" | "quick";
+export type PresetId = "classic" | "deep" | "quick" | "custom";
 
-export const PRESETS: Record<PresetId, { label: string; focus: number; short: number; long: number; every: number }> = {
+/** Minutes for each phase, and how many rounds come before a long break. */
+export interface Plan { label: string; focus: number; short: number; long: number; every: number }
+
+export const PRESETS: Record<Exclude<PresetId, "custom">, Plan> = {
   quick: { label: "15 / 3", focus: 15, short: 3, long: 10, every: 4 },
   classic: { label: "25 / 5", focus: 25, short: 5, long: 15, every: 4 },
   deep: { label: "50 / 10", focus: 50, short: 10, long: 20, every: 3 },
 };
 
+export const LIMITS = { focus: [5, 180], short: [1, 60] } as const;
+
+const clamp = (n: number, [lo, hi]: readonly [number, number]) =>
+  Math.min(hi, Math.max(lo, Math.round(Number.isFinite(n) ? n : lo)));
+
+/** Your own lengths. The long break is three short ones, at most 30 minutes. */
+export function customPlan(focus: number, short: number): Plan {
+  const f = clamp(focus, LIMITS.focus);
+  const b = clamp(short, LIMITS.short);
+  return { label: `${f} / ${b}`, focus: f, short: b, long: Math.max(b, Math.min(30, b * 3)), every: 4 };
+}
+
+export function planOf(t: Pick<Timer, "preset" | "custom">): Plan {
+  if (t.preset === "custom") return t.custom ?? PRESETS.classic;
+  return PRESETS[t.preset] ?? PRESETS.classic;
+}
+
 export interface Timer {
   preset: PresetId;
+  custom?: Plan;           // only for the "custom" preset
   phase: Phase;
   length: number;          // seconds in this phase
   left: number;            // seconds left while paused
@@ -29,10 +50,14 @@ export interface Timer {
 /** A finished focus session, ready to save. */
 export interface Finished { minutes: number; itemId: string | null }
 
-export function fresh(preset: PresetId = "classic", itemId: string | null = null, rounds = 0): Timer {
-  const length = PRESETS[preset].focus * 60;
-  return { preset, phase: "focus", length, left: length, endsAt: null, rounds, itemId };
+export function fresh(preset: PresetId = "classic", itemId: string | null = null, rounds = 0, custom?: Plan): Timer {
+  const plan = planOf({ preset, custom });
+  const length = plan.focus * 60;
+  return { preset, ...(preset === "custom" ? { custom: plan } : {}), phase: "focus", length, left: length, endsAt: null, rounds, itemId };
 }
+
+/** The same timer, started over (keeps the preset, task and round count). */
+const again = (t: Timer) => fresh(t.preset, t.itemId, t.rounds, t.custom);
 
 export function remaining(t: Timer, now: number): number {
   return t.endsAt === null ? t.left : Math.max(0, Math.ceil((t.endsAt - now) / 1000));
@@ -54,21 +79,22 @@ export function pause(t: Timer, now: number): Timer {
  */
 export function tick(t: Timer, now: number): { timer: Timer; finished: Finished | null } {
   if (!running(t) || remaining(t, now) > 0) return { timer: t, finished: null };
-  return t.phase === "focus" ? toBreak(t, t.endsAt!, t.length / 60) : { timer: fresh(t.preset, t.itemId, t.rounds), finished: null };
+  return t.phase === "focus" ? toBreak(t, t.endsAt!, t.length / 60) : { timer: again(t), finished: null };
 }
 
 /** Stop a focus phase early. Time already spent counts if it's at least a minute. */
 export function finishEarly(t: Timer, now: number): { timer: Timer; finished: Finished | null } {
-  if (t.phase !== "focus") return { timer: fresh(t.preset, t.itemId, t.rounds), finished: null };
+  if (t.phase !== "focus") return { timer: again(t), finished: null };
   const spent = Math.floor((t.length - remaining(t, now)) / 60);
-  if (spent < 1) return { timer: fresh(t.preset, t.itemId, t.rounds), finished: null };
+  if (spent < 1) return { timer: again(t), finished: null };
   return toBreak(t, now, spent);
 }
 
 function toBreak(t: Timer, at: number, minutes: number): { timer: Timer; finished: Finished } {
   const rounds = t.rounds + 1;
-  const phase: Phase = rounds % PRESETS[t.preset].every === 0 ? "long" : "short";
-  const length = PRESETS[t.preset][phase] * 60;
+  const plan = planOf(t);
+  const phase: Phase = rounds % plan.every === 0 ? "long" : "short";
+  const length = plan[phase] * 60;
   return {
     timer: { ...t, phase, length, left: length, endsAt: at + length * 1000, rounds },
     finished: { minutes, itemId: t.itemId },
@@ -86,7 +112,9 @@ export function load(): Timer | null {
   try {
     const raw = localStorage.getItem(KEY);
     const t = raw ? (JSON.parse(raw) as Timer) : null;
-    return t && PRESETS[t.preset] ? t : null;
+    if (!t) return null;
+    if (t.preset === "custom") return t.custom ? t : null;
+    return t.preset in PRESETS ? t : null;
   } catch {
     return null;
   }
@@ -95,4 +123,19 @@ export function load(): Timer | null {
 export function save(t: Timer | null) {
   if (t) localStorage.setItem(KEY, JSON.stringify(t));
   else localStorage.removeItem(KEY);
+}
+
+const CUSTOM_KEY = "axiom:focus-custom";
+
+/** The lengths you last chose for Custom, so they're there next time. */
+export function lastCustom(): Plan {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? "null");
+    if (raw && typeof raw.focus === "number" && typeof raw.short === "number") return customPlan(raw.focus, raw.short);
+  } catch { /* fall through */ }
+  return customPlan(40, 8);
+}
+
+export function rememberCustom(plan: Plan) {
+  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify({ focus: plan.focus, short: plan.short })); } catch { /* private mode */ }
 }

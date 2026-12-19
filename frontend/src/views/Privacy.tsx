@@ -31,7 +31,7 @@ export function Privacy() {
           <ul>
             <li>On Axiom's server: copies of the messages and posts it read (sender, subject, date and up to 5,000 characters of text), what it worked out from them (dates, places, categories), and what you do in Axiom: tasks you add, things you mark done or dismiss, and focus sessions.</li>
             <li>Your Google sign-in token is stored encrypted. Your sign-in cookie is stored only as a one-way hash.</li>
-            <li>In your browser only: saved opportunities, checklist ticks and a running focus timer.</li>
+            <li>In your browser only: saved opportunities, checklist ticks, a running focus timer, your custom timer lengths and any music you add for focusing. Your music is never uploaded.</li>
             <li>If you choose "Use my location" on the school map, your location stays on your device. It is never sent to the server or saved.</li>
           </ul>
         </section>

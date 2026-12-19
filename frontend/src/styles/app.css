@@ -1509,3 +1509,33 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
   .focus-side { order: 2; }
   .focus-extras { order: 3; }
 }
+
+/* Focus: custom lengths and your own music. */
+.custom-lengths { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+.custom-lengths label { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px;
+  background: var(--midnight); font-size: 13px; font-weight: 700; color: var(--text-2); }
+.custom-lengths input { width: 58px; padding: 6px 8px; border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--cell); color: var(--porcelain); font: inherit; text-align: center; }
+.custom-lengths input:focus { outline: none; border-color: var(--iris-line); }
+.my-music { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.my-music-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.my-music-head h4 { font-size: 13px; font-weight: 800; color: var(--porcelain); }
+.my-music-add { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px;
+  border: 1px solid var(--line-2); font-size: 12.5px; font-weight: 700; color: var(--iris); }
+.my-music-add:hover { border-color: var(--iris-line); background: var(--iris-soft); }
+.track-list { display: grid; gap: 6px; list-style: none; padding: 0; max-height: 220px; overflow-y: auto; }
+.track-list li { display: flex; align-items: center; border-radius: 12px; border: 1px solid var(--line); background: var(--cell); }
+.track-list li.is-on { border-color: color-mix(in srgb, var(--iris) 55%, transparent); background: var(--iris-soft); }
+.track-play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; text-align: left;
+  font-size: 13px; color: var(--text-2); }
+.track-play span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track-play svg { flex: none; color: var(--iris); }
+.track-list li.is-on .track-play { color: var(--porcelain); }
+.track-remove { padding: 10px; color: var(--faint); border-radius: 10px; }
+.track-remove:hover { color: var(--rose); }
+
+/* Stat tiles on Focus (Today no longer uses them). */
+.glance-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.glance-row div { display: grid; gap: 2px; padding: 14px 16px; border-radius: 18px; background: var(--midnight); }
+.glance-row b { font-size: 26px; font-weight: 800; line-height: 1.1; }
+.glance-row span { font-size: 12.5px; color: var(--muted); }

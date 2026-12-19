@@ -5,7 +5,12 @@
  *
  * Brown noise is white noise smoothed into a deep rumble; pink noise is in
  * between; rain is filtered noise that swells gently, like a shower.
+ *
+ * Your own tracks (lib/music.ts) play through the same player: one thing at a
+ * time, one volume. They play in order and start over after the last one.
  */
+import * as music from "./music";
+
 export type SoundId = "brown" | "pink" | "rain";
 
 export const SOUNDS: { id: SoundId; label: string }[] = [
@@ -18,6 +23,10 @@ let ctx: AudioContext | null = null;
 let gain: GainNode | null = null;
 let nodes: AudioNode[] = [];
 let playing: SoundId | null = null;
+let track: string | null = null;       // id of your own track that's playing
+let audio: HTMLAudioElement | null = null;
+let order: string[] = [];              // your tracks, for "next"
+let request = 0;                       // a later play or stop cancels a track still loading
 let volume = 0.5;
 const listeners = new Set<() => void>();
 
@@ -28,8 +37,8 @@ export function subscribe(fn: () => void): () => void {
   return () => { listeners.delete(fn); };
 }
 
-export function current(): { playing: SoundId | null; volume: number } {
-  return { playing, volume };
+export function current(): { playing: SoundId | null; track: string | null; volume: number } {
+  return { playing, track, volume };
 }
 
 /** Ten seconds of noise, looped. */
@@ -101,7 +110,38 @@ export function play(id: SoundId): void {
   notify();
 }
 
+/** Play one of your tracks; when it ends the next one starts. */
+export async function playTrack(id: string, playlist: string[]): Promise<void> {
+  stop(false);
+  const mine = request;
+  order = playlist;
+  const file = await music.blob(id).catch(() => null);
+  if (mine !== request) return;
+  if (!file) { notify(); return; }
+  audio = new Audio(URL.createObjectURL(file));
+  audio.volume = volume;
+  audio.onended = () => {
+    const next = order[(order.indexOf(id) + 1) % order.length];
+    if (next) void playTrack(next, order);
+  };
+  track = id;
+  notify();
+  try {
+    await audio.play();
+  } catch {
+    stop(); // the browser refused (unsupported format): don't show it as playing
+  }
+}
+
 export function stop(announce = true): void {
+  request++;
+  if (audio) {
+    audio.onended = null;
+    audio.pause();
+    URL.revokeObjectURL(audio.src);
+    audio = null;
+  }
+  track = null;
   for (const node of nodes) {
     if (node instanceof AudioScheduledSourceNode) node.stop();
     node.disconnect();
@@ -116,5 +156,6 @@ export function stop(announce = true): void {
 export function setVolume(value: number): void {
   volume = Math.min(1, Math.max(0, value));
   if (gain && ctx) gain.gain.setTargetAtTime(volume, ctx.currentTime, 0.1);
+  if (audio) audio.volume = volume;
   notify();
 }

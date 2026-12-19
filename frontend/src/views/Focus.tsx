@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FocusSessionLog, FocusSummary, Item } from "../types";
 import { api } from "../api";
 import * as sounds from "../lib/sounds";
+import * as music from "../lib/music";
 import { byTask } from "../lib/focuslog";
 import { duration } from "../lib/dayview";
 import { Icon } from "../components/Icon";
 import { Axi } from "../components/Axi";
 import { cx } from "../components/ui";
-import { PRESETS, clock, fresh, remaining, running, type PresetId, type Timer } from "../lib/focus";
+import { LIMITS, PRESETS, clock, customPlan, fresh, lastCustom, planOf, rememberCustom, remaining, running, type Timer } from "../lib/focus";
 import { daySlots } from "../lib/day";
 import { ideasFor } from "../lib/dayview";
 import { presentTitle } from "../lib/present";
@@ -29,32 +30,119 @@ interface Props {
 const PHASE_LABEL = { focus: "Focus", short: "Short break", long: "Long break" } as const;
 const RING = 2 * Math.PI * 128;
 
-/** Brown noise, pink noise or rain, made in the browser. */
+/** Brown noise, pink noise or rain made in the browser, or your own music. */
 function SoundsCard() {
   const [state, setState] = useState(sounds.current);
+  const [tracks, setTracks] = useState<music.Track[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   useEffect(() => sounds.subscribe(() => setState(sounds.current())), []);
+  useEffect(() => { music.list().then(setTracks).catch(() => setTracks([])); }, []);
+
+  async function addFiles(files: FileList | null) {
+    if (!files?.length) return;
+    try {
+      const { added, problems } = await music.add([...files]);
+      setTracks(await music.list());
+      setNote(problems.length ? problems.join(" ") : `Added ${added} ${added === 1 ? "track" : "tracks"}.`);
+    } catch {
+      setNote("This browser couldn't save the music. Private browsing can block it.");
+    }
+    if (picker.current) picker.current.value = "";
+  }
+
+  async function removeTrack(id: string) {
+    if (state.track === id) sounds.stop();
+    await music.remove(id).catch(() => {});
+    setTracks(await music.list().catch(() => []));
+  }
+
+  const ids = tracks?.map((t) => t.id) ?? [];
+  const off = !state.playing && !state.track;
   return (
     <section className="focus-card">
       <h3 className="side-label">Focus sounds</h3>
       <div className="sound-options" role="radiogroup" aria-label="Focus sound">
-        <button role="radio" aria-checked={!state.playing} className={cx("sound-option", !state.playing && "is-on")} onClick={() => sounds.stop()}>
+        <button role="radio" aria-checked={off} className={cx("sound-option", off && "is-on")} onClick={() => sounds.stop()}>
           Off
         </button>
         {sounds.SOUNDS.map((s) => (
           <button key={s.id} role="radio" aria-checked={state.playing === s.id}
             className={cx("sound-option", state.playing === s.id && "is-on")} onClick={() => sounds.play(s.id)}>
-            {state.playing === s.id && <span className="sound-wave" aria-hidden="true"><i /><i /><i /></span>}
+            {state.playing === s.id && <Wave />}
             {s.label}
           </button>
         ))}
       </div>
+
+      <div className="my-music">
+        <div className="my-music-head">
+          <h4>Your music</h4>
+          <button className="my-music-add" onClick={() => picker.current?.click()}><Icon name="plus" size={14} />Add music</button>
+          <input ref={picker} type="file" accept="audio/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
+        </div>
+        {tracks && tracks.length > 0 ? (
+          <ul className="track-list" role="radiogroup" aria-label="Your music">
+            {tracks.map((t) => (
+              <li key={t.id} className={cx(state.track === t.id && "is-on")}>
+                <button role="radio" aria-checked={state.track === t.id} className="track-play"
+                  onClick={() => (state.track === t.id ? sounds.stop() : sounds.playTrack(t.id, ids))}>
+                  {state.track === t.id ? <Wave /> : <Icon name="play" size={13} />}
+                  <span>{t.name}</span>
+                </button>
+                <button className="track-remove" onClick={() => removeTrack(t.id)} aria-label={`Remove ${t.name}`} title="Remove">
+                  <Icon name="x" size={13} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : tracks && (
+          <p className="focus-card-note">Add calm songs or a study playlist from your device. They play one after another, on repeat.</p>
+        )}
+        {note && <p className="focus-card-note" role="status">{note}</p>}
+      </div>
+
       <label className="sound-volume">
         <span>Volume</span>
         <input type="range" min={0} max={1} step={0.05} value={state.volume}
           onChange={(e) => sounds.setVolume(Number(e.target.value))} aria-label="Sound volume" />
       </label>
-      <p className="focus-card-note">Made on your device, nothing downloaded. Keeps playing on other pages until you pick Off.</p>
+      <p className="focus-card-note">Sounds are made on your device. Your music stays in this browser and is never uploaded. Keeps playing on other pages until you pick Off.</p>
     </section>
+  );
+}
+
+function Wave() {
+  return <span className="sound-wave" aria-hidden="true"><i /><i /><i /></span>;
+}
+
+/** Your own focus and break minutes. */
+function CustomLengths({ timer, onChange }: { timer: Timer; onChange: (timer: Timer) => void }) {
+  const plan = planOf(timer);
+  const [focusMin, setFocusMin] = useState(String(plan.focus));
+  const [breakMin, setBreakMin] = useState(String(plan.short));
+  useEffect(() => { setFocusMin(String(plan.focus)); setBreakMin(String(plan.short)); }, [plan.focus, plan.short]);
+
+  const apply = (f: string, b: string) => {
+    const next = customPlan(Number(f), Number(b));
+    rememberCustom(next);
+    onChange(fresh("custom", timer.itemId, timer.rounds, next));
+  };
+  return (
+    <form className="custom-lengths" onSubmit={(e) => { e.preventDefault(); apply(focusMin, breakMin); }}>
+      <label>
+        <span>Focus</span>
+        <input type="number" inputMode="numeric" min={LIMITS.focus[0]} max={LIMITS.focus[1]} value={focusMin}
+          onChange={(e) => setFocusMin(e.target.value)} onBlur={() => apply(focusMin, breakMin)} aria-label="Focus minutes" />
+        <span className="muted">min</span>
+      </label>
+      <label>
+        <span>Break</span>
+        <input type="number" inputMode="numeric" min={LIMITS.short[0]} max={LIMITS.short[1]} value={breakMin}
+          onChange={(e) => setBreakMin(e.target.value)} onBlur={() => apply(focusMin, breakMin)} aria-label="Break minutes" />
+        <span className="muted">min</span>
+      </label>
+    </form>
   );
 }
 
@@ -122,7 +210,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
   const left = remaining(timer, now);
   const isRunning = running(timer);
   const idle = timer.phase === "focus" && !isRunning && left === timer.length;
-  const preset = PRESETS[timer.preset];
+  const preset = planOf(timer);
 
   // Things worth focusing on: today's open items first, then upcoming deadlines.
   const choices = useMemo(() => {
@@ -173,14 +261,20 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
           </div>
 
           <div className="seg focus-presets" role="radiogroup" aria-label="Timer length">
-            {(Object.keys(PRESETS) as PresetId[]).map((id) => (
+            {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((id) => (
               <button key={id} role="radio" aria-checked={timer.preset === id} disabled={!idle}
                 className={cx(timer.preset === id && "is-on")}
                 onClick={() => onChange(fresh(id, timer.itemId, timer.rounds))}>
                 {PRESETS[id].label}
               </button>
             ))}
+            <button role="radio" aria-checked={timer.preset === "custom"} disabled={!idle}
+              className={cx(timer.preset === "custom" && "is-on")}
+              onClick={() => timer.preset !== "custom" && onChange(fresh("custom", timer.itemId, timer.rounds, lastCustom()))}>
+              {timer.preset === "custom" ? preset.label : "Custom"}
+            </button>
           </div>
+          {timer.preset === "custom" && idle && <CustomLengths timer={timer} onChange={onChange} />}
         </section>
 
         <div className="focus-extras">

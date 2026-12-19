@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, type Account } from "../api";
+import * as music from "../lib/music";
+import * as sounds from "../lib/sounds";
 import { Icon } from "./Icon";
 import "../styles/account.css";
 
@@ -37,6 +39,8 @@ export function AccountDialog({ account, open, onClose, onSignOut }: Props) {
       await api.deleteAccount();
       // The server has forgotten this account; forget the browser copies too.
       try { localStorage.clear(); } catch { /* storage blocked: nothing to clear */ }
+      sounds.stop();
+      await music.clearAll();
       window.location.assign("/?deleted=1");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't delete your data. Nothing was deleted, try again.");
