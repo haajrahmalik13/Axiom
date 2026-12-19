@@ -360,6 +360,7 @@ export default function App() {
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
             onDismissWelcome={() => setWelcome(false)}
             onNavigate={navigate}
+            onSpace={openSpace}
             onStatus={setStatus}
             onAdd={setComposer}
             onFocus={focusOn}

@@ -6,6 +6,8 @@ import { SchoolModel } from "../components/SchoolModel";
 import "../styles/today.css";
 import { ConflictCard } from "../components/ConflictCard";
 import { ScheduleConflicts } from "../components/ScheduleConflicts";
+import { ApplicationsBanner, AtSchool } from "../components/SchoolLife";
+import { applications, happenings } from "../lib/schoolLife";
 import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO, longDate } from "../lib/time";
 import { endMinutes, isNoise, presentTitle } from "../lib/present";
@@ -30,6 +32,7 @@ interface Props {
   onFocus: (id: string) => void;
   onDirections: (place?: Place) => void;
   onNavigate: (view: View) => void;
+  onSpace: (id: string) => void;
   onReviewFiltered: () => void;
   proposals: Proposal[];
   deciding: string | null;
@@ -63,7 +66,7 @@ function dayWord(date: string, today: string): string {
 }
 
 export function Today({
-  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onDirections, onReviewFiltered,
+  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
   proposals, deciding, onDecide,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
@@ -111,6 +114,9 @@ export function Today({
   }, [items, days]);
   const quietWeek = days.every(d => !d.slots.length);
   const soFar = useMemo(() => buildRecap(items, null, weekStart(today), today), [items, today]);
+  // School life: leadership applications go on top; spirit days and events in the side column.
+  const openApplications = useMemo(() => applications(items, today), [items, today]);
+  const atSchool = useMemo(() => happenings(items, today), [items, today]);
   return (
     <div className="view today-v">
       {welcome && (
@@ -138,6 +144,7 @@ export function Today({
 
       <div className="today-layout">
         <div className="day-plan">
+          <ApplicationsBanner list={openApplications} today={today} onOpen={onOpen} />
           {update && (
             <div className="today-update">
               <ConflictCard proposal={update} today={today} busy={deciding === update.id}
@@ -217,6 +224,7 @@ export function Today({
         </div>
 
         <aside className="day-tools" aria-label="Student tools">
+          <AtSchool list={atSchool} today={today} onOpen={onOpen} onAll={() => onSpace("school")} />
           <section className="campus">
             <button className="map-link" onClick={() => onDirections(nextRoom)}>
               <span className="campus-art">

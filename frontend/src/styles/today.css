@@ -114,3 +114,49 @@
   .day-agenda .tl-check { width: 29px; height: 29px; }
   .day-agenda .tl-title { font-size: 15px; }
 }
+
+/* ---------- School life ---------- */
+
+.apps-banner {
+  border-radius: 22px; padding: 16px 18px 8px;
+  background: linear-gradient(135deg, rgba(255, 195, 122, 0.16), rgba(255, 143, 163, 0.08));
+  border: 1px solid rgba(255, 195, 122, 0.38);
+}
+.apps-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.apps-head b { font-size: 15.5px; }
+.apps-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--amber-soft); color: var(--amber); }
+.apps-banner > button {
+  width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
+  text-align: left; padding: 10px 0; border-top: 1px solid rgba(255, 195, 122, 0.16);
+}
+.apps-banner > button:hover .apps-title { color: var(--amber); }
+.apps-role { font-size: 12px; font-weight: 700; color: var(--obsidian); background: var(--amber); padding: 3px 8px; border-radius: 999px; }
+.apps-title { font-weight: 650; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apps-due { font-size: 13px; color: var(--text-2); }
+.apps-due.is-soon { color: var(--rose); font-weight: 700; }
+
+.at-school { background: var(--midnight); border: 1px solid var(--line); padding: 20px 20px 14px; border-radius: 22px; }
+.at-school-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.at-school-head h3 { margin: 0; }
+.at-school-day { padding: 8px 0 2px; }
+.at-school-day > small { display: block; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .02em; margin-bottom: 4px; }
+.at-school-day > button { width: 100%; display: flex; align-items: flex-start; gap: 11px; text-align: left; padding: 7px 0; }
+.at-school-day > button:hover b { color: var(--iris); }
+.at-school-icon {
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+  background: var(--iris-soft); color: var(--iris);
+}
+.is-spirit .at-school-icon { background: var(--rose-soft); color: var(--rose); }
+.is-food .at-school-icon { background: var(--amber-soft); color: var(--amber); }
+.is-sports .at-school-icon { background: var(--jade-soft); color: var(--jade); }
+.at-school-text { min-width: 0; padding-top: 3px; }
+.at-school-text b { display: block; font-size: 14px; }
+.at-school-text small { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 2px; line-height: 1.4; }
+.at-school-empty { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 8px 0 6px; }
+@media (max-width: 640px) {
+  .apps-banner > button { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "role due" "title title"; row-gap: 6px; }
+  .apps-role { grid-area: role; justify-self: start; }
+  .apps-due { grid-area: due; justify-self: end; }
+  .apps-title { grid-area: title; white-space: normal; }
+  .apps-banner > button > svg { display: none; }
+}

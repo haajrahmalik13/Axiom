@@ -206,6 +206,24 @@ Without credentials Axiom still works, using rule-based analysis only.
 Settings (environment variables): `AXIOM_MODEL` (default `claude-opus-5-5`),
 `AXIOM_AI_EFFORT` (default `low`).
 
+### School life on Today
+
+Today shows what's happening at school, worked out from posts Axiom already
+has (`frontend/src/lib/schoolLife.ts`), with AI analysis or without it:
+
+- **Applications open** sits at the top of Today: TSAC, executive, president,
+  Prime Minister, grade rep and ambassador calls. A post counts when it names
+  such a role and asks students to apply, run or be nominated. It shows until
+  its deadline passes. A post without a deadline shows for three weeks, marked
+  "No deadline found · check the post".
+- **At PETHS** lists the next seven days of spirit days, food sales, shows and
+  games. Morning slides and TSAC posts count; a club's own meeting stays on the
+  club's page, but a club's bake sale is for everyone. One slide can announce
+  several days ("TODAY is WINTER GEAR WEDNESDAY! … TOMORROW is JERSEY THURSDAY
+  so dress in sports gear!"), so each named theme day is dated from when the
+  slide was posted, with what to wear. Posts with no findable date aren't shown.
+  **School news** opens the School page under Classes & clubs.
+
 ### Study help
 
 **Study** (key `0`) lists the student's Classroom classes. Each class shows its
