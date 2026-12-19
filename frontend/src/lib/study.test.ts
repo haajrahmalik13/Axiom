@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
 import {
+  matchCards, mixedReview, readiness, streakOf,
   PERSONAL, RESOURCES, choicesFor, classPosts, courseCode, deckNames, deckStats, dueCards, gradeOf, parseCards,
   resourcesFor, sameAnswer, scoreLine, shuffle, studyClasses, studyPlan, subjectOf, type Card,
 } from "./study";
@@ -142,5 +143,39 @@ describe("test plan", () => {
       item({ course: "MPM2D", title: "other" }),
     ], "ENG2D");
     expect(posts.map((p) => p.title)).toEqual(["new", "old"]);
+  });
+});
+
+describe("habits", () => {
+  const day = (d: string, reviews = 5) => ({ day: d, reviews, right: reviews });
+  it("counts a streak through yesterday until today is done", () => {
+    const days = [day("2026-12-15"), day("2026-12-17"), day("2026-12-18")];
+    expect(streakOf(days, "2026-12-19")).toEqual({ current: 2, best: 2, doneToday: false });
+    expect(streakOf([...days, day("2026-12-19")], "2026-12-19")).toEqual({ current: 3, best: 3, doneToday: true });
+    expect(streakOf(days, "2026-12-20").current).toBe(0);
+    expect(streakOf([day("2026-11-01"), day("2026-11-02"), day("2026-11-03"), day("2026-12-19")], "2026-12-19")).toEqual({ current: 1, best: 3, doneToday: true });
+  });
+
+  it("measures readiness from boxes", () => {
+    expect(readiness([])).toBe(0);
+    expect(readiness([card({ front: "a", back: "1", box: 5 }), card({ front: "b", back: "2", box: 0 })])).toBe(50);
+  });
+
+  it("mixes due cards across decks", () => {
+    const cards = [
+      card({ front: "a1", back: "x", deck: "A", due: "2026-12-19" }), card({ front: "a2", back: "x", deck: "A", due: "2026-12-19" }),
+      card({ front: "a3", back: "x", deck: "A", due: "2026-12-19" }), card({ front: "b1", back: "y", deck: "B", due: "2026-12-18" }),
+      card({ front: "b2", back: "y", deck: "B", due: "2026-12-30" }),
+    ];
+    const mixed = mixedReview(cards, "2026-12-19", 30, () => 0.3);
+    expect(mixed).toHaveLength(4);
+    expect(mixed.map((c) => c.deck)).toEqual(["A", "B", "A", "A"]);
+  });
+
+  it("picks Match pairs whose fronts and backs are all different", () => {
+    const deck = [card({ front: "a", back: "1" }), card({ front: "b", back: "1" }), card({ front: "c", back: "2" }), card({ front: "d", back: "3" })];
+    const picked = matchCards(deck, 6, () => 0.5);
+    expect(new Set(picked.map((c) => c.back)).size).toBe(picked.length);
+    expect(picked).toHaveLength(3);
   });
 });

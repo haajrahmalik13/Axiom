@@ -1,5 +1,5 @@
 import type { GoogleCalendarResult } from "./lib/gcal";
-import type { Card } from "./lib/study";
+import type { Card, StudyDay } from "./lib/study";
 import type { ClubList, SchoolEvents } from "./lib/trudeau";
 import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
@@ -62,6 +62,7 @@ export const api = {
   schoolClubs: () => request<ClubList>("/school/clubs"),
   schoolEvents: (start: string, end: string) => request<SchoolEvents>(`/school/events?start=${start}&end=${end}`),
   studyCards: () => request<Card[]>("/study/cards"),
+  studyActivity: (since: string) => request<StudyDay[]>(`/study/activity?since=${since}`),
   addCards: (deck: string, day: string, cards: { front: string; back: string }[]) =>
     request<Card[]>("/study/cards", { method: "POST", body: JSON.stringify({ deck, day, cards }) }),
   editCard: (id: string, front: string, back: string) =>

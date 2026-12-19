@@ -250,3 +250,75 @@ export function classPosts(items: Item[], course: string): Item[] {
   return items.filter((i) => i.course === course && !i.merged_into && i.status !== "dismissed")
     .sort((a, b) => b.date_posted.localeCompare(a.date_posted));
 }
+
+// ---------- Habits: daily goal, streaks, readiness ----------
+
+export const DAILY_GOAL = 20;
+export interface StudyDay { day: string; reviews: number; right: number }
+
+const dayBefore = (iso: string) => {
+  const d = new Date(iso + "T12:00:00");
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().slice(0, 10);
+};
+
+/**
+ * Days in a row with at least one card answered. Today not done yet doesn't
+ * break the streak: it still counts from yesterday until the day is over.
+ */
+export function streakOf(days: StudyDay[], today: string): { current: number; best: number; doneToday: boolean } {
+  const studied = new Set(days.filter((d) => d.reviews > 0).map((d) => d.day));
+  const doneToday = studied.has(today);
+  let current = 0;
+  for (let d = doneToday ? today : dayBefore(today); studied.has(d); d = dayBefore(d)) current++;
+  let best = 0;
+  let run = 0;
+  let last = "";
+  for (const d of [...studied].sort()) {
+    run = last && dayBefore(d) === last ? run + 1 : 1;
+    best = Math.max(best, run);
+    last = d;
+  }
+  return { current, best: Math.max(best, current), doneToday };
+}
+
+/** How well a deck is known, 0–100: each card counts by its box (new 0, mastered 100). */
+export function readiness(cards: Card[]): number {
+  if (!cards.length) return 0;
+  return Math.round((cards.reduce((sum, c) => sum + Math.min(c.box, 5), 0) / (cards.length * 5)) * 100);
+}
+
+/** About 8 seconds a card. */
+export const minutesFor = (count: number) => Math.max(1, Math.round((count * 8) / 60));
+
+/** Due cards from every deck, mixed so the same class doesn't come twice in a row when it can be helped. */
+export function mixedReview(cards: Card[], today: string, limit = 30, random = Math.random): Card[] {
+  const byDeck = new Map<string, Card[]>();
+  for (const c of shuffle(dueCards(cards, today), random)) byDeck.set(c.deck, [...(byDeck.get(c.deck) ?? []), c]);
+  const out: Card[] = [];
+  let last = "";
+  while (out.length < limit && [...byDeck.values()].some((l) => l.length)) {
+    const decks = [...byDeck.entries()].filter(([, l]) => l.length).sort((a, b) => b[1].length - a[1].length);
+    const [name, list] = decks.find(([d]) => d !== last) ?? decks[0];
+    out.push(list.shift()!);
+    last = name;
+  }
+  return out;
+}
+
+/** Up to `pairs` cards for Match, each with a different front and back so every tile has one partner. */
+export function matchCards(deck: Card[], pairs = 6, random = Math.random): Card[] {
+  const fronts = new Set<string>();
+  const backs = new Set<string>();
+  const picked: Card[] = [];
+  for (const c of shuffle(deck, random)) {
+    const f = c.front.trim().toLowerCase();
+    const b = c.back.trim().toLowerCase();
+    if (fronts.has(f) || backs.has(b) || fronts.has(b) || backs.has(f)) continue;
+    fronts.add(f);
+    backs.add(b);
+    picked.push(c);
+    if (picked.length === pairs) break;
+  }
+  return picked;
+}

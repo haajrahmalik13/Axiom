@@ -88,3 +88,13 @@ class StudyCard(Base):
     wrong = Column(Integer, nullable=False, default=0)
     created_at = Column(String, nullable=False)
     reviewed_on = Column(String)
+
+
+class StudyDay(Base):
+    """How many cards the student answered on one of their days, for streaks and the daily goal."""
+    __tablename__ = "study_days"
+
+    user_id = Column(String, primary_key=True)
+    day = Column(String, primary_key=True)              # the student's local date, YYYY-MM-DD
+    reviews = Column(Integer, nullable=False, default=0)
+    right = Column(Integer, nullable=False, default=0)

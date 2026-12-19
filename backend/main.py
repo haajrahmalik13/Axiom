@@ -419,6 +419,12 @@ def _own_card(db, user, card_id):
     return card
 
 
+@app.get("/study/activity")
+def study_activity(since: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Cards answered per day from a date on, for the streak and daily goal."""
+    return cards.activity(db, user.id, since)
+
+
 @app.get("/study/cards")
 def study_cards(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return cards.list_cards(db, user.id)

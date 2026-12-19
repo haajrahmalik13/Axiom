@@ -31,9 +31,9 @@ export function Privacy() {
         <section>
           <h2>What it keeps, and where</h2>
           <ul>
-            <li>On Axiom's server: copies of the messages and posts it read (sender, subject, date and up to 5,000 characters of text), what it worked out from them (dates, places, categories), and what you do in Axiom: tasks you add, things you mark done or dismiss, focus sessions, and the Study Hub flashcards you write with how well you know each one.</li>
+            <li>On Axiom's server: copies of the messages and posts it read (sender, subject, date and up to 5,000 characters of text), what it worked out from them (dates, places, categories), and what you do in Axiom: tasks you add, things you mark done or dismiss, focus sessions, the Study Hub flashcards you write with how well you know each one, and how many cards you answered each day.</li>
             <li>Your Google sign-in token is stored encrypted. Your sign-in cookie is stored only as a one-way hash.</li>
-            <li>In your browser only: saved opportunities, checklist ticks, a running focus timer, your custom timer lengths, and any music you add for focusing. Your music is never uploaded.</li>
+            <li>In your browser only: saved opportunities, checklist ticks, a running focus timer, your custom timer lengths, any music you add for focusing, and your best Match times. Your music is never uploaded.</li>
             <li>The school map and Walk with camera process phone location, motion and camera images on your device. Axiom never saves or uploads these readings or scans. Hiding or leaving the page stops tracking. The starting place and destination you choose on the map appear in the walking link and may appear in browser history or server logs.</li>
           </ul>
         </section>

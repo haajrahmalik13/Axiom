@@ -248,7 +248,16 @@ tsac.ca and the school's Athletics page, checked December 19, 2026.
 
 ### Study Hub
 
-**Study Hub** (key `0`) works without AI. It has a deck for each Classroom class
+**Study Hub** (key `0`) works without AI. At the top, **Today** shows:
+
+- a daily goal ring (20 cards) and one button that reviews every due card,
+  mixed across classes, which helps recall more than one subject at a time;
+- a **streak**: days in a row with at least one card answered, with this week's
+  days. Not studying yet today doesn't break it until the day is over;
+- the **exam countdown** from the school calendar, and how ready each class is
+  (each card counts by its box, new 0% to mastered 100%).
+
+Below that is a deck for each Classroom class
 plus **Personal**. The subject and grade come from the Ontario course code in
 the class name (`ENG2D1-3` is Grade 10 English), or from words like "Chemistry".
 Each deck has five tabs:
@@ -258,18 +267,26 @@ Each deck has five tabs:
   options are answers from your own deck, so it needs 4 cards) and **Type it**
   (forgives case, accents, punctuation, "the/a" and one typo in longer answers,
   with an **I was right** button when the check is too strict). A missed card
-  comes back once at the end of the round.
+  comes back once at the end of the round. Keys: Space flips, 1 and 2 answer,
+  1–4 pick a choice, Enter goes on. Three right in a row shows a streak counter,
+  and the end of a round lists the cards you missed with **Practise the N missed**.
+  **Match** is a timed game: pair 6 terms with their answers, with 1 second
+  added for a wrong pair. Best times are kept in this browser per deck. It
+  doesn't change when cards come back.
 - **Cards**: write cards one at a time, or paste a list with one card per line
   (`term - meaning`, `term: meaning`, `term = meaning` or a tab, as copied from
   a spreadsheet). Edit or delete any card.
 - **Test plan**: for each upcoming test from Classroom, or one you type in, it
   suggests short sessions 7, 4, 2 and 1 days before and can add them to your
   schedule as tasks (`Study: Unit 3 test`). Nothing is added until you press it.
+  When the school calendar has exams coming, each class also gets an exam plan
+  counted back from the first day of exams.
 - **Class posts**: that class's Classroom posts, newest first.
 - **Resources**: free links for the subject and six study tips.
 
 Cards are stored on the server per account (`backend/cards.py`, table
-`study_cards`) and removed by Delete my data. Scheduling is a Leitner system:
+`study_cards`), with a count of cards answered per day for the streak
+(table `study_days`, `GET /study/activity?since=`). Delete my data removes both. Scheduling is a Leitner system:
 a right answer moves the card up a box (due again in 1, 3, 7, 14, then 30 days),
 a wrong one sends it back to box 1 for tomorrow. Dates are the student's own
 local dates, sent by the browser.

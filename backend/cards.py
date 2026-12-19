@@ -17,7 +17,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.orm import Session
 
-from backend.models import StudyCard
+from backend.models import StudyCard, StudyDay
 
 # Days until the next review, by box after a right answer.
 INTERVALS = {1: 1, 2: 3, 3: 7, 4: 14, 5: 30}
@@ -109,6 +109,19 @@ def review(db: Session, card: StudyCard, data: Review) -> dict:
     else:
         card.wrong += 1
     card.reviewed_on = data.day.isoformat()
+    log = db.get(StudyDay, (card.user_id, data.day.isoformat()))
+    if log is None:
+        log = StudyDay(user_id=card.user_id, day=data.day.isoformat(), reviews=0, right=0)
+        db.add(log)
+    log.reviews += 1
+    log.right += data.result == "right"
     db.commit()
     return as_dict(card)
+
+
+def activity(db: Session, user_id: str, since: date) -> list[dict]:
+    """Days from `since` on when the student answered cards, oldest first."""
+    rows = (db.query(StudyDay).filter(StudyDay.user_id == user_id, StudyDay.day >= since.isoformat())
+            .order_by(StudyDay.day).all())
+    return [{"day": r.day, "reviews": r.reviews, "right": r.right} for r in rows]
 

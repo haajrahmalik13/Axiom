@@ -11,7 +11,7 @@ from sqlalchemy.pool import StaticPool
 from backend import accounts, cards, main
 from backend.accounts import current_user
 from backend.database import Base, get_db
-from backend.models import StudyCard, User
+from backend.models import StudyCard, StudyDay, User
 
 ME = User(id="u1", email="a@example.com", created_at="2026-12-19")
 OTHER = User(id="u2", email="b@example.com", created_at="2026-12-19")
@@ -87,11 +87,27 @@ def test_each_student_sees_and_changes_only_their_own_cards(client, db):
 
 
 def test_delete_my_data_removes_cards(client, db, monkeypatch):
-    add(client, ("a", "b"))
+    made = add(client, ("a", "b")).json()
+    client.post(f"/study/cards/{made[0]['id']}/review", json={"result": "right", "day": DAY})
     db.add(OTHER)
     db.add(User(id="u1", email="a@example.com", created_at="2026-12-19"))
     db.commit()
     monkeypatch.setattr(accounts.google_auth, "revoke", lambda token: False)
     counts = accounts.delete_account(db, db.get(User, "u1"))
-    assert counts["study_cards"] == 1
-    assert db.query(StudyCard).count() == 0
+    assert counts["study_cards"] == 1 and counts["study_days"] == 1
+    assert db.query(StudyCard).count() == 0 and db.query(StudyDay).count() == 0
+
+
+def test_answers_are_counted_per_day_for_streaks(client, db):
+    made = add(client, ("a", "1"), ("b", "2")).json()
+    client.post(f"/study/cards/{made[0]['id']}/review", json={"result": "right", "day": DAY})
+    client.post(f"/study/cards/{made[1]['id']}/review", json={"result": "wrong", "day": DAY})
+    client.post(f"/study/cards/{made[1]['id']}/review", json={"result": "right", "day": "2026-12-20"})
+    assert client.get("/study/activity?since=2026-12-19").json() == [
+        {"day": "2026-12-19", "reviews": 2, "right": 1},
+        {"day": "2026-12-20", "reviews": 1, "right": 1},
+    ]
+    assert client.get("/study/activity?since=2026-12-20").json()[0]["day"] == "2026-12-20"
+    db.add(StudyDay(user_id="u2", day=DAY, reviews=9, right=9))
+    db.commit()
+    assert len(client.get("/study/activity?since=2026-12-01").json()) == 2
