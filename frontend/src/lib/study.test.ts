@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
 import {
-  RESOURCES, addMistake, courseCode, gradeOf, loadMistakes, removeMistake, resourcesFor, scoreLine,
-  studyClasses, subjectOf, type Mistake,
+  PERSONAL, RESOURCES, choicesFor, classPosts, courseCode, deckNames, deckStats, dueCards, gradeOf, parseCards,
+  resourcesFor, sameAnswer, scoreLine, shuffle, studyClasses, studyPlan, subjectOf, type Card,
 } from "./study";
 
 const item = (over: Partial<Item>): Item => ({
@@ -57,32 +57,90 @@ describe("resources", () => {
   });
 });
 
-describe("mistakes", () => {
-  const memory = () => {
-    const data = new Map<string, string>();
-    return { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
-  };
-  const mistake = (question: string, course = "MPM2D"): Mistake => ({
-    question, choices: ["a", "b", "c", "d"], answer: 1, explanation: "", skill: "", course, topic: "t", saved: "2026-12-19",
+const card = (over: Partial<Card>): Card => ({
+  id: Math.random().toString(36), deck: "SNC2D", front: "f", back: "b", box: 0, due: "2026-12-19",
+  right: 0, wrong: 0, reviewed_on: null, ...over,
+});
+// A fixed "random" source so shuffles repeat.
+const seeded = (seed = 1) => () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+
+describe("decks", () => {
+  it("lists classes, then other decks with cards, then Personal", () => {
+    const classes = studyClasses([item({ course: "MPM2D Math" })], "2026-12-19");
+    const cards = [card({ deck: "Driving test" }), card({ deck: "MPM2D Math" }), card({ deck: PERSONAL })];
+    expect(deckNames(classes, cards)).toEqual(["MPM2D Math", "Driving test", PERSONAL]);
   });
-  it("keeps the newest first without repeats, and forgets one answered right", () => {
-    const store = memory();
-    addMistake(mistake("Q1"), store);
-    addMistake(mistake("Q2"), store);
-    addMistake(mistake("Q1"), store);
-    addMistake(mistake("Q1", "ENG2D"), store);
-    expect(loadMistakes(store).map(m => m.question + m.course)).toEqual(["Q1ENG2D", "Q1MPM2D", "Q2MPM2D"]);
-    removeMistake({ course: "MPM2D", question: "Q1" }, store);
-    expect(loadMistakes(store).map(m => m.question + m.course)).toEqual(["Q1ENG2D", "Q2MPM2D"]);
+  it("counts due, new and mastered cards, and puts shaky due cards first", () => {
+    const cards = [
+      card({ id: "a", box: 3, due: "2026-12-18" }), card({ id: "b", box: 0 }),
+      card({ id: "c", box: 5, due: "2027-01-10" }), card({ id: "d", box: 1, due: "2026-12-19" }),
+    ];
+    expect(deckStats(cards, "2026-12-19")).toEqual({ total: 4, due: 3, fresh: 1, mastered: 1 });
+    expect(dueCards(cards, "2026-12-19").map((c) => c.id)).toEqual(["b", "d", "a"]);
   });
-  it("survives broken or missing storage", () => {
-    const store = memory();
-    store.setItem("axiom.study.mistakes", "{not json");
-    expect(loadMistakes(store)).toEqual([]);
-    expect(loadMistakes(null)).toEqual([]);
+});
+
+describe("pasting a list", () => {
+  it("splits each line at a tab, dash, colon or equals sign, whichever comes first", () => {
+    const { cards, skipped } = parseCards(
+      "Mitochondria\tMakes ATP\nRibosome - builds proteins\nCell: the basic unit - of life\n\nE = mc squared\njust a note\n",
+    );
+    expect(cards).toEqual([
+      { front: "Mitochondria", back: "Makes ATP" },
+      { front: "Ribosome", back: "builds proteins" },
+      { front: "Cell", back: "the basic unit - of life" },
+      { front: "E", back: "mc squared" },
+    ]);
+    expect(skipped).toBe(1);
+  });
+  it("keeps hyphenated words and times together", () => {
+    expect(parseCards("Self-esteem - how you value yourself").cards[0].front).toBe("Self-esteem");
+    expect(parseCards("https://example.com").cards).toEqual([]);
+  });
+});
+
+describe("quizzes from your cards", () => {
+  const deck = ["ATP", "Proteins", "Glucose", "DNA", "Lipids"].map((back, i) => card({ id: String(i), back }));
+  it("gives four different choices including the answer", () => {
+    const choices = choicesFor(deck[0], deck, seeded())!;
+    expect(choices).toHaveLength(4);
+    expect(new Set(choices).size).toBe(4);
+    expect(choices).toContain("ATP");
+  });
+  it("needs at least three other answers", () => {
+    expect(choicesFor(deck[0], deck.slice(0, 3))).toBeNull();
+    expect(choicesFor(deck[0], [...deck.slice(0, 3), card({ back: "atp." })])).toBeNull();
+  });
+  it("marks typed answers fairly", () => {
+    expect(sameAnswer("the mitochondria", "Mitochondria")).toBe(true);
+    expect(sameAnswer("mitocondria", "Mitochondria")).toBe(true);   // one typo
+    expect(sameAnswer("Écosystème", "ecosysteme")).toBe(true);
+    expect(sameAnswer("DNA", "RNA")).toBe(false);                   // short answers must be exact
+    expect(sameAnswer("", "x")).toBe(false);
+  });
+  it("shuffles without losing anything", () => {
+    expect(shuffle([1, 2, 3, 4], seeded()).sort()).toEqual([1, 2, 3, 4]);
   });
   it("words the score", () => {
     expect(scoreLine(5, 5)).toMatch(/Perfect/);
-    expect(scoreLine(1, 5)).toMatch(/more practice/);
+    expect(scoreLine(1, 5)).toMatch(/tomorrow/);
+  });
+});
+
+describe("test plan", () => {
+  it("spaces study days before the test and skips past ones", () => {
+    expect(studyPlan("2027-01-15", "2026-12-19")).toEqual(["2027-01-08", "2027-01-11", "2027-01-13", "2027-01-14"]);
+    expect(studyPlan("2026-12-22", "2026-12-19")).toEqual(["2026-12-20", "2026-12-21"]);
+    expect(studyPlan("2026-12-19", "2026-12-19")).toEqual(["2026-12-19"]);
+    expect(studyPlan("2026-12-01", "2026-12-19")).toEqual([]);
+  });
+  it("lists a class's own posts, newest first", () => {
+    const posts = classPosts([
+      item({ course: "ENG2D", title: "old", date_posted: "2026-12-01" }),
+      item({ course: "ENG2D", title: "new", date_posted: "2026-12-15" }),
+      item({ course: "ENG2D", title: "gone", status: "dismissed" }),
+      item({ course: "MPM2D", title: "other" }),
+    ], "ENG2D");
+    expect(posts.map((p) => p.title)).toEqual(["new", "old"]);
   });
 });

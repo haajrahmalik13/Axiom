@@ -224,24 +224,36 @@ has (`frontend/src/lib/schoolLife.ts`), with AI analysis or without it:
   slide was posted, with what to wear. Posts with no findable date aren't shown.
   **School news** opens the School page under Classes & clubs.
 
-### Study help
+### Study Hub
 
-**Study** (key `0`) lists the student's Classroom classes. Each class shows its
-upcoming tests and assignments, a topic box for a practice quiz, and free
-resources for its subject. The subject and grade come from the Ontario course
-code in the class name (`ENG2D1-3` is Grade 10 English), or from words like
-"Chemistry" when there's no code.
+**Study Hub** (key `0`) works without AI. It has a deck for each Classroom class
+plus **Personal**. The subject and grade come from the Ontario course code in
+the class name (`ENG2D1-3` is Grade 10 English), or from words like "Chemistry".
+Each deck has five tabs:
 
-`POST /study/quiz` (`backend/study.py`) asks Claude for 5 or 10 multiple-choice
-questions at the course's grade, each with an explanation and the skill tested.
-**Practise for this** on an upcoming test sends that post's id: the server reads
-the post from the student's own data and gives it to Claude as class material,
-so the quiz matches what the teacher posted. Malformed questions are dropped.
-Quizzes aren't stored. Questions answered wrong are kept in the browser to
-**Review**, and leave the list once answered right. Each student gets 30 quizzes
-a day (`AXIOM_STUDY_DAILY_LIMIT`); `AXIOM_STUDY_EFFORT` defaults to `medium`.
-Without Claude credentials the page still shows classes and resources and says
-quizzes need `ant auth login`.
+- **Practise**: rounds of up to 20 cards, cards due today first. Three modes:
+  **Flip** (say it, then mark Got it / Not yet), **Multiple choice** (the other
+  options are answers from your own deck, so it needs 4 cards) and **Type it**
+  (forgives case, accents, punctuation, "the/a" and one typo in longer answers,
+  with an **I was right** button when the check is too strict). A missed card
+  comes back once at the end of the round.
+- **Cards**: write cards one at a time, or paste a list with one card per line
+  (`term - meaning`, `term: meaning`, `term = meaning` or a tab, as copied from
+  a spreadsheet). Edit or delete any card.
+- **Test plan**: for each upcoming test from Classroom, or one you type in, it
+  suggests short sessions 7, 4, 2 and 1 days before and can add them to your
+  schedule as tasks (`Study: Unit 3 test`). Nothing is added until you press it.
+- **Class posts**: that class's Classroom posts, newest first.
+- **Resources**: free links for the subject and six study tips.
+
+Cards are stored on the server per account (`backend/cards.py`, table
+`study_cards`) and removed by Delete my data. Scheduling is a Leitner system:
+a right answer moves the card up a box (due again in 1, 3, 7, 14, then 30 days),
+a wrong one sends it back to box 1 for tomorrow. Dates are the student's own
+local dates, sent by the browser.
+
+`POST /study/quiz` (`backend/study.py`, AI practice quizzes from Claude) is kept
+for later but the page doesn't use it yet.
 
 Every resource link was checked to load on December 19, 2026 (Khan Academy,
 OpenStax, PhET, Desmos, Purdue OWL, IDÉLLO, TVO Learn, the Ontario curriculum).

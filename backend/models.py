@@ -67,3 +67,24 @@ class FocusSession(Base):
     minutes = Column(Integer, nullable=False)
     item_id = Column(String)                          # what they focused on, if anything
     finished_at = Column(String, nullable=False)
+
+
+class StudyCard(Base):
+    """A flashcard the student wrote, in a deck (usually a class).
+
+    Review uses Leitner boxes: a right answer moves the card up a box and
+    further into the future; a wrong one sends it back to box 1.
+    """
+    __tablename__ = "study_cards"
+
+    user_id = Column(String, primary_key=True)
+    id = Column(String, primary_key=True)
+    deck = Column(String, nullable=False, index=True)  # class name, or "Personal"
+    front = Column(String, nullable=False)
+    back = Column(String, nullable=False)
+    box = Column(Integer, nullable=False, default=0)   # 0 = new, 1-5 = learning to mastered
+    due = Column(String, nullable=False)                # the student's local date, YYYY-MM-DD
+    right = Column(Integer, nullable=False, default=0)
+    wrong = Column(Integer, nullable=False, default=0)
+    created_at = Column(String, nullable=False)
+    reviewed_on = Column(String)

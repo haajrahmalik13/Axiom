@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from backend import crypto, google_auth
 from backend.database import UNCLAIMED, get_db
 from backend.models import (AnnouncementRecord, FocusSession, ReconciliationDecision,
-                            SessionRecord, User)
+                            SessionRecord, StudyCard, User)
 
 COOKIE = "axiom_session"
 SESSION_DAYS = 30
@@ -95,7 +95,8 @@ def delete_account(db: Session, user: User) -> dict:
     token = crypto.decrypt(user.token) if user.token else None
     counts = {}
     for name, table in (("items", AnnouncementRecord), ("decisions", ReconciliationDecision),
-                        ("focus_sessions", FocusSession), ("sessions", SessionRecord)):
+                        ("focus_sessions", FocusSession), ("study_cards", StudyCard),
+                        ("sessions", SessionRecord)):
         counts[name] = db.query(table).filter(table.user_id == user.id).delete()
     db.delete(user)
     db.commit()

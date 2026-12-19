@@ -1,16 +1,12 @@
 /**
- * Study help: the student's classes, what's coming up in each, verified free
- * resources by subject, and practice-quiz mistakes to review.
+ * Study Hub: the student's classes and what's coming up in each, their own
+ * flashcards with spaced review, quizzes made from those cards, a study plan
+ * for each test, and verified free resources by subject.
  *
- * Classes come from Classroom items Axiom already has. Quizzes are made by
- * Claude on the server (POST /study/quiz) and are labelled as AI practice.
- * Mistakes are kept in this browser only.
+ * Nothing here uses AI. Classes come from Classroom items Axiom already has;
+ * cards are written or pasted by the student and stored on the server.
  */
 import type { Item } from "../types";
-
-export interface Question { question: string; choices: string[]; answer: number; explanation: string; skill: string }
-export interface Quiz { title: string; note: string; questions: Question[] }
-export type QuizResult = { status: "ok"; quiz: Quiz } | { status: "ai_off" };
 
 export type Subject =
   | "math" | "science" | "english" | "french" | "history" | "geography" | "computing"
@@ -110,53 +106,147 @@ export function resourcesFor(subject: Subject): Resource[] {
   return [...RESOURCES[subject], CURRICULUM];
 }
 
-// ---------- Mistakes to review (this browser only) ----------
 
-export interface Mistake extends Question { course: string; topic: string; saved: string }
-
-type Store = Pick<Storage, "getItem" | "setItem">;
-const KEY = "axiom.study.mistakes";
-const MAX_MISTAKES = 150;
-
-function storage(): Store | null {
-  try { return window.localStorage; } catch { return null; }
-}
-
-export function loadMistakes(store: Store | null = storage()): Mistake[] {
-  try {
-    const list = JSON.parse(store?.getItem(KEY) ?? "[]");
-    return Array.isArray(list) ? list.filter(m => m && typeof m.question === "string" && Array.isArray(m.choices)) : [];
-  } catch {
-    return [];
-  }
-}
-
-function write(list: Mistake[], store: Store | null) {
-  try { store?.setItem(KEY, JSON.stringify(list.slice(0, MAX_MISTAKES))); } catch { /* private mode or full */ }
-}
-
-const same = (a: Mistake, b: { course: string; question: string }) => a.course === b.course && a.question === b.question;
-
-/** Remember a question answered wrong. The newest goes first; repeats move up. */
-export function addMistake(m: Mistake, store: Store | null = storage()): Mistake[] {
-  const list = [m, ...loadMistakes(store).filter(x => !same(x, m))];
-  write(list, store);
-  return list.slice(0, MAX_MISTAKES);
-}
-
-/** Forget a mistake once it's answered right on review. */
-export function removeMistake(m: { course: string; question: string }, store: Store | null = storage()): Mistake[] {
-  const list = loadMistakes(store).filter(x => !same(x, m));
-  write(list, store);
-  return list;
-}
+/** Ways to study that research backs, in a sentence each. */
+export const STUDY_TIPS: { name: string; how: string }[] = [
+  { name: "Test yourself", how: "Answer from memory before looking. Struggling to recall is what makes it stick, more than rereading." },
+  { name: "Space it out", how: "A few short sessions over several days beat one long cram. Review cards resurface on the days you’re about to forget them." },
+  { name: "Mix it up", how: "Practise different kinds of questions together, so you learn to pick the method, not just repeat it." },
+  { name: "Explain it simply", how: "Teach the idea out loud as if to a friend. Where you get stuck is what to review." },
+  { name: "Practice tests", how: "Do old tests and textbook review questions under time, then check every mistake." },
+  { name: "Sleep on it", how: "Memory settles while you sleep. An all-nighter costs more than it gains." },
+];
 
 /** A score in words, kind but honest. */
 export function scoreLine(right: number, total: number): string {
   if (!total) return "";
   const share = right / total;
   if (share === 1) return "Perfect. You know this.";
-  if (share >= 0.8) return "Strong. Review the one you missed.";
-  if (share >= 0.5) return "Getting there. Go over the explanations, then try again.";
-  return "This topic needs more practice. Start with the explanations and the resources below.";
+  if (share >= 0.8) return "Strong. The ones you missed come back tomorrow.";
+  if (share >= 0.5) return "Getting there. Missed cards come back tomorrow.";
+  return "Keep going. Missed cards come back tomorrow, and spacing it out works.";
+}
+
+// ---------- Flashcards ----------
+
+export interface Card {
+  id: string;
+  deck: string;
+  front: string;
+  back: string;
+  /** 0 new, 1–5 learning to mastered. */
+  box: number;
+  due: string;
+  right: number;
+  wrong: number;
+  reviewed_on: string | null;
+}
+
+export const PERSONAL = "Personal";
+
+/** Decks to show: each class, any other deck with cards, then Personal. */
+export function deckNames(classes: StudyClass[], cards: Card[]): string[] {
+  const names = classes.map((c) => c.name);
+  const extra = [...new Set(cards.map((c) => c.deck))].filter((d) => !names.includes(d) && d !== PERSONAL).sort();
+  return [...names, ...extra, PERSONAL];
+}
+
+export function deckStats(cards: Card[], today: string) {
+  return {
+    total: cards.length,
+    due: cards.filter((c) => c.due <= today).length,
+    fresh: cards.filter((c) => c.box === 0).length,
+    mastered: cards.filter((c) => c.box >= 4).length,
+  };
+}
+
+/** Cards to review today: never-seen and shaky ones first. */
+export function dueCards(cards: Card[], today: string): Card[] {
+  return cards.filter((c) => c.due <= today).sort((a, b) => a.box - b.box || a.due.localeCompare(b.due));
+}
+
+// "term<TAB>definition" (Quizlet's export), "term - definition", "term: definition", "term = definition".
+const SEPARATORS = [/\t/, /\s+[-–—]\s+/, /:\s+/, /\s+=\s+/];
+
+/** Turn a pasted list into cards, one per line. Lines it can't split are counted. */
+export function parseCards(text: string): { cards: { front: string; back: string }[]; skipped: number } {
+  const cards: { front: string; back: string }[] = [];
+  let skipped = 0;
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line) continue;
+    // A tab wins (copied tables); otherwise split at whichever separator comes first.
+    const found = SEPARATORS.map((re) => re.exec(line)).filter((m): m is RegExpExecArray => !!m && m.index > 0);
+    const sep = found.find((m) => m[0] === "\t") ?? found.sort((x, y) => x.index - y.index)[0];
+    const front = sep ? line.slice(0, sep.index).trim() : "";
+    const back = sep ? line.slice(sep.index + sep[0].length).trim() : "";
+    if (front && back) cards.push({ front: front.slice(0, 1000), back: back.slice(0, 2000) });
+    else skipped++;
+  }
+  return { cards, skipped };
+}
+
+/** Shuffle with an optional random source, so tests can fix the order. */
+export function shuffle<T>(list: T[], random = Math.random): T[] {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/** Four choices for a card: its answer and three other answers from the same deck. */
+export function choicesFor(card: Card, deck: Card[], random = Math.random): string[] | null {
+  const others = [...new Set(deck.filter((c) => c.id !== card.id).map((c) => c.back))].filter((b) => !sameAnswer(b, card.back));
+  if (others.length < 3) return null;
+  return shuffle([card.back, ...shuffle(others, random).slice(0, 3)], random);
+}
+
+const normalize = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/^\s*(the|a|an)\s+/, "").replace(/\s+/g, " ").trim();
+
+function distance(a: string, b: string): number {
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0];
+    row[0] = i;
+    for (let j = 1; j <= b.length; j++) {
+      const keep = row[j];
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = keep;
+    }
+  }
+  return row[b.length];
+}
+
+/** Is a typed answer right? Ignores case, accents, punctuation, "the/a" and one typo in longer answers. */
+export function sameAnswer(typed: string, expected: string): boolean {
+  const a = normalize(typed), b = normalize(expected);
+  if (!a) return false;
+  return a === b || (b.length >= 6 && distance(a, b) <= 1);
+}
+
+/**
+ * Study days before a test: a week, four days, two days and one day before,
+ * skipping days already past. Spaced sessions beat cramming the night before.
+ */
+export function studyPlan(testDate: string, today: string): string[] {
+  const out: string[] = [];
+  const test = new Date(testDate + "T12:00:00");
+  for (const before of [7, 4, 2, 1]) {
+    const d = new Date(test);
+    d.setDate(d.getDate() - before);
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (iso >= today) out.push(iso);
+  }
+  if (!out.length && testDate >= today) out.push(today);
+  return out;
+}
+
+/** Everything a class posted, newest first: assignments, tests and announcements. */
+export function classPosts(items: Item[], course: string): Item[] {
+  return items.filter((i) => i.course === course && !i.merged_into && i.status !== "dismissed")
+    .sort((a, b) => b.date_posted.localeCompare(a.date_posted));
 }

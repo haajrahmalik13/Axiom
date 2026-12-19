@@ -14,7 +14,7 @@ from backend.database import engine, get_db, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, focus, google_auth, study, tasks
+from backend import accounts, cards, focus, google_auth, study, tasks
 from backend import google_calendar as google_calendar_api
 from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
@@ -410,7 +410,49 @@ def edit_task(task_id: str, data: tasks.TaskIn, user: User = Depends(current_use
     return record.analysis
 
 
-# Study help
+# Study Hub flashcards
+
+def _own_card(db, user, card_id):
+    card = cards.get(db, user.id, card_id)
+    if card is None:
+        raise HTTPException(status_code=404, detail="No card of yours with that id")
+    return card
+
+
+@app.get("/study/cards")
+def study_cards(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return cards.list_cards(db, user.id)
+
+
+@app.post("/study/cards", status_code=201)
+def add_study_cards(data: cards.NewCards, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    try:
+        return cards.add(db, user.id, data, reconcile.now_iso())
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+
+@app.put("/study/cards/{card_id}")
+def edit_study_card(card_id: str, data: cards.CardText, user: User = Depends(current_user),
+                    db: Session = Depends(get_db)):
+    return cards.edit(db, _own_card(db, user, card_id), data)
+
+
+@app.post("/study/cards/{card_id}/review")
+def review_study_card(card_id: str, data: cards.Review, user: User = Depends(current_user),
+                      db: Session = Depends(get_db)):
+    return cards.review(db, _own_card(db, user, card_id), data)
+
+
+@app.delete("/study/cards/{card_id}")
+def delete_study_card(card_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.delete(_own_card(db, user, card_id))
+    db.commit()
+    return {"message": "Card deleted"}
+
+
+# AI practice quizzes (kept for later; Study Hub doesn't use them yet)
+
 
 class QuizRequest(BaseModel):
     topic: str = Field(min_length=2, max_length=200)

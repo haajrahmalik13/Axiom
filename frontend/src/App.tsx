@@ -154,6 +154,17 @@ export default function App() {
     setMapTarget(destination);
   }
 
+  // Study Hub's test plan: several study sessions at once, after the student asks.
+  const addTasks = useCallback(async (inputs: TaskInput[]) => {
+    try {
+      const saved = await Promise.all(inputs.map((input) => api.addTask(input)));
+      setItems((current) => [...(current ?? []), ...saved]);
+      setToast({ message: `Added ${saved.length} study ${saved.length === 1 ? "session" : "sessions"} to your schedule` });
+    } catch {
+      setToast({ message: "Couldn't add those. Check the server and try again." });
+    }
+  }, []);
+
   const openItem = useCallback((id: string) => {
     setSelectedId(id);
     setOpenId(id);
@@ -381,7 +392,7 @@ export default function App() {
             onFinishEarly={() => { const { timer: next, finished } = focus.finishEarly(timer, Date.now()); setNowMs(Date.now()); setTimer(next); recordFocus(finished); }}
             onChange={setTimer} />
         )}
-        {view === "study" && <Study items={all} today={today} />}
+        {view === "study" && <Study {...shared} onFocus={focusOn} onAddTasks={addTasks} />}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
