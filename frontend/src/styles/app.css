@@ -235,8 +235,7 @@ kbd {
 .account-out:hover { color: var(--porcelain); border-color: var(--line-2); }
 
 .tabbar { display: none; }
-.nav-break { padding-top: 1px; }
-.nav-break .nav-label { margin-top: 19px; }
+.nav-group:first-child .nav-label { margin-top: 16px; }
 .more-tools {
   inset: auto 12px calc(78px + env(safe-area-inset-bottom)) auto; margin: 0;
   width: min(320px, 94vw); max-height: calc(100dvh - 110px); padding: 8px;

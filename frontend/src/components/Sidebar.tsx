@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_URL, type Account } from "../api";
-import { VIEWS, pathFor, type View } from "../lib/routes";
+import { VIEWS, pathFor, type NavGroup, type View } from "../lib/routes";
 import { KIND_INFO, type Space } from "../lib/spaces";
 import { Icon, Wordmark } from "./Icon";
 import { cx } from "./ui";
@@ -42,7 +42,10 @@ interface Props {
 
 export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, onAccount, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
   const more = useRef<HTMLDivElement>(null);
-  const primary: View[] = ["today", "inbox", "calendar", "map"];
+  const primary: View[] = ["today", "inbox", "calendar", "study"];
+  // Updates only matters when two messages disagree, so it hides until then.
+  const shown = VIEWS.filter((v) => v.id !== "reconcile" || counts.reconcile || view === "reconcile");
+  const groups: NavGroup[] = ["Home", "School", "Study"];
   const now = useNow(30_000);
   return (
     <>
@@ -56,30 +59,33 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
         </button>
 
         <div className="sidebar-scroll">
-        <div className="nav-label">Workspace</div>
-        <ul className="nav">
-          {VIEWS.map((v) => (
-            <li key={v.id} className={v.id === "focus" ? "nav-break" : undefined}>
-              {v.id === "focus" && <div className="nav-label">Tools</div>}
-              <a
-                href={v.id === "today" ? "/" : `/${v.id}`}
-                className={cx("nav-item", view === v.id && !spaceId && "is-active")}
-                aria-current={view === v.id && !spaceId ? "page" : undefined}
-                onClick={(event) => { event.preventDefault(); onNavigate(v.id); }}
-              >
-                <Icon name={v.icon} size={20} />
-                <span>{v.label}</span>
-                {counts[v.id] ? <span className="nav-count">{counts[v.id]}</span> : null}
-              </a>
-            </li>
-          ))}
-        </ul>
+        {groups.map((group) => (
+          <div key={group} className="nav-group">
+            <div className="nav-label">{group}</div>
+            <ul className="nav">
+              {shown.filter((v) => v.group === group).map((v) => (
+                <li key={v.id}>
+                  <a
+                    href={v.id === "today" ? "/" : `/${v.id}`}
+                    className={cx("nav-item", view === v.id && !spaceId && "is-active")}
+                    aria-current={view === v.id && !spaceId ? "page" : undefined}
+                    onClick={(event) => { event.preventDefault(); onNavigate(v.id); }}
+                  >
+                    <Icon name={v.icon} size={20} />
+                    <span>{v.label}</span>
+                    {counts[v.id] ? <span className="nav-count">{counts[v.id]}</span> : null}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
 
         {(["class", "club", "school"] as const).map(kind => {
           const group = spaces.filter(s => s.kind === kind);
           if (!group.length) return null;
           return (
-            <details key={kind} open className="course-nav">
+            <details key={kind} open={group.some((s) => s.id === spaceId) || undefined} className="course-nav">
               <summary><Icon name={KIND_INFO[kind].icon} size={17} />{KIND_INFO[kind].label}
                 <span>{group.length}</span><Icon name="chevron" size={16} />
               </summary>
@@ -137,7 +143,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
       </nav>
 
       <nav className="tabbar" aria-label="Main">
-        {VIEWS.filter((v) => primary.includes(v.id)).map((v) => (
+        {shown.filter((v) => primary.includes(v.id)).map((v) => (
           <button
             key={v.id}
             className={cx("tab", view === v.id && "is-active")}
@@ -154,7 +160,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
         <div id="more-tools" ref={more} popover="auto" className="more-tools"
           onClick={event => { if ((event.target as HTMLElement).closest("button")) more.current?.hidePopover(); }}>
           <button onClick={onSearch}><Icon name="search" />Search</button>
-          {VIEWS.filter(v => !primary.includes(v.id)).map(v => (
+          {shown.filter(v => !primary.includes(v.id)).map(v => (
             <button key={v.id} aria-current={view === v.id ? "page" : undefined} onClick={() => onNavigate(v.id)}>
               <Icon name={v.icon} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
             </button>

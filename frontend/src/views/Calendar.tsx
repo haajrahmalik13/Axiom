@@ -8,8 +8,9 @@ import { addDays, fromISO, longDate, toISO } from "../lib/time";
 import { presentTitle } from "../lib/present";
 import {
   AXIOM, entriesByDay, loadHidden, monthGrid, nextUp, saveHidden,
-  type Entry, type GoogleCalendarResult,
+  type Entry, type GoogleCalendarResult, type GoogleEvent,
 } from "../lib/gcal";
+import { SCHOOL_CAL, asCalendarEvent } from "../lib/trudeau";
 
 interface Props {
   items: Item[];
@@ -34,6 +35,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd }: Props) {
   const [day, setDay] = useState(today);
   const [hidden, setHidden] = useState(loadHidden);
   const [google, setGoogle] = useState<GoogleCalendarResult | null>(null);
+  const [school, setSchool] = useState<GoogleEvent[] | null>(null);
   const cells = useMemo(() => monthGrid(month), [month]);
 
   // Google events for the six weeks on screen, read live each time.
@@ -46,7 +48,19 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd }: Props) {
     return () => { live = false; };
   }, [cells]);
 
-  const events = google?.status === "ok" ? google.events : [];
+  // Trudeau's and the board's public calendars: days off, exams, school events.
+  useEffect(() => {
+    let live = true;
+    api.schoolEvents(cells[0], cells[41])
+      .then((found) => { if (live) setSchool(found.events.map(asCalendarEvent)); })
+      .catch(() => { if (live) setSchool(null); });
+    return () => { live = false; };
+  }, [cells]);
+
+  const events = useMemo(
+    () => [...(school ?? []), ...(google?.status === "ok" ? google.events : [])],
+    [school, google],
+  );
   const byDay = useMemo(() => entriesByDay(items, events, hidden), [items, events, hidden]);
 
   const toggle = (source: string) => {
@@ -84,8 +98,14 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd }: Props) {
 
       <div className="cal-sources" role="group" aria-label="Calendars to show">
         <button className={cx("cal-source", !hidden.has(AXIOM) && "is-on")} aria-pressed={!hidden.has(AXIOM)} onClick={() => toggle(AXIOM)}>
-          <span className="cal-swatch is-axiom" />School &amp; your plans
+          <span className="cal-swatch is-axiom" />Classes &amp; your plans
         </button>
+        {school && (
+          <button className={cx("cal-source", !hidden.has(SCHOOL_CAL) && "is-on")} aria-pressed={!hidden.has(SCHOOL_CAL)} onClick={() => toggle(SCHOOL_CAL)}
+            title="Trudeau's and YRDSB's public calendars: days off are green, exams red">
+            <span className="cal-swatch is-school" />Trudeau &amp; YRDSB
+          </button>
+        )}
         {google?.status === "ok" && google.calendars.map((c) => (
           <button key={c.id} className={cx("cal-source", !hidden.has(c.id) && "is-on")} aria-pressed={!hidden.has(c.id)} onClick={() => toggle(c.id)}>
             <span className="cal-swatch" style={{ background: c.color ?? "var(--jade)" }} />{c.name ?? "Calendar"}

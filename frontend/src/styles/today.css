@@ -160,3 +160,9 @@
   .apps-title { grid-area: title; white-space: normal; }
   .apps-banner > button > svg { display: none; }
 }
+.at-school-dates { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 12px; }
+.is-cal-noschool .at-school-icon { background: var(--jade-soft); color: var(--jade); }
+.is-cal-exam .at-school-icon { background: var(--rose-soft); color: var(--rose); }
+.is-cal-other .at-school-icon, .is-cal-tsac .at-school-icon, .is-cal-arts .at-school-icon,
+.is-cal-sports .at-school-icon, .is-cal-trip .at-school-icon, .is-cal-future .at-school-icon { background: rgba(124, 200, 255, .14); color: #7CC8FF; }
+.at-school-head + .at-school-dates { border-top: 0; margin-top: 0; padding-top: 8px; }

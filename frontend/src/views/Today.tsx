@@ -224,7 +224,7 @@ export function Today({
         </div>
 
         <aside className="day-tools" aria-label="Student tools">
-          <AtSchool list={atSchool} today={today} onOpen={onOpen} onAll={() => onSpace("school")} />
+          <AtSchool list={atSchool} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={() => onNavigate("calendar")} />
           <section className="campus">
             <button className="map-link" onClick={() => onDirections(nextRoom)}>
               <span className="campus-art">
@@ -262,7 +262,7 @@ export function Today({
 
           <p className="today-foot">
             <button className="quiet-link" onClick={() => onNavigate("horizon")}>
-              <Icon name="horizon" size={16} />Explore opportunities
+              <Icon name="horizon" size={16} />Clubs and opportunities at Trudeau
             </button>
             {filtered > 0 && (
               <button className="quiet-link" onClick={onReviewFiltered}>

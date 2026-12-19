@@ -1,6 +1,9 @@
+import { useEffect, useState } from "react";
+import { api } from "../api";
 import { Icon, type IconName } from "./Icon";
 import { cx } from "./ui";
-import { dayName, daysBetween } from "../lib/time";
+import { addDays, dayName, daysBetween, shortDate } from "../lib/time";
+import { eventKind, joinRuns, type SchoolEvent } from "../lib/trudeau";
 import type { Application, Happening, HappeningKind } from "../lib/schoolLife";
 
 const KIND: Record<HappeningKind, { icon: IconName; label: string }> = {
@@ -45,18 +48,40 @@ export function ApplicationsBanner({ list, today, onOpen }: {
   );
 }
 
-/** Spirit days, food sales, shows and games this week. */
-export function AtSchool({ list, today, onOpen, onAll }: {
-  list: Happening[]; today: string; onOpen: (id: string) => void; onAll: () => void;
+/** The next two weeks on Trudeau's and the board's public calendars. */
+function useSchoolDates(today: string): SchoolEvent[] {
+  const [dates, setDates] = useState<SchoolEvent[]>([]);
+  useEffect(() => {
+    let live = true;
+    api.schoolEvents(today, addDays(today, 14))
+      .then((found) => {
+        if (!live) return;
+        setDates(joinRuns(found.events).filter((e) => e.end >= today && eventKind(e) !== "faith").slice(0, 3));
+      })
+      .catch(() => { if (live) setDates([]); });
+    return () => { live = false; };
+  }, [today]);
+  return dates;
+}
+
+function when(e: SchoolEvent, today: string): string {
+  if (e.start <= today && e.end >= today) return e.end > today ? `Now · until ${shortDate(e.end)}` : "Today";
+  return e.end > e.start ? `${shortDate(e.start)} – ${shortDate(e.end)}` : dayName(e.start, today);
+}
+
+/** Spirit days, food sales, shows and games this week, then the school calendar. */
+export function AtSchool({ list, today, onOpen, onAll, onCalendar }: {
+  list: Happening[]; today: string; onOpen: (id: string) => void; onAll: () => void; onCalendar: () => void;
 }) {
   const days = [...new Set(list.map((h) => h.date))].slice(0, 4);
+  const dates = useSchoolDates(today);
   return (
     <section className="at-school" aria-label="Happening at school">
       <div className="at-school-head">
         <h3>At PETHS</h3>
         <button className="text-btn" onClick={onAll}>School news <Icon name="arrow" size={13} /></button>
       </div>
-      {days.length ? days.map((date) => (
+      {days.map((date) => (
         <div key={date} className="at-school-day">
           <small>{dayName(date, today)}</small>
           {list.filter((h) => h.date === date).map((h) => (
@@ -71,7 +96,25 @@ export function AtSchool({ list, today, onOpen, onAll }: {
             </button>
           ))}
         </div>
-      )) : (
+      ))}
+      {dates.length > 0 && (
+        <div className="at-school-day at-school-dates">
+          <small>School calendar</small>
+          {dates.map((e) => {
+            const kind = eventKind(e);
+            return (
+              <button key={e.id} className={`is-cal-${kind}`} onClick={onCalendar}>
+                <span className="at-school-icon"><Icon name={kind === "noschool" ? "sparkle" : kind === "exam" ? "pencil" : "calendar"} size={15} /></span>
+                <span className="at-school-text">
+                  <b>{e.title.replace(/\s*-\s*(no school|school holiday)/i, "")}</b>
+                  <small>{when(e, today)}{kind === "noschool" ? " · no school" : ""}</small>
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!days.length && !dates.length && (
         <p className="at-school-empty">
           Nothing announced for this week yet. Spirit days, food sales and events from the morning slides show up here.
         </p>
