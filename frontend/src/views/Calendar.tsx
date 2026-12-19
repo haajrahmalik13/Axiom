@@ -1,30 +1,26 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { Item } from "../types";
+import { LOGIN_URL, api } from "../api";
 import { Icon } from "../components/Icon";
-import { Empty, ItemLine, cx } from "../components/ui";
+import { cx } from "../components/ui";
+import "../styles/calendar.css";
 import { addDays, fromISO, longDate, toISO } from "../lib/time";
-import { isNoise, presentTitle, shortTitle, timeRange } from "../lib/present";
-import { datesOf } from "../lib/reasons";
-
-interface Entry { item: Item; kind: "deadline" | "event" }
+import { presentTitle } from "../lib/present";
+import {
+  AXIOM, entriesByDay, loadHidden, monthGrid, nextUp, saveHidden,
+  type Entry, type GoogleCalendarResult,
+} from "../lib/gcal";
 
 interface Props {
   items: Item[];
   today: string;
   selectedId: string | null;
   onOpen: (id: string) => void;
+  onAdd: (date: string) => void;
 }
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const SHOWN_PER_DAY = 3;
-
-/** The Monday on or before the first of the month, then six full weeks. */
-function monthGrid(month: string): string[] {
-  const first = fromISO(`${month}-01`);
-  const offset = (first.getDay() + 6) % 7;
-  const start = addDays(`${month}-01`, -offset);
-  return Array.from({ length: 42 }, (_, i) => addDays(start, i));
-}
 
 function shiftMonth(month: string, by: number): string {
   const d = fromISO(`${month}-01`);
@@ -32,46 +28,77 @@ function shiftMonth(month: string, by: number): string {
   return toISO(d).slice(0, 7);
 }
 
-export function Calendar({ items, today, selectedId, onOpen }: Props) {
+/** Every date in one place: school deadlines and events, your own plans, and your Google Calendar. */
+export function Calendar({ items, today, selectedId, onOpen, onAdd }: Props) {
   const [month, setMonth] = useState(today.slice(0, 7));
   const [day, setDay] = useState(today);
+  const [hidden, setHidden] = useState(loadHidden);
+  const [google, setGoogle] = useState<GoogleCalendarResult | null>(null);
+  const cells = useMemo(() => monthGrid(month), [month]);
 
-  const byDate = useMemo(() => {
-    const map = new Map<string, Entry[]>();
-    for (const item of items) {
-      if (isNoise(item) || item.status === "dismissed") continue;
-      for (const { date, kind } of datesOf(item)) map.set(date, [...(map.get(date) ?? []), { item, kind }]);
-    }
-    return map;
-  }, [items]);
+  // Google events for the six weeks on screen, read live each time.
+  useEffect(() => {
+    let live = true;
+    const offset = -new Date(`${cells[0]}T12:00:00`).getTimezoneOffset();
+    api.googleCalendar(cells[0], cells[41], offset)
+      .then((found) => { if (live) setGoogle(found); })
+      .catch(() => { if (live) setGoogle(null); });
+    return () => { live = false; };
+  }, [cells]);
 
-  const cells = monthGrid(month);
+  const events = google?.status === "ok" ? google.events : [];
+  const byDay = useMemo(() => entriesByDay(items, events, hidden), [items, events, hidden]);
+
+  const toggle = (source: string) => {
+    const next = new Set(hidden);
+    if (next.has(source)) next.delete(source); else next.add(source);
+    setHidden(next);
+    saveHidden(next);
+  };
+
   const title = fromISO(`${month}-01`).toLocaleDateString("en-US", { month: "long" });
   const year = month.slice(0, 4);
-  const inMonth = [...byDate.entries()].filter(([date]) => date.startsWith(month)).reduce((n, [, e]) => n + e.length, 0);
-  const dayEntries = byDate.get(day) ?? [];
-
+  const inMonth = [...byDay.entries()].filter(([d]) => d.startsWith(month)).reduce((n, [, e]) => n + e.length, 0);
+  const dayEntries = byDay.get(day) ?? [];
+  const upcoming = nextUp(byDay, day);
   const go = (target: string) => { setMonth(target.slice(0, 7)); setDay(target); };
+  const open = (entry: Entry) => {
+    if (entry.item) onOpen(entry.item.id);
+    else if (entry.event?.link) window.open(entry.event.link, "_blank", "noopener");
+  };
 
   return (
     <div className="view calendar">
       <header className="view-head compact cal-head">
         <div>
-          <div className="stamp">CALENDAR · {inMonth} DATED {inMonth === 1 ? "ITEM" : "ITEMS"} THIS MONTH</div>
+          <div className="stamp">CALENDAR · {inMonth} {inMonth === 1 ? "THING" : "THINGS"} THIS MONTH</div>
           <h1 className="display">{title} <span className="year">{year}</span></h1>
         </div>
         <div className="cal-nav">
-          <button className="icon-btn" onClick={() => setMonth(shiftMonth(month, -1))} title="Previous month"><Icon name="chevronLeft" size={18} /></button>
+          <button className="icon-btn" onClick={() => setMonth(shiftMonth(month, -1))} title="Previous month" aria-label="Previous month"><Icon name="chevronLeft" size={18} /></button>
           <button className="btn btn-ghost" onClick={() => go(today)}>Today</button>
-          <button className="icon-btn" onClick={() => setMonth(shiftMonth(month, 1))} title="Next month"><Icon name="chevronRight" size={18} /></button>
+          <button className="icon-btn" onClick={() => setMonth(shiftMonth(month, 1))} title="Next month" aria-label="Next month"><Icon name="chevronRight" size={18} /></button>
+          <button className="btn btn-primary cal-add" onClick={() => onAdd(day)}><Icon name="plus" size={15} />Add</button>
         </div>
       </header>
 
+      <div className="cal-sources" role="group" aria-label="Calendars to show">
+        <button className={cx("cal-source", !hidden.has(AXIOM) && "is-on")} aria-pressed={!hidden.has(AXIOM)} onClick={() => toggle(AXIOM)}>
+          <span className="cal-swatch is-axiom" />School &amp; your plans
+        </button>
+        {google?.status === "ok" && google.calendars.map((c) => (
+          <button key={c.id} className={cx("cal-source", !hidden.has(c.id) && "is-on")} aria-pressed={!hidden.has(c.id)} onClick={() => toggle(c.id)}>
+            <span className="cal-swatch" style={{ background: c.color ?? "var(--jade)" }} />{c.name ?? "Calendar"}
+          </button>
+        ))}
+        <GoogleStatus status={google?.status} />
+      </div>
+
       <div className="cal-layout">
-        <div className="cal-grid" role="grid">
-          {WEEKDAYS.map((w) => <div key={w} className="cal-dow">{w}</div>)}
+        <div className="cal-grid" role="grid" aria-label={`${title} ${year}`}>
+          {WEEKDAYS.map((w) => <div key={w} className="cal-dow" role="columnheader">{w}</div>)}
           {cells.map((date) => {
-            const entries = byDate.get(date) ?? [];
+            const entries = byDay.get(date) ?? [];
             const outside = !date.startsWith(month);
             return (
               <div
@@ -79,23 +106,27 @@ export function Calendar({ items, today, selectedId, onOpen }: Props) {
                 role="gridcell"
                 tabIndex={0}
                 aria-selected={day === date}
-                aria-label={`${longDate(date)}, ${entries.length} items`}
-                className={cx("cal-cell", outside && "is-outside", date === today && "is-today", day === date && "is-selected")}
+                aria-label={`${longDate(date)}, ${entries.length} ${entries.length === 1 ? "thing" : "things"}`}
+                className={cx("cal-cell", outside && "is-outside", date === today && "is-today", day === date && "is-selected", date < today && "is-past")}
                 onClick={() => setDay(date)}
+                onDoubleClick={() => onAdd(date)}
                 onKeyDown={(e) => { if (e.key === "Enter") setDay(date); }}
               >
-                <span className="cal-num mono">{fromISO(date).getDate()}</span>
-                {entries.slice(0, SHOWN_PER_DAY).map(({ item, kind }) => (
+                <div className="cal-cell-top">
+                  <span className="cal-num mono">{fromISO(date).getDate()}</span>
+                  <button className="cal-cell-add" onClick={(e) => { e.stopPropagation(); onAdd(date); }}
+                    aria-label={`Add something on ${longDate(date)}`} title="Add on this day"><Icon name="plus" size={13} /></button>
+                </div>
+                {entries.slice(0, SHOWN_PER_DAY).map((entry) => (
                   <button
-                    key={`${kind}-${item.id}`}
-                    className={cx("cal-pill", `is-${kind}`, item.status === "done" && "is-done")}
-                    onClick={(e) => { e.stopPropagation(); onOpen(item.id); }}
-                    title={presentTitle(item).title}
+                    key={entry.key}
+                    className={cx("cal-pill", `is-${entry.kind}`, entry.done && "is-done")}
+                    style={entry.color ? { ["--pill" as string]: entry.color } : undefined}
+                    onClick={(e) => { e.stopPropagation(); setDay(date); if (entry.item) open(entry); }}
+                    title={entry.item ? presentTitle(entry.item).title : `${entry.title} · ${entry.event?.calendar}`}
                   >
-                    {(kind === "deadline" || timeRange(item)) && (
-                      <span className="cal-pill-when">{kind === "deadline" ? "Due" : timeRange(item)}</span>
-                    )}
-                    <span className="cal-pill-title">{shortTitle(item)}</span>
+                    {entry.when && <span className="cal-pill-when">{entry.when}</span>}
+                    <span className="cal-pill-title">{entry.title}</span>
                   </button>
                 ))}
                 {entries.length > SHOWN_PER_DAY && <span className="cal-more">+{entries.length - SHOWN_PER_DAY} more</span>}
@@ -104,21 +135,80 @@ export function Calendar({ items, today, selectedId, onOpen }: Props) {
           })}
         </div>
 
-        <aside className="cal-day card">
-          <div className="card-label">{day === today ? "Today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long" })}</div>
-          <h3 className="cal-day-title">{fromISO(day).toLocaleDateString("en-US", { month: "long", day: "numeric" })}</h3>
-          {dayEntries.length === 0 ? (
-            <Empty icon="calendar" title="Nothing on this day" />
-          ) : dayEntries.map(({ item, kind }) => (
-            <div key={`${kind}-${item.id}`} className="cal-day-row">
-              <span className={cx("agenda-time", kind === "deadline" ? "tone-amber" : "tone-iris")}>
-                {kind === "deadline" ? "DUE" : timeRange(item) ?? "ALL DAY"}
-              </span>
-              <ItemLine item={item} today={today} selected={selectedId === item.id} onOpen={onOpen} aside={<span />} showSnippet={false} />
+        <aside className="cal-day card" aria-live="polite">
+          <div className="cal-day-head">
+            <div>
+              <div className="card-label">{day === today ? "Today" : fromISO(day).toLocaleDateString("en-US", { weekday: "long" })}</div>
+              <h3 className="cal-day-title">{fromISO(day).toLocaleDateString("en-US", { month: "long", day: "numeric" })}</h3>
             </div>
-          ))}
+            <button className="btn cal-day-add" onClick={() => onAdd(day)}><Icon name="plus" size={14} />Add to this day</button>
+          </div>
+
+          {dayEntries.length === 0 ? (
+            <p className="cal-free">Nothing planned. {day >= today ? "A free day." : ""}</p>
+          ) : (
+            <ul className="cal-agenda">
+              {dayEntries.map((entry) => <AgendaRow key={entry.key} entry={entry} selected={entry.item?.id === selectedId} onOpen={open} />)}
+            </ul>
+          )}
+
+          {upcoming.length > 0 && (
+            <>
+              <div className="card-label cal-next-label">Next up</div>
+              <ul className="cal-agenda is-compact">
+                {upcoming.map(({ day: when, entry }) => (
+                  <AgendaRow key={`next-${entry.key}`} entry={entry} day={when} today={today}
+                    selected={entry.item?.id === selectedId} onOpen={(e) => { go(when); open(e); }} />
+                ))}
+              </ul>
+            </>
+          )}
         </aside>
       </div>
     </div>
   );
+}
+
+function AgendaRow({ entry, day, today, selected, onOpen }: {
+  entry: Entry; day?: string; today?: string; selected: boolean; onOpen: (entry: Entry) => void;
+}) {
+  const label = entry.kind === "deadline" ? "Due" : entry.when ?? "All day";
+  const dateLabel = day && today
+    ? (day === addDays(today, 1) ? "Tomorrow" : fromISO(day).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" }))
+    : null;
+  const clickable = Boolean(entry.item || entry.event?.link);
+  return (
+    <li>
+      <button className={cx("cal-agenda-item", `is-${entry.kind}`, entry.done && "is-done", selected && "is-selected")}
+        style={entry.color ? { ["--pill" as string]: entry.color } : undefined}
+        onClick={() => onOpen(entry)} disabled={!clickable}>
+        <span className="cal-agenda-bar" aria-hidden="true" />
+        <span className="cal-agenda-body">
+          <span className="cal-agenda-meta">{dateLabel ? `${dateLabel} · ` : ""}{label}</span>
+          <span className="cal-agenda-title">{entry.title}</span>
+          <span className="cal-agenda-sub">
+            {entry.kind === "google"
+              ? [entry.event?.calendar, entry.event?.location].filter(Boolean).join(" · ")
+              : entry.item?.course ?? (entry.item?.source === "me" ? "Your plan" : null)}
+          </span>
+        </span>
+        {entry.kind === "google" && entry.event?.link && <Icon name="external" size={13} />}
+      </button>
+    </li>
+  );
+}
+
+/** Why Google Calendar events aren't showing, and what to do about it. */
+function GoogleStatus({ status }: { status: GoogleCalendarResult["status"] | undefined }) {
+  if (status === "needs_permission") {
+    return (
+      <a className="cal-connect" href={LOGIN_URL}>
+        <Icon name="calendar" size={14} />Connect Google Calendar
+      </a>
+    );
+  }
+  if (status === "api_disabled") {
+    return <span className="cal-note">Google Calendar is switched off for this Axiom. Whoever runs it needs to enable the Calendar API.</span>;
+  }
+  return null;
 }

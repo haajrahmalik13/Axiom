@@ -36,7 +36,17 @@ SCOPES = [
     "https://www.googleapis.com/auth/classroom.announcements.readonly",
     "https://www.googleapis.com/auth/classroom.coursework.me.readonly",
     "https://www.googleapis.com/auth/gmail.readonly",
+] + [
+    # Google Calendar, read-only: the list of your calendars and their events.
+    "https://www.googleapis.com/auth/calendar.calendarlist.readonly",
+    "https://www.googleapis.com/auth/calendar.events.readonly",
 ]
+CALENDAR_SCOPES = SCOPES[-2:]
+
+
+def has_scopes(creds, wanted) -> bool:
+    """Did the student grant these? (Google lets them untick boxes.)"""
+    return set(wanted) <= set(getattr(creds, "scopes", None) or [])
 
 # Local development runs over plain http://localhost, which oauthlib refuses
 # by default. Google may also return scopes in a different order than asked.
@@ -95,12 +105,30 @@ def finish_authorization(authorization_response, state):
     flow = _make_flow(state=state)
     flow.code_verifier = verifier
     flow.fetch_token(authorization_response=authorization_response)
-    creds = flow.credentials
+    creds = _with_granted_scopes(flow.credentials, flow.oauth2session.token.get("scope"))
     # The ID token is signed by Google; checking it proves who signed in.
     claims = id_token.verify_oauth2_token(
         creds.id_token, Request(), creds.client_id, clock_skew_in_seconds=10)
     identity = {k: claims.get(k) for k in ("sub", "email", "name", "picture")}
     return creds, identity
+
+
+def _with_granted_scopes(creds, granted):
+    """Keep what Google actually granted, not what Axiom asked for.
+
+    Refreshing a token asks for its scopes again, and asking for one the
+    student unticked fails, which would sign them out of everything.
+    """
+    if isinstance(granted, str):
+        granted = granted.split()
+    if not granted:
+        return creds
+    info = json.loads(creds.to_json())
+    info["scopes"] = sorted(set(granted))
+    try:
+        return Credentials.from_authorized_user_info(info)
+    except ValueError:  # no refresh token in this response: keep Google's object
+        return creds
 
 
 def credentials_from_json(token_json):
@@ -110,7 +138,10 @@ def credentials_from_json(token_json):
     """
     if not token_json:
         raise GoogleNotConnected("Google account not connected.")
-    creds = Credentials.from_authorized_user_info(json.loads(token_json), SCOPES)
+    # The token's own scopes (granted at its sign-in), so a token from before
+    # a new permission was added still refreshes.
+    info = json.loads(token_json)
+    creds = Credentials.from_authorized_user_info(info, None if info.get("scopes") else SCOPES)
     if creds.valid:
         return creds, None
     if creds.expired and creds.refresh_token:

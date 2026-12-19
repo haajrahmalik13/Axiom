@@ -371,7 +371,7 @@ export default function App() {
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "spaces" && <Spaces {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
         {view === "map" && <SchoolMap key={mapTarget?.id} destination={mapTarget} />}
-        {view === "calendar" && <Calendar {...shared} />}
+        {view === "calendar" && <Calendar {...shared} onAdd={(date) => setComposer({ date })} />}
         {view === "focus" && (
           <Focus items={all} today={today} timer={timer} now={nowMs} stats={focusStats} onOpen={openItem}
             onStart={() => { const at = Date.now(); setNowMs(at); setTimer((t) => focus.start(t, at)); }}

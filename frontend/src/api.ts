@@ -1,3 +1,4 @@
+import type { GoogleCalendarResult } from "./lib/gcal";
 import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
@@ -37,6 +38,8 @@ export const api = {
   authStatus: () => request<AuthStatus>("/auth/status"),
   signOut: () => request<{ message: string }>("/auth/signout", { method: "POST" }),
   deleteAccount: () => request<{ message: string }>("/account", { method: "DELETE" }),
+  googleCalendar: (start: string, end: string, offset: number) =>
+    request<GoogleCalendarResult>(`/google-calendar?start=${start}&end=${end}&offset=${offset}`),
   profile: () => request<{ name?: string }>("/profile"),
   sync: () => request<SyncResult>("/sync", { method: "POST" }),
   setStatus: (id: string, status: Status, day: string) =>

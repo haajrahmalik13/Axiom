@@ -76,7 +76,8 @@ Axiom reads Classroom and Gmail through Google's APIs, which needs a Google
 Cloud project of your own. Access is read-only: Axiom never changes anything.
 
 1. Go to https://console.cloud.google.com and create a project (e.g. "Axiom").
-2. **APIs & Services → Library**: enable **Google Classroom API** and **Gmail API**.
+2. **APIs & Services → Library**: enable **Google Classroom API**, **Gmail API** and
+   **Google Calendar API**.
 3. **APIs & Services → OAuth consent screen** (Google Auth Platform):
    - User type: **External**. Fill in app name and your email.
    - Under **Audience → Test users**, add the Google account of every student who
@@ -89,6 +90,25 @@ Cloud project of your own. Access is read-only: Axiom never changes anything.
    root (next to this README). It is gitignored. Never commit it.
 
 Then open http://localhost:5173 and choose **Continue with Google**.
+
+### Google Calendar
+
+The Calendar page shows the student's own Google Calendar beside school
+deadlines and their own plans, read-only (`calendar.calendarlist.readonly` and
+`calendar.events.readonly`). `GET /google-calendar?start=&end=&offset=` reads the
+six weeks on screen live from Google (`backend/google_calendar.py`). Nothing is
+stored. Cancelled and declined events are left out, and so are Classroom's
+per-class calendars, whose due dates Axiom already has. Chips above the month
+switch each calendar on or off (kept in the browser).
+
+Students who signed in before Calendar was added see **Connect Google Calendar**;
+signing in again asks only for the new permission. Each stored token keeps the
+scopes Google actually granted, so a refresh never asks for one the student
+unticked, which would otherwise sign them out of everything. If the API isn't
+enabled in the Google Cloud project, the page says so.
+
+Add something on a day with **+** in its corner, by double-clicking it, or with
+**Add to this day**.
 
 ### Several students
 

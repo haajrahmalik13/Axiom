@@ -15,6 +15,7 @@ from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
 from backend import accounts, focus, google_auth, tasks
+from backend import google_calendar as google_calendar_api
 from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
 from backend.ai_analysis import make_analyzer
@@ -202,11 +203,35 @@ def reanalyze_items(everything: bool = False, user: User = Depends(current_user)
     return summary
 
 
-# Calendar endpoint (placeholder)
+# Google Calendar: read live for the days on screen, never stored
 
-@app.get("/calendar")
-def calendar():
-    return {"message": "Here is your calendar"}
+@app.get("/google-calendar")
+def google_calendar(start: date, end: date, offset: int = 0,
+                    user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Events from the student's own calendars between two local days.
+
+    offset is the browser's UTC offset in minutes (Toronto in winter: -300).
+    status says why there are no events: needs_permission (sign in again and
+    allow Calendar), api_disabled (switch the API on in Google Cloud) or
+    not_connected.
+    """
+    if not -840 <= offset <= 840:
+        raise HTTPException(status_code=422, detail="offset must be minutes from UTC.")
+    try:
+        creds = accounts.google_credentials(db, user)
+    except google_auth.GoogleNotConnected:
+        return {"status": "not_connected", "calendars": [], "events": []}
+    courses = {r.analysis.get("course") for r in db.query(AnnouncementRecord)
+               .filter(AnnouncementRecord.user_id == user.id, AnnouncementRecord.source == "classroom")
+               if isinstance(r.analysis, dict)}
+    try:
+        time_min, time_max = google_calendar_api.day_window(start, end, offset)
+        found = google_calendar_api.events(creds, time_min, time_max, course_names=courses)
+    except google_calendar_api.CalendarUnavailable as exc:
+        return {"status": exc.reason, "calendars": [], "events": []}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"status": "ok", **found}
 
 
 # Profile endpoint (placeholder)
