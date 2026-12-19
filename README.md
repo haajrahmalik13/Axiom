@@ -41,7 +41,7 @@ Pages:
 - **Marks**: on each class page, your marks as teachers return them in Classroom, your average (points earned over points available), and work that's handed in, late or missing. Axiom reads only your own submissions, read-only, and updates them on every sync. A new mark also shows up as a win in that week's recap. If your school blocks this, assignments still sync without marks.
 - **Recap**: your week, Monday to Sunday: what you finished, focus time per day, deadlines met or missed, your focus streak and best streak, the most active classes and clubs, and a look at next week. Wins are only shown when they're true. Axiom notes the day you mark something done; items finished before that was added aren't counted.
 
-Offers ("shifts available, let me know if you're interested", "I need a sub for my shift") are listed under Opportunities, not put on your timeline or calendar: they're options, not plans. Email dates and times are read only from the new message, never from the quoted thread underneath. Dates are understood month-first or day-first ("December 28", "Monday, 28 Dec").
+Offers ("shifts available, let me know if you're interested", "I need a sub for my shift") are listed under At Trudeau → From your inbox, not put on your timeline or calendar: they're options, not plans. Email dates and times are read only from the new message, never from the quoted thread underneath. Dates are understood month-first or day-first ("December 28", "Monday, 28 Dec").
 
 Announcement slides acted out as a skit ("A: So, Ziggy from Mars…") are read for the real event inside: Axiom keeps the sentence with a date, place or link and drops the jokes. A skit with no event in it is filtered like junk mail.
 - **Updates**: when two messages give different details for the same thing (a deadline extended by email, say), Axiom shows both and you choose. Nothing changes until you do, and every change can be undone.
@@ -223,6 +223,28 @@ has (`frontend/src/lib/schoolLife.ts`), with AI analysis or without it:
   so dress in sports gear!"), so each named theme day is dated from when the
   slide was posted, with what to wear. Posts with no findable date aren't shown.
   **School news** opens the School page under Classes & clubs.
+
+### At Trudeau
+
+The **In school** tab is for a student who knows nothing about the school
+yet. It reads two public sources through the server (`backend/school_feed.py`):
+
+- **TSAC's club list** (the JSON behind https://www.tsac.ca/clubs): all clubs
+  for this school year with meeting day, room, the club's Classroom join code,
+  Instagram, email and whether it's open. Student club leaders' names are left
+  out. Clubs are grouped (Competitions, STEM & health, Arts & media…) and
+  competition clubs get a plain explanation ("What is DECA?"), in
+  `frontend/src/lib/trudeau.ts`.
+- **The school's public Google Calendar** and the YRDSB secondary calendar,
+  both linked from https://trudeau-hs.yrdsb.ca/calendar: exams, PA days, games,
+  shows, trips, TSAC events and Course Selection Evening. Days that repeat
+  ("Exams" Monday to Friday) are joined into one entry.
+
+The server keeps a copy of each for 6 hours and falls back to the last copy if
+a site is down. Endpoints: `GET /school/clubs` and `GET /school/events?start=&end=`
+(signed in). The same school dates are a layer in Calendar and appear on
+Today's At PETHS card, so there is one calendar, not two. The tab also shows how to run for TSAC and the school teams, from
+tsac.ca and the school's Athletics page, checked December 19, 2026.
 
 ### Study Hub
 

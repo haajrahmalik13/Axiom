@@ -14,7 +14,7 @@ from backend.database import engine, get_db, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, cards, focus, google_auth, study, tasks
+from backend import accounts, cards, focus, google_auth, school_feed, study, tasks
 from backend import google_calendar as google_calendar_api
 from backend.accounts import current_user
 from backend.sync import sync_all, reanalyze
@@ -513,6 +513,28 @@ def focus_week(start: date, today: date, user: User = Depends(current_user), db:
 def focus_summary(day: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Study time and streak, counted from the student's local date."""
     return focus.summary(db, user.id, day)
+
+
+# Public school information: TSAC's club list and the school calendar
+
+@app.get("/school/clubs")
+def school_clubs(user: User = Depends(current_user)):
+    """Every club in TSAC's public directory for this school year."""
+    try:
+        return school_feed.clubs()
+    except school_feed.SchoolFeedDown:
+        raise HTTPException(status_code=503, detail="TSAC's club list can't be reached right now")
+
+
+@app.get("/school/events")
+def school_events(start: date, end: date, user: User = Depends(current_user)):
+    """Events on the school's public calendar and the YRDSB calendar between two dates."""
+    if end < start:
+        raise HTTPException(status_code=422, detail="end must not be before start")
+    try:
+        return school_feed.events(start, end)
+    except school_feed.SchoolFeedDown:
+        raise HTTPException(status_code=503, detail="The school calendar can't be reached right now")
 
 
 # Reconciliation: messages that describe the same thing

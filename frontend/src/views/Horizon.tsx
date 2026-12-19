@@ -7,6 +7,7 @@ import { presentTitle } from "../lib/present";
 import "../styles/discover.css";
 import { buildHorizon, type Opportunity } from "../lib/horizon";
 import { daysBetween, shortDate } from "../lib/time";
+import { AtTrudeau } from "../components/AtTrudeau";
 
 interface Props {
   account?: string;
@@ -14,6 +15,7 @@ interface Props {
   today: string;
   selectedId: string | null;
   onOpen: (id: string) => void;
+  onCalendar: () => void;
 }
 
 function stateChip(o: Opportunity, today: string) {
@@ -28,7 +30,7 @@ function stateChip(o: Opportunity, today: string) {
   return <span className={cx("chip", days <= 7 ? "tone-amber" : "tone-jade")}>{days === 1 ? "Closes tomorrow" : `Closes in ${days} days`}</span>;
 }
 
-const tabs = ["Discover", "From messages", "Saved"] as const;
+const tabs = ["In school", "Beyond school", "From your inbox", "Saved"] as const;
 
 function readSaved(key?: string): string[] {
   if (!key) return [];
@@ -38,14 +40,14 @@ function readSaved(key?: string): string[] {
   } catch { return []; }
 }
 
-export function Horizon({ account, items, today, selectedId, onOpen }: Props) {
+export function Horizon({ account, items, today, selectedId, onOpen, onCalendar }: Props) {
   const all = useMemo(() => buildHorizon(items, today), [items, today]);
   const current = all.filter(o => o.state !== "closed");
   const closed = all.filter(o => o.state === "closed");
   const key = account ? "axiom:opportunities:" + account : undefined;
   const [saved, setSaved] = useState(() => readSaved(key));
   const [temporary, setTemporary] = useState(!key);
-  const [tab, setTab] = useState<typeof tabs[number]>("Discover");
+  const [tab, setTab] = useState<typeof tabs[number]>("In school");
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("");
   const [category, setCategory] = useState("");
@@ -75,17 +77,17 @@ export function Horizon({ account, items, today, selectedId, onOpen }: Props) {
   return (
     <div className="view horizon">
       <header className="view-head compact">
-        <h1 className="display">Opportunities</h1>
-        <p className="briefing">Explore York Region, the GTA and programs across Canada.</p>
+        <h1 className="display">At Trudeau</h1>
+        <p className="briefing">Clubs, teams and events at Trudeau, plus programs across York Region, the GTA and Canada.</p>
       </header>
       <div className="discover-tabs" role="group" aria-label="Opportunity source">
         {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); clear(); }}>
-          {t}{t !== "Discover" && <span>{t === "Saved" ? saved.length : current.length}</span>}
+          {t}{(t === "Saved" || t === "From your inbox") && <span>{t === "Saved" ? saved.length : current.length}</span>}
         </button>)}
       </div>
-      {tab === "From messages" ? <>
-        <p className="disclaimer">From your school announcements and inbox, grouped by sender. Check the original post for details.</p>
-        {!current.length && <p>No current opportunities in your messages.</p>}
+      {tab === "In school" ? <AtTrudeau today={today} onCalendar={onCalendar} /> : tab === "From your inbox" ? <>
+        <p className="disclaimer">Opportunities found in your school announcements and email, grouped by sender. Check the original post for details.</p>
+        {!current.length && <p>No current opportunities in your messages. Try In school or Beyond school.</p>}
         <section className="opp-list">
           {current.map(o => <OpportunityCard key={o.key} {...{o, today, selectedId, onOpen}} />)}
         </section>
@@ -108,7 +110,7 @@ export function Horizon({ account, items, today, selectedId, onOpen }: Props) {
           <select aria-label="Sort opportunities" value={sort} onChange={e => setSort(e.target.value)}>
             <option value="featured">Featured</option>
             <option value="soon">Deadline first</option>
-            {tab === "Discover" && saved.length > 0 && <option value="similar">Similar to saved</option>}
+            {tab === "Beyond school" && saved.length > 0 && <option value="similar">Similar to saved</option>}
           </select>
         </div>
         <div className="discover-categories" role="group" aria-label="Type of opportunity">
@@ -144,7 +146,7 @@ export function Horizon({ account, items, today, selectedId, onOpen }: Props) {
         </section>
         {!matches.length && <div className="discovery-empty">
           {tab === "Saved" && !saved.length
-            ? <><p>Use the bookmark on a listing to save it here.</p><button onClick={() => {clear(); setTab("Discover");}}>Explore opportunities</button></>
+            ? <><p>Use the bookmark on a listing to save it here.</p><button onClick={() => {clear(); setTab("Beyond school");}}>Explore opportunities</button></>
             : <><p>No matches for these filters.</p><button onClick={clear}>Clear filters</button></>}
         </div>}
       </>}

@@ -158,6 +158,49 @@ export const directory: Listing[] = [
     description: "Learn how student trustees represent your school, see voting dates and check the requirements to run in the next election.",
     link: "https://www2.yrdsb.ca/about-us/board-trustees/student-trustees/student-trustee-elections",
   },
+  // From TSAC's Externals page (tsac.ca/externals), links checked Dec 19, 2026.
+  {
+    id: "volunteer-toronto", name: "Find a volunteer role", category: "Volunteering", area: "Toronto",
+    provider: "Volunteer Toronto", eligibility: "Recommended by TSAC",
+    description: "Search hundreds of roles with flexible hours, including virtual ones you can do from home.",
+    link: "https://www.volunteertoronto.ca/",
+  },
+  {
+    id: "yrfn", name: "Community gardens & food security", category: "Volunteering", area: "York Region",
+    provider: "York Region Food Network", eligibility: "Recommended by TSAC",
+    description: "Help in community gardens and food programs while learning about food insecurity in York Region.",
+    link: "https://yrfn.ca/volunteer/",
+  },
+  {
+    id: "girls-inc", name: "Mentor in after-school programs", category: "Volunteering", area: "York Region",
+    provider: "Girls Inc. of York Region", eligibility: "Recommended by TSAC",
+    description: "Mentor girls from vulnerable communities in after-school programs.",
+    link: "https://www.girlsincyork.org/",
+  },
+  {
+    id: "kortright", name: "Nature & energy centre volunteers", category: "Volunteering", area: "York Region",
+    provider: "Kortright Centre", eligibility: "Recommended by TSAC",
+    description: "Help visitors explore nature trails and renewable energy exhibits at the conservation centre in Vaughan.",
+    link: "https://kortright.org/about-us/volunteer/",
+  },
+  {
+    id: "yrpc", name: "York Region Presidents' Council", category: "Programs", area: "York Region",
+    provider: "YRDSB", eligibility: "Student council members",
+    description: "Student council members and student trustees from across the board raise student concerns with YRDSB.",
+    link: "https://www2.yrdsb.ca/about-us/board-trustees/student-trustees/york-region-presidents-council-yrpc",
+  },
+  {
+    id: "mmyc", name: "Mayor's Youth Council & youth events", category: "Programs", area: "Markham",
+    provider: "City of Markham", eligibility: "Grades 8–12",
+    description: "Teens who plan events and speak for Markham youth. Check the page for the next intake.",
+    link: "https://www.markham.ca/sports-recreation-fitness/sports-recreation-programs/youth-councils-events",
+  },
+  {
+    id: "youth-of-canada", name: "Youth of Canada contests", category: "Competitions", area: "Canada",
+    provider: "Youth of Canada", eligibility: "Recommended by TSAC",
+    description: "Student contests in photography, math, business, computing, visual arts, creative writing and more.",
+    link: "https://www.youthofcanada.ca/",
+  },
 ];
 
 export function matchesListing(item: Listing, area: string, category: string, query: string) {

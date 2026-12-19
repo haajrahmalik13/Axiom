@@ -23,6 +23,7 @@ export function Privacy() {
             <li><b>Google Classroom:</b> your classes, their announcements and assignments, and your own hand-in status and marks.</li>
             <li><b>Gmail:</b> messages from the last 30 days (60 days for mail from your school), leaving out the Promotions and Social tabs, drafts and sent mail.</li>
             <li><b>Google Calendar:</b> the list of calendars you show and their events, only for the weeks you're looking at. They're read live each time and never saved by Axiom. Classroom's own class calendars are skipped, because those dates are already in Axiom.</li>
+            <li><b>Public school pages:</b> TSAC's club list and the school's public calendars, which anyone can open without signing in. Axiom's server reads them, not your browser, and nothing about you is sent to those sites.</li>
             <li><b>Your Google profile:</b> your name, email address and profile picture, to sign you in.</li>
           </ul>
         </section>

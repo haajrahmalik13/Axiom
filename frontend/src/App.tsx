@@ -394,7 +394,7 @@ export default function App() {
         )}
         {view === "study" && <Study {...shared} onFocus={focusOn} onAddTasks={addTasks} />}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
-        {view === "horizon" && <Horizon {...shared} account={account?.email} />}
+        {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={() => navigate("calendar")} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
 
