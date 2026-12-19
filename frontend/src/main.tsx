@@ -1,13 +1,19 @@
-import { StrictMode } from "react";
+import { StrictMode, Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { Privacy } from "./views/Privacy";
 import "./styles/app.css";
 import "./styles/reading.css";
 
+// Walk with camera loads three.js, so it's fetched only when opened.
+const Walk = lazy(() => import("./views/Walk"));
+const path = window.location.pathname.replace(/\/+$/, "");
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    {/* Its own page, readable signed out, outside the app's address-bar routing. */}
-    {window.location.pathname.replace(/\/+$/, "") === "/privacy" ? <Privacy /> : <App />}
+    {/* Pages of their own, usable signed out, outside the app's address-bar routing. */}
+    {path === "/privacy" ? <Privacy />
+      : path === "/walk" ? <Suspense fallback={<main className="walk walk-empty"><p>Loading…</p></main>}><Walk /></Suspense>
+      : <App />}
   </StrictMode>,
 );

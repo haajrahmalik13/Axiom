@@ -1,12 +1,14 @@
 import { useLocation } from "./useLocation";
-import { SchoolModel } from "../components/SchoolModel";
-import { projection } from "../lib/projection";
+import { floorPath, stepPath } from "../lib/peths";
 import { useMapMotion } from "../lib/mapMotion";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { byId, findPlace, halls, places, searchPlaces, stairs, type Floor, type Place } from "../lib/school";
 import { routes, type Route, type Step } from "../lib/directions";
 import "../styles/school.css";
+
+// three.js is large: only download it when someone opens the Building view.
+const Building3D = lazy(() => import("../components/Building3D"));
 
 const entrance = byId.get("Main entrance")!;
 const landmarks: [string, IconName][] = [
@@ -78,7 +80,8 @@ function PlaceInput({ end, value, onPick, onActivate }: {
 function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
   floor: Floor; onStairs: () => void; from?: Place; to?: Place; route?: Route; step?: Step; onPick: (place: Place) => void;
 }) {
-  const points = route?.path.filter(p => p.floor === floor).map(p => p.x + "," + p.y).join(" ");
+  const points = floorPath(route, floor).join(" ");
+  const highlight = stepPath(step, floor).join(" ");
   return (
     <svg className="floor-plan" viewBox="0 0 1000 765" role="img" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
       <defs>
@@ -112,7 +115,7 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
       {points && <g fill="none" strokeLinejoin="round" strokeLinecap="round" pointerEvents="none">
         <polyline points={points} stroke="#19172b" strokeWidth="17" />
         <polyline points={points} stroke="#71ffdb" strokeWidth="10" />
-        {step?.from.floor === floor && <line x1={step.from.x} x2={step.to.x} y1={step.from.y} y2={step.to.y} stroke="white" strokeWidth="7" />}
+        {highlight && <polyline points={highlight} stroke="white" strokeWidth="7" />}
       </g>}
       {stairs.map(({ at: [x, y], lower, upper }) => {
         const active = route?.path.some(p => p.x === x && p.y === y && p.floor === floor);
@@ -133,64 +136,74 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
 }
 
 export function SchoolMap({ destination }: { destination?: Place }) {
+  const canvasPanel = useRef<HTMLElement>(null);
   const [from, setFrom] = useState<Place | undefined>(entrance);
   const [to, setTo] = useState(destination);
   const [target, setTarget] = useState<End>("to");
   const [floor, setFloor] = useState<Floor>(1);
   const [model, setModel] = useState(true);
-  const { viewport, angle, zoom, reset, turn, zoomBy, gestures } = useMapMotion(model);
-  const location = useLocation(floor, angle, model);
+  const [outside, setOutside] = useState(!destination);
+  const { viewport, zoom, reset, zoomBy, gestures } = useMapMotion();
+  const location = useLocation(floor, () => setOutside(false));
   const [choice, setChoice] = useState(0);
   const [step, setStep] = useState<Step>();
   const options = useMemo(() => from && to ? routes(from, to) : [], [from, to]);
   const route = options[choice];
 
-  function showFloor(level: Floor, focus?: Step, yaw = angle, in3D = model) {
+  function showFloor(level: Floor, focus?: Step) {
+    setOutside(false);
     setFloor(level);
     setStep(focus);
+  }
+
+  // Centre only after the flat map has a layout box. During 3D it's hidden.
+  useLayoutEffect(() => {
+    if (model) return;
     const el = viewport.current!;
+    const focus = step;
     if (!focus) {
       reset();
       return;
     }
     // Keep both ends of the selected turn visible, including space for nearby labels.
-    const project = in3D ? projection(level, yaw).point : (x: number, y: number) => [x, y];
-    const [x1, y1] = project(focus.from.x, focus.from.y);
-    const [x2, y2] = project(focus.to.x, focus.to.y);
+    const { x: x1, y: y1 } = focus.from;
+    const { x: x2, y: y2 } = focus.to;
     const fit = Math.min(1000 / (Math.abs(x1 - x2) + 175), 765 / (Math.abs(y1 - y2) + 175));
-    const scale = Math.max(1, Math.floor(Math.min(fit, 850 / el.clientWidth, 3) * 2) / 2);
+    const scale = Math.max(1, Math.floor(Math.min(fit, Math.max(2, 850 / el.clientWidth), 3) * 2) / 2);
     reset(scale, (x1 + x2) / 2000, (y1 + y2) / 1530);
-  }
+  }, [floor, model, reset, step, viewport]);
   const change = useCallback((a?: Place, b?: Place) => {
+    setOutside(false);
     setFrom(a);
     setTo(b);
     setTarget(a ? "to" : "from");
     setChoice(0);
     setFloor(a?.floor ?? b?.floor ?? floor);
     setStep(undefined);
-    reset();
-  }, [floor, reset]);
+    if (!model) reset();
+  }, [floor, model, reset]);
   const stair = route?.steps.find(s => s.from.floor !== s.to.floor);
   const otherFloor = floor === 1 ? 2 : 1;
   const tap = useCallback((place: Place) => target === "from" ? change(place, to) : change(from, place),
     [target, from, to, change]);
-  const switchFloor = useCallback(() => {
-    setFloor(otherFloor);
-    setStep(undefined);
-    reset();
-  }, [otherFloor, reset]);
+  const pickRoom = (place: Place) => { tap(place); setFloor(place.floor); };
+  const switchFloor = () => showFloor(otherFloor);
+  const setView = (in3D: boolean) => {
+    if (model === in3D) return;
+    setModel(in3D);
+    showFloor(floor, step);
+  };
   return (
     <div className="view school">
       <header>
         <div><h1 className="display">School map</h1>
-          <p>Search by room number or name, or tap a room on the map.</p>
+          <p>Pierre Elliott Trudeau High School <span>· Markham</span></p>
         </div>
         <div className="map-controls">
           <div>{[true, false].map(in3D => (
-            <button key={String(in3D)} aria-pressed={model === in3D} onClick={() => {
-              setModel(in3D);
-              showFloor(floor, step, angle, in3D);
-            }}><Icon name={in3D ? "cube" : "map"} />{in3D ? "3D" : "2D"}</button>
+            <button key={String(in3D)} aria-pressed={model === in3D} onClick={() => setView(in3D)}>
+              <Icon name={in3D ? "cube" : "map"} />{in3D ? "3D" : "2D"}
+            </button>
           ))}</div>
         </div>
       </header>
@@ -203,64 +216,79 @@ export function SchoolMap({ destination }: { destination?: Place }) {
           </div>
           {location.controls}
         </div>
-        <section className="map-canvas" aria-label="Floor plans">
-          <div className="map-controls">
-            <div>{([1, 2] as const).map(level => <button key={level} aria-pressed={floor === level} onClick={() => showFloor(level)}>
-              Floor {level}
-            </button>)}</div>
+        <section ref={canvasPanel} className="map-canvas" aria-label="Floor plans">
+          <div className="map-controls levels">
             <div>
+              {model && <button aria-pressed={outside} onClick={() => setOutside(true)}>Exterior</button>}
+              {([1, 2] as const).map(level => <button key={level} aria-pressed={!outside && floor === level} onClick={() => showFloor(level)}>
+                Floor {level}
+              </button>)}
+            </div>
+            {!model && <div>
               <button title="Zoom out" disabled={zoom === 1} onClick={() => zoomBy(-.5)}>−</button>
               <button title="Reset zoom" onClick={() => reset()}>{Math.round(zoom * 100)}%</button>
               <button title="Zoom in" disabled={zoom === 5} onClick={() => zoomBy(.5)}>+</button>
-            </div>
+            </div>}
           </div>
-          <div className="map-scroll" ref={viewport} {...gestures}>
+          {model && <Suspense fallback={<div className="b3d-fallback">Loading PETHS…</div>}>
+            <Building3D level={outside ? "exterior" : floor} from={from} to={to} route={route}
+              step={step} pin={location.pin} onPick={pickRoom} onLevel={showFloor} onFallback={() => setView(false)} />
+          </Suspense>}
+          <div className="map-scroll" hidden={model} ref={viewport} {...gestures}>
             <div>
-              {model
-                ? <SchoolModel {...{ floor, angle, from, to, route, step }} onPick={tap} onStairs={switchFloor} />
-                : <FloorPlan {...{ floor, from, to, route, step }} onPick={tap} onStairs={switchFloor} />}
-              {location.marker}
+              {!model && <>
+                <FloorPlan {...{ floor, from, to, route, step }} onPick={pickRoom} onStairs={switchFloor} />
+                {location.marker}
+              </>}
             </div>
           </div>
           <footer>
-            {model ? <div className="map-turn">
-              <button title="Rotate left" onClick={() => turn(-30)}><Icon name="undo" size={17} /></button>
-              <button title="Reset angle" onClick={() => turn(0)}>Reset</button>
-              <button title="Rotate right" onClick={() => turn(30)}><Icon name="undo" size={17} /></button>
-            </div> : <span><i />Stairs</span>}
-            {stair ? <button onClick={() => showFloor(otherFloor)}>
+            <span className="stair-key"><i aria-hidden="true" />{outside ? "Indoor stairs" : "Stairs"}</span>
+            {model && <span className="map-gesture-hint">Drag to rotate · Pinch or scroll to zoom</span>}
+            {outside ? <button onClick={() => showFloor(from?.floor ?? 1)}>
+              {route ? "See route" : "Go inside"} <Icon name="arrow" size={14} />
+            </button> : stair ? <button onClick={switchFloor}>
               {stair.from.floor === floor ? "Continue on" : "Back to"} floor {otherFloor} <Icon name="arrow" size={14} />
-            </button> : <span>{zoom > 1 ? "Drag to pan" : model ? "Drag to rotate · Pinch to zoom" : target === "to" ? "Tap to set destination" : "Tap to set start"}</span>}
+            </button> : <span>{!model && zoom > 1 ? "Drag to pan" : target === "to" ? "Tap a room for directions" : "Tap a room to set start"}</span>}
           </footer>
         </section>
         <section className="map-results" aria-label="Directions" aria-live="polite">
           {route ? <>
             <div className="route-options">
               {options.map((r, i) => <button key={i} aria-pressed={choice === i}
-                onClick={() => { setChoice(i); showFloor(from!.floor); }}>
+                onClick={() => { setChoice(i); showFloor(from!.floor); canvasPanel.current?.scrollIntoView({block:"nearest"}); }}>
                 <b>{i ? "Alternative" : "Shortest on map"}</b>
                 <span>{r.via[0].toUpperCase() + r.via.slice(1)}</span>
               </button>)}
             </div>
+            <a className="walk-start" href={`/walk?${new URLSearchParams({ from: from!.id, to: to!.id, route: String(choice) })}`}>
+              <Icon name="compass" size={18} />
+              <span><b>Walk with camera</b><small>At PETHS · Scan a room sign and follow arrows</small></span>
+              <Icon name="arrow" size={15} />
+            </a>
             <h2>Walking directions</h2>
             <p className="step-hint">Tap a step to see it on the map.</p>
             <ol>
               {route.steps.map((s, i) => <li key={i}>
                 <button aria-pressed={step === s} onClick={() => {
                   showFloor(s.to.floor, s);
-                  viewport.current?.parentElement?.scrollIntoView({ block: "nearest" });
+                  canvasPanel.current?.scrollIntoView({ block: "nearest" });
                 }}><b>{i + 1}</b>{model ? s.text.replace(/^Head (up the|down the|left on the|right on the) map/, "Follow the path") : s.text}</button>
               </li>)}
             </ol>
           </> : from && to ? <p role="status">{from === to ? "You’re already there. Pick another room." : "No mapped route connects these places."}</p> : <>
             <h2>Popular places</h2>
             <div className="landmarks">{landmarks.map(([id, icon]) => (
-              <button key={id} onClick={() => tap(byId.get(id)!)}>
+              <button key={id} onClick={() => { tap(byId.get(id)!); canvasPanel.current?.scrollIntoView({block:"nearest"}); }}>
                 <Icon name={icon} size={19} />{id === "213" ? "Art · 213" : id}
               </button>
             ))}</div>
           </>}
-          <p className="map-note">Draft map. Routes and stair access need an on-site check. Follow school signs and staff directions.</p>
+          <p className="map-note">Approximate floor plans. Check signs for room numbers and stair access.</p>
+          <details className="map-credit"><summary>About this model</summary>
+            <p>The outside follows <a href="https://www.arcgis.com/home/item.html?id=1142c5a1212a47d48ad5e57ac296399d" target="_blank" rel="noreferrer">York Region’s building outline</a>. Heights, finishes and furnishings are illustrative. Routes use two photographed plans and need on-site verification.</p>
+            <p>Contains public sector information made available under The Regional Municipality of York's Open Data Licence.</p>
+          </details>
         </section>
       </div>
     </div>

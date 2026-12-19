@@ -66,10 +66,10 @@
 .map-results li button:hover, .map-results li button[aria-pressed="true"] { color: var(--porcelain); }
 .map-results li button[aria-pressed="true"] b { background: var(--jade); color: var(--obsidian); }
 .map-canvas {
+  scroll-margin-block: 20px 86px;
   grid-area: canvas; position: sticky; top: 16px; min-width: 0; border: 1px solid var(--line-2);
   border-radius: 24px; padding: 16px;
-  background: radial-gradient(#928bb522 1px,transparent 1px) 0 0 / 18px 18px,
-    radial-gradient(ellipse at 50% 40%, #2c2940, #1a1726 77%);
+  background: radial-gradient(ellipse at 50% 44%, #39354f, #1c192b 75%);
 }
 .map-controls, .map-canvas footer { display: flex; justify-content: space-between; align-items: center; }
 .map-controls > div { display: flex; background: var(--obsidian); border: 1px solid var(--line-2); border-radius: 13px; padding: 3px; }
@@ -99,10 +99,20 @@
 .room:is(:hover,.from,.to) rect { fill: var(--room); stroke: white; stroke-width: 2; }
 .room:is(:hover,.from,.to) text { fill: var(--obsidian); }
 .map-canvas footer { font-size: 12px; color: var(--text-2); padding: 0 4px; }
-.map-canvas footer i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--amber); }
+.stair-key { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.stair-key i, .map-tag.stairs-tag {
+  display: inline-flex; justify-content: center; align-items: center;
+  background: #ffd291; color: #211f30; border-radius: 6px;
+}
+.stair-key i::before, .map-tag.stairs-tag::before {
+  content: ""; display: block; width: 16px; height: 16px; background: currentColor;
+  clip-path: polygon(0 80%,26% 80%,26% 54%,52% 54%,52% 28%,78% 28%,78% 0,100% 0,100% 48%,73% 48%,73% 74%,47% 74%,47% 100%,0 100%);
+}
+.stair-key i { padding: 4px; }
+.stair-key i::before { width: 13px; height: 13px; }
 @media (max-width: 1070px) {
   .map-layout { grid-template-areas: "fields" "canvas" "results"; grid-template-columns: minmax(0,1fr); gap: 15px; }
-  .map-canvas { position: static; }
+  .map-canvas { position: relative; top: auto; }
   .map-scroll { max-width: 650px; }
 }
 @media (max-width: 600px) {
@@ -118,10 +128,6 @@
 
 .school header { display: flex; align-items: start; justify-content: space-between; gap: 10px; }
 .school header .map-controls button { display: flex; align-items: center; gap: 6px; }
-.map-turn { display: flex; align-items: center; background: var(--cell); padding: 2px; border-radius: 10px; }
-.map-turn button:last-child svg { transform: scaleX(-1); }
-.map-canvas .map-turn button { color: var(--text-2); border-radius: 8px; min-height: 32px; }
-.map-turn button:hover { background: var(--raised); color: white; }
 .model .front-wall { fill: color-mix(in srgb, var(--room) 49%, #17152b); }
 .model .side-wall { fill: color-mix(in srgb, var(--room) 30%, #17152b); }
 .model .room rect { fill: color-mix(in srgb, var(--room) 84%, #2a2741); stroke: #ffffff77; stroke-width: 1.5; }
@@ -138,7 +144,6 @@
   .school header > div:first-child { display: contents; }
   .school header p { grid-area: 2 / 1 / 3 / -1; margin: 3px 0 0; }
   .school header .map-controls button { gap: 3px; padding: 8px 7px; }
-  .map-canvas .map-turn button { padding: 6px; }
 }
 @media (max-width: 365px) {
   .school h1.display { font-size: 26px; }
@@ -159,3 +164,73 @@
 .location-status { margin-top: 7px; border-radius: 14px; background: var(--midnight); padding: 14px; }
 .location-status b { color: var(--porcelain); }
 .location-status small { display: block; margin-top: 5px; font-size: 12px; }
+
+.map-credit { margin-top: 8px; font-size: 12px; color: var(--text-2); }
+.map-credit summary, .map-credit a { color: var(--iris); cursor: pointer; }
+.map-credit p { margin-top: 8px; }
+.b3d, .b3d-fallback { position: relative; height: clamp(380px, 63dvh, 760px); overflow: hidden; }
+.b3d canvas { display: block; cursor: grab; touch-action: none; }
+.b3d canvas:active { cursor: grabbing !important; }
+.b3d-fallback { display: grid; place-items: center; }
+.route-overlay, .building-names {
+  position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none;
+}
+.route-overlay polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.route-overlay { filter: drop-shadow(0 2px 2px #19122c47); }
+.map-tag {
+  position: absolute; left: 0; top: 0; padding: 3px 6px; background: #fffefaed; color: #242238;
+  border-radius: 6px; font-size: 12px; font-weight: 800; line-height: 1.25; white-space: nowrap;
+  box-shadow: 0 1px 4px #2821443d;
+}
+.map-tag.entry-tag { font-size: 12px; color: #f4f0ff; background: #37314e; padding: 5px 10px; border-radius: 10px; border: 1px solid #a99bff80; }
+.map-tag.pin-A,.map-tag.pin-B { border: 2px solid white; font-size: 14px; color: white; min-width: 27px; text-align: center; border-radius: 50%; }
+.map-tag.pin-A,.map-tag.start-tag { background: #5438dd; color: white; }
+.map-tag.pin-B,.map-tag.dest-tag { background: #bd275a; color: white; }
+.map-tag.wing-tag { border: 1px solid #ffffffae; color: white; background: #28233eee; padding: 4px 7px; }
+.building-names button.map-tag { pointer-events: auto; touch-action: manipulation; }
+.building-names button.map-tag:hover { outline: 2px solid white; outline-offset: 1px; }
+.map-tag.stairs-tag { min-width: 25px; min-height: 25px; padding: 4px; gap: 4px; box-shadow: 0 1px 4px #1b142c55, inset 0 0 0 1px #fff4; }
+.map-tag.room-tag { white-space: pre-line; text-align: center; padding: 2px 4px; font-size: 11px; line-height: 1.14; }
+.map-tag[data-room="172"], .map-tag[data-room="178"] { font-size: 10px; white-space: pre-line; }
+.map-tag.closed-tag { color: #d4cfe9; letter-spacing: .1em; text-transform: uppercase; background: transparent; box-shadow: none; font-size: 11px; }
+.map-tag.crossroads-tag { background: #40394e; color: white; font-size: 11px; }
+.map-tag.entry-tag { padding: 4px 7px; }
+.map-canvas footer { flex-wrap: wrap; }
+@media(max-width: 600px), (min-width:1071px) and (max-width:1170px) {
+  .map-tag.entry-tag, .map-tag.wing-tag { font-size: 10.5px; padding: 3px 5px; }
+  .map-tag.stairs-tag { min-width: 22px; min-height: 22px; }
+  .map-tag.stairs-tag::before { width: 14px; height: 14px; }
+  .map-canvas footer .map-gesture-hint { display: none; }
+}
+.map-tag.stairs-tag.active { background: #32245c; border: 2px solid white; color: white; }
+.map-tag.you-tag { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #0965ce; color: white; border: 3px solid white; padding: 0; box-shadow: 0 0 0 9px #258eff55, 0 2px 6px #12215066; }
+.view-tools { position: absolute; top: 16px; right: 16px; display: flex; border: 1px solid var(--line-2); border-radius: 13px; background: var(--panel); }
+.view-tools button { min-height: 42px; min-width: 38px; padding: 0 10px; font: 700 13px var(--sans); border-radius: 11px; }
+.view-tools button[title^=Zoom] { font-size: 19px; }
+.view-tools button:hover { background: var(--raised); }
+.map-canvas footer { font-size: 13px; gap: 8px; }
+.map-canvas footer span:last-child { text-align: right; }
+@media(max-width: 600px), (min-width:1071px) and (max-width:1170px) {
+  .b3d,.b3d-fallback { height: clamp(300px,86vw,435px); }
+  .map-canvas .levels button { padding: 8px 6px; font-size: 12px; }
+  .map-canvas .levels button[title="Reset zoom"] { min-width: 46px; }
+  .view-tools { top: 10px; right: 10px; z-index: 1; }
+  .view-tools button { min-height: 36px; min-width: 31px; font-size: 12px; padding: 0 7px; }
+  .view-tools button:first-child:not([title]) { position: absolute; top: 46px; right: 0; background: var(--panel); border: 1px solid var(--line-2); }
+  .map-tag { font-size: 11px; padding: 2px 4px; }
+  .map-canvas footer { font-size: 11.5px; }
+  .map-canvas footer button { flex: none; }
+  .school header p span { display: none; }
+}
+@media(max-width: 370px) {
+  .view-tools button { min-width: 26px; padding: 0 4px; }
+  .map-canvas .levels button { padding-inline: 4px; }
+}
+
+/* Walk with camera: the way into the camera view, above the written steps. */
+.walk-start { display: flex; align-items: center; gap: 12px; margin: -8px 0 22px; padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(135deg, rgba(125, 92, 255, 0.28), rgba(255, 122, 168, 0.16)); border: 1px solid rgba(170, 150, 255, 0.35);
+  color: var(--text); text-decoration: none; }
+.walk-start:hover { border-color: rgba(190, 175, 255, 0.6); }
+.walk-start span { flex: 1; display: grid; }
+.walk-start small { color: var(--text-2); font-size: 12.5px; }

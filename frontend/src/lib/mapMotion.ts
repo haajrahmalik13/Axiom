@@ -6,18 +6,14 @@ const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) /
 const limit = (n: number) => Math.min(5, Math.max(1, n));
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Work in viewport pixels for pointer gestures and normalized plan coordinates
-// for navigation. Only redraw the 3D geometry when the camera actually turns.
-export function useMapMotion(model: boolean) {
+// Pan and pinch the flat SVG plan. Three.js owns the 3D camera.
+export function useMapMotion() {
   const viewport = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
-  const [angle, setAngle] = useState(-24);
   const scale = useRef(1);
-  const yaw = useRef(-24);
   const pointers = useRef(new Map<number, Point>());
   const moved = useRef(false);
   const frame = useRef(0);
-  const rotation = useRef(0);
   const target = useRef(1);
 
   const applyScale = useCallback((next: number, x: number, y: number) => {
@@ -30,7 +26,6 @@ export function useMapMotion(model: boolean) {
   }, []);
   const reset = useCallback((next = 1, x = .5, y = .5) => {
     cancelAnimationFrame(frame.current);
-    cancelAnimationFrame(rotation.current);
     const el = viewport.current!;
     target.current = next;
     applyScale(next, el.clientWidth * (x * next - .5), el.clientHeight * (y * next - .5));
@@ -50,18 +45,6 @@ export function useMapMotion(model: boolean) {
     };
     tick();
   }
-  function turn(degrees: number) {
-    cancelAnimationFrame(rotation.current);
-    const start = yaw.current;
-    const delta = degrees || ((-24 - start) % 360 + 540) % 360 - 180;
-    const time = performance.now();
-    const tick = (now: number) => {
-      const t = reduced() ? 1 : Math.min(1, Math.max(0, (now - time) / 220));
-      setAngle(yaw.current = start + delta * (1 - (1 - t) ** 3));
-      if (t < 1) rotation.current = requestAnimationFrame(tick);
-    };
-    tick(time);
-  }
   useEffect(() => {
     const el = viewport.current!;
     function wheel(event: WheelEvent) {
@@ -74,7 +57,6 @@ export function useMapMotion(model: boolean) {
     return () => {
       el.removeEventListener("wheel", wheel);
       cancelAnimationFrame(frame.current);
-      cancelAnimationFrame(rotation.current);
     };
   }, []);
 
@@ -89,7 +71,6 @@ export function useMapMotion(model: boolean) {
     onPointerDown(event: PointerEvent<HTMLDivElement>) {
       if (event.button !== 0) return;
       cancelAnimationFrame(frame.current);
-      cancelAnimationFrame(rotation.current);
       target.current = scale.current;
       moved.current = pointers.current.size > 0;
       pointers.current.set(event.pointerId, pos(event));
@@ -111,10 +92,6 @@ export function useMapMotion(model: boolean) {
         const ratio = next / scale.current;
         target.current = next;
         applyScale(next, (el.scrollLeft + a.x) * ratio - b.x, (el.scrollTop + a.y) * ratio - b.y);
-      } else if (model && (scale.current === 1 || event.shiftKey)) {
-        yaw.current += (after.x - before.x) * 180 / el.clientWidth;
-        cancelAnimationFrame(rotation.current);
-        rotation.current = requestAnimationFrame(() => setAngle(yaw.current));
       } else {
         el.scrollBy(before.x - after.x, before.y - after.y);
       }
@@ -131,5 +108,5 @@ export function useMapMotion(model: boolean) {
       if (moved.current) event.stopPropagation();
     },
   };
-  return { viewport, zoom, angle, reset, turn, gestures, zoomBy: (by: number) => zoomAt(target.current + by) };
+  return { viewport, zoom, reset, gestures, zoomBy: (by: number) => zoomAt(target.current + by) };
 }

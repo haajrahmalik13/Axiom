@@ -1,0 +1,128 @@
+/* Walk with camera: full screen, the camera behind, 3D arrows on top, glass panels. */
+.walk { position: fixed; inset: 0; overflow: hidden; background: #0d0b16; color: #fff; font: 15px/1.45 var(--sans); }
+.walk.no-camera { background: radial-gradient(120% 80% at 50% 0%, #2a2445 0%, #120f1f 60%, #0b0914 100%); }
+.walk-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.walk.no-camera .walk-video { display: none; }
+.walk-scene { position: absolute; inset: 0; }
+.walk-scene canvas { display: block; }
+
+.walk-banner, .walk-sheet, .walk-facing, .walk-mini {
+  position: absolute; background: rgba(18, 15, 32, 0.72); backdrop-filter: blur(16px) saturate(1.3);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3); border: 1px solid rgba(255, 255, 255, 0.12);
+}
+.walk-banner { position: relative; display: flex; gap: 14px; align-items: center;
+  padding: 14px 16px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
+.walk-banner b { display: block; font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; }
+.walk-banner span:not(.walk-turn) { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.72); font-size: 13.5px; }
+.walk-turn { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px;
+  background: linear-gradient(135deg, #8a6bff, #5b3dff); font-size: 30px; font-weight: 700; box-shadow: 0 6px 18px rgba(91, 61, 255, 0.45); }
+
+.walk-sheet { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); padding: 18px; border-radius: 24px;
+  box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.3); max-width: 560px; margin: 0 auto; }
+.walk-sheet h1 { font-size: 24px; line-height: 1.2; margin: 2px 0 10px; letter-spacing: -0.02em; }
+.walk-sheet h2 { font-size: 19px; margin: 0 0 8px; }
+.walk-sheet p { margin: 0 0 10px; color: rgba(255, 255, 255, 0.82); }
+.walk-kicker { color: #b9a8ff !important; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+.walk-fine { font-size: 13px; color: rgba(255, 255, 255, 0.6) !important; }
+.walk-actions { display: flex; gap: 8px; margin-top: 14px; }
+.walk-button { flex: 1; display: grid; place-items: center; min-height: 48px; padding: 0 14px; border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.08); color: #fff; font: 700 15px var(--sans);
+  text-decoration: none; cursor: pointer; }
+.walk-button.is-primary { flex: 1.6; background: linear-gradient(135deg, #8a6bff, #6243ff); border-color: transparent; box-shadow: 0 6px 18px rgba(98, 67, 255, 0.4); }
+.walk-progress { height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.walk-progress span { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #8a6bff, #ff7aa8); transition: width 0.3s; }
+.walk-left { margin: 10px 0 0 !important; font-weight: 600; }
+.walk-links { display: flex; justify-content: space-between; margin-top: 12px; }
+.walk-links button, .walk-links a { background: none; border: 0; padding: 4px 0; color: rgba(255, 255, 255, 0.68); font: 600 13.5px var(--sans); text-decoration: none; cursor: pointer; }
+.walk-done { text-align: center; }
+.walk-check { width: 58px; height: 58px; margin: 0 auto 10px; display: grid; place-items: center; border-radius: 50%;
+  background: linear-gradient(135deg, #ff9ac0, #ff6f9f); font-size: 28px; font-weight: 800; }
+
+.walk-facing { top: 45%; padding: 10px 16px; border-radius: 999px; font-weight: 700; transform: translateY(-50%); }
+.walk-facing.is-left { left: 14px; }
+.walk-facing.is-left::before { content: "← "; }
+.walk-facing.is-right { right: 14px; }
+.walk-facing.is-right::after { content: " →"; }
+.walk-facing.is-around { left: 50%; transform: translate(-50%, -50%); }
+
+.walk-mini { position: relative; right: auto; top: auto; width: var(--mini); height: var(--mini); flex: none; border-radius: 50%; overflow: hidden; }
+.walk-mini svg { width: 100%; height: 100%; }
+.walk-mini-hall { stroke: rgba(255, 255, 255, 0.22); stroke-width: 16; stroke-linecap: round; }
+.walk-mini-room { fill: rgba(185, 170, 255, 0.16); stroke: rgba(185, 170, 255, 0.3); stroke-width: 1.5; }
+.walk-mini-route { fill: none; stroke: #8a6bff; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.walk-mini-you { fill: #fff; stroke: #5b3dff; stroke-width: 2; }
+
+.walk-empty { display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; max-width: 440px; margin: 0 auto; }
+.walk-empty p { color: rgba(255, 255, 255, 0.75); }
+
+.walk { --mini: clamp(132px,min(40vw,21dvh),196px); }
+.walk-empty .walk-check { margin: auto; }
+.walk-video { background: #161323; }
+.walk.is-front .walk-video { transform: scaleX(-1); }
+.walk-button { text-align: center; }
+.walk-button:disabled, .walk-tools button:disabled { opacity: .5; cursor: default; }
+.walk-welcome { display: grid; place-items: center; padding: 20px; overflow: auto; }
+.walk-intro { width: min(100%,400px); }
+.walk-kicker,.walk-near { display:flex; align-items:center; gap:8px; }
+.walk-intro h1 { font-size: clamp(27px, 8vw, 36px); letter-spacing: -.04em; margin: 10px 0 20px; line-height:1.15; }
+.walk-intro p { color: #e1ddf3; margin: 12px 0; }
+.walk-fine { color: #bcb6d2 !important; line-height:1.55; }
+.walk-preview { display:flex; align-items:center; gap:clamp(14px,5vw,24px); padding:18px 14px;
+  border: 1px solid #cabdff33; border-radius: 24px; background: linear-gradient(123deg,#41336988,#30294e55); margin-bottom: 20px; }
+.walk-preview .walk-mini { --mini:clamp(100px,32vw,138px); box-shadow: 0 5px 22px #09062255; }
+.walk-stops { display:grid; gap: 22px; position:relative; padding-left:20px; }
+.walk-stops:before { content:""; position:absolute; top:19px; bottom:20px; left:4px; width:2px; background:linear-gradient(#5cb1ff,#ff81b4); }
+.walk-stops div { position:relative; }
+.walk-stops div:before { content:""; position:absolute; left:-21px; top:14px; height:8px; width:8px; border-radius:50%; background:#298eff; border:2px solid #fff; }
+.walk-stops div+div:before { background:#ed5394; }
+.walk-stops small { display:block; font-size:12px; color:#c5bedf; }
+.walk-stops b { font-size:16px; }
+.walk-intro .walk-actions { margin-top:22px; }
+.walk-near { color:#88edcb; }
+.walk-alert { display:block; padding:12px 14px; border-radius:14px; color:#ffdc9c; background:#ffc26112; }
+.walk-hud { position:absolute; inset:max(12px,env(safe-area-inset-top)) 12px auto; max-width:560px; margin:auto; }
+.walk-tools { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-top:12px; }
+.walk-toolbox { display:grid; gap:8px; justify-items:start; }
+.walk-toolbox > * { background:#151125ed; font-size:12px; font-weight:700; border:1px solid #ffffff2e; padding:7px 11px; border-radius:15px; }
+.walk-toolbox button { display:flex; align-items:center; gap:7px; font-size:14px; min-height:46px; }
+.walk-toolbox small { max-width:196px; }
+.walk-mini { background:#1e1a34f2; border:2px solid #ffffff99; box-shadow:0 4px 15px #0005; }
+.walk-mini-route { stroke:#a78aff; stroke-width:10; }
+.walk-sheet .walk-warning { color:#ffd294; font-size:14px; font-weight:700; }
+.walk-sheet,.walk-banner { background:#151125e8; }
+.walk-sheet { max-height:calc(100dvh - 28px); overflow:auto; }
+.walk-controls { padding-bottom:9px; }
+.walk-controls > .walk-button { width:100%; }
+.walk-links { gap:10px; margin-top: 6px; }
+.walk-links :is(button,a) { min-height:44px; display:flex; gap:6px; align-items:center; color:#d2caff; font-size:14px; }
+.walk-links a { margin-left:auto; padding-inline:8px; }
+.scan-frame { position:absolute; width:min(75%,330px); aspect-ratio: 2.8; left:50%; top:30%; transform:translate(-50%,-50%);
+ border:3px solid #90ffdd; border-radius:16px; box-shadow:0 0 0 200vmax #09071688; }
+.scan-frame span { position:absolute; bottom:calc(100% + 12px); left:50%; transform:translateX(-50%); white-space:nowrap; padding:8px 14px; background:#121021eb; border-radius:14px; font-size:14px; font-weight:700; }
+.scan-fields { display:flex; gap:8px; }
+.scan-fields input { min-width:0; width:56%; flex:auto; min-height:48px; border:1px solid #ffffff35; border-radius:12px; font:600 16px var(--sans); color:white; background:#ffffff0d; padding:0 12px; }
+.scan-fields button { flex:none; }
+.walk-sheet .scan-result { margin-top:8px; color: #aaffe6; }
+@media(max-width:360px),(max-height:670px){
+  .walk { --mini:116px; }
+  .walk-sheet,.walk-banner { padding:12px; }
+  .walk-banner b { font-size:16px; }
+  .walk-toolbox button,.walk-links :is(button,a) { font-size:13px; }
+  .walk-turn { width:42px; height:42px; }
+  .walk-button { padding:0 9px; font-size:14px; }
+  .walk-facing { top:47%; }
+  .scan-frame { top:24%; }
+}
+@media(orientation:landscape) and (max-height:560px) {
+  .walk-hud { right:52%; bottom:10px; overflow:auto; }
+  .walk-sheet { left:50%; top:auto; bottom:10px; }
+  .scan-frame { width:40%; left:25%; top:50%; }
+  .walk-facing { top:85%; left:10px; right:auto; transform:none; }
+}
+
+/* Dev-server-only link to try the walk away from school. */
+.walk-preview-link {
+  display: block; margin: 14px auto 0; padding: 6px 10px;
+  background: none; border: 0; color: #a99ee6; font: inherit; font-size: 13px;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer;
+}

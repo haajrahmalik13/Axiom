@@ -1,0 +1,590 @@
+import { useEffect, useRef, useState } from "react";
+import * as THREE from "three";
+import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { byId, stairs, type Floor, type Place, type Point } from "../lib/school";
+import type { Route, Step } from "../lib/directions";
+import { floorPath, stepPath } from "../lib/peths";
+import {
+  entrances,
+  floorHeadings,
+  roofStairs,
+  roofWings,
+  positionLabel,
+  type Bounds,
+  type Marker,
+} from "../lib/mapLabels";
+import { buildModel } from "./siteModel";
+import { buildFloor, highlightRooms, world } from "./floorModel";
+import { disposeModel } from "./modelKit";
+
+interface Props {
+  level: Floor | "exterior";
+  from?: Place;
+  to?: Place;
+  route?: Route;
+  step?: Step;
+  pin?: { x: number; y: number; radius: number };
+  onPick: (place: Place) => void;
+  onLevel: (level: Floor) => void;
+  onFallback: () => void;
+}
+
+type Command = "in" | "out" | "reset" | "entrance";
+const major = new Set(["Library", "Cafeteria", "Guidance", "Office", "Gym A", "Gym B", "Gym C", "213", "207", "218"]);
+const details: Record<string, string> = {
+  "172": "172\nWeights",
+  "178": "178\nTheatre",
+  "213": "213 · Art",
+  "207": "207 · Art",
+  "English office": "Off.",
+  "French office": "Off.",
+  "Staff office": "Staff\noffice",
+  "Gym office": "Gym\noffice",
+};
+const outsideDirection = new THREE.Vector3(-0.41, 0.73, 1).normalize();
+const insideDirection = new THREE.Vector3(-0.065, 1, 0.46).normalize();
+
+function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebGLRenderer) {
+  let state = initial;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(31, 1, 4, 8000);
+  const canvas = renderer.domElement;
+  host.prepend(canvas);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  const sun = new THREE.DirectionalLight("#fff6e4", 2.36);
+  sun.position.set(-750, 960, 370);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.bias = -0.00018;
+  sun.shadow.normalBias = 0.55;
+  Object.assign(sun.shadow.camera, { left: -735, right: 735, top: 735, bottom: -735, near: 5, far: 2400 });
+  sun.shadow.camera.updateProjectionMatrix();
+  scene.add(sun, new THREE.HemisphereLight("#f8f8ff", "#b5b8de", 1.55));
+
+  const controls = new OrbitControls(camera, canvas);
+  controls.enableDamping = !reduced;
+  controls.dampingFactor = 0.14;
+  controls.screenSpacePanning = false;
+  controls.minDistance = 145;
+  controls.maxDistance = 5800;
+  controls.minPolarAngle = 0.015;
+  controls.touches.TWO = THREE.TOUCH.DOLLY_PAN;
+  let w = 1,
+    h = 1;
+  let interior: ReturnType<typeof buildFloor> | undefined;
+  let model: THREE.Group | undefined;
+  const overlay = host.querySelector<SVGSVGElement>("svg")!;
+  const names = host.querySelector<HTMLDivElement>(".building-names")!;
+  const lines = overlay.querySelectorAll("polyline");
+  const leaders = overlay.querySelector("g")!;
+  const accuracy = overlay.querySelector("circle")!;
+  const projection = (v: THREE.Vector3) => {
+    const p = v.clone().project(camera);
+    return [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2] as Point;
+  };
+  const toScreen = ([x, y]: Point) => projection(world(x, y, 1));
+  type Tag = {
+    element: HTMLElement;
+    overviewOnly: boolean;
+    offsetY: number;
+    kind: Marker;
+    bounds?: Bounds;
+    leader?: SVGLineElement;
+    at: THREE.Vector3;
+    priority: number;
+    place?: Place;
+    width: number;
+    height: number;
+  };
+  const tags: Tag[] = [];
+  let path: Point[] = [],
+    focus: Point[] = [];
+  function addTag(
+    text: string,
+    at: THREE.Vector3,
+    style: string,
+    priority: number,
+    place?: Place,
+    action?: () => void,
+    description = text,
+    offsetY = 0,
+    overviewOnly = false,
+  ) {
+    const element = document.createElement(action ? "button" : "span");
+    if (action) {
+      element.onclick = action;
+      element.setAttribute("aria-label", description);
+      element.title = description;
+    }
+    element.className = "map-tag " + style;
+    element.textContent = text;
+    if (place) element.dataset.room = place.id;
+    names.append(element);
+    const kind: Marker = style.startsWith("stairs-tag")
+      ? "stair"
+      : style === "entry-tag"
+        ? "entry"
+        : style === "wing-tag"
+          ? "wing"
+          : style === "room-tag"
+            ? "room"
+            : "fixed";
+    const leader = kind === "entry" ? document.createElementNS("http://www.w3.org/2000/svg", "line") : undefined;
+    if (leader) leaders.append(leader);
+    tags.push({ element, at, priority, place, overviewOnly, offsetY, kind, leader, width: 0, height: 0 });
+    return element;
+  }
+  let pendingFocus: Point | undefined;
+  function openAt(level: Floor, point: Point) {
+    pendingFocus = point;
+    state.onLevel(level);
+  }
+
+  function zoomTo(point: Point, smooth = true) {
+    const target = world(...point);
+    move(target.clone().addScaledVector(insideDirection, Math.max(570, 505 / camera.aspect)), target, smooth);
+  }
+
+  function annotate() {
+    names.replaceChildren();
+    leaders.replaceChildren();
+    tags.length = 0;
+    const { level, route, step, from, to, pin } = state;
+    const exterior = level === "exterior";
+    const site = ([x, z]: Point, height = 10) => model!.localToWorld(new THREE.Vector3(x, height, z));
+    path = exterior ? [] : floorPath(route, level);
+    focus = exterior ? [] : stepPath(step, level);
+
+    const transfer = route?.steps.find((s) => s.from.floor !== s.to.floor);
+    for (const stair of stairs) {
+      const active = transfer && transfer.from.x === stair.at[0] && transfer.from.y === stair.at[1];
+      const next = exterior ? (active ? transfer.from.floor : 1) : level === 1 ? 2 : 1;
+      const description = "Stairs by " + stair.lower + " and " + stair.upper + " · Open floor " + next;
+      const at = exterior ? site(roofStairs[stair.upper]) : world(...stair.at, 3);
+      const tag = addTag(
+        active && !exterior ? "F" + next : "",
+        at,
+        active ? "stairs-tag active" : "stairs-tag",
+        active ? 11 : 8,
+        undefined,
+        () => {
+          if (exterior || !active) openAt(next, stair.at);
+          else state.onLevel(next);
+        },
+        description,
+      );
+      tag.dataset.stair = stair.upper;
+    }
+
+    if (level !== 2) {
+      for (const [name, point] of Object.entries(entrances)) {
+        const place = byId.get(name)!;
+        const position = exterior ? site(point, 1) : world(...place.stop);
+        const isWest = name === "West entrance";
+        addTag(
+          name,
+          position,
+          "entry-tag",
+          6,
+          undefined,
+          () => (exterior ? openAt(1, place.stop) : state.onPick(place)),
+          exterior ? "Show " + name + " on floor 1" : name,
+          isWest ? -4 : 34,
+        );
+      }
+    }
+    if (exterior) {
+      for (const wing of roofWings) {
+        addTag(
+          wing.name,
+          site(wing.at, 11),
+          "wing-tag",
+          5,
+          undefined,
+          () => openAt(wing.floor, wing.target),
+          wing.name + " · Floor " + wing.floor,
+        );
+      }
+    } else {
+      if (pin) addTag("You", world(pin.x, pin.y, 2), "you-tag", 10);
+      for (const [place, letter] of [
+        [from, "A"],
+        [to, "B"],
+      ] as const) {
+        if (place?.floor === level) addTag(letter, world(...place.stop, 1), "pin-" + letter, 9);
+      }
+      for (const wing of floorHeadings(level)) {
+        addTag(
+          wing.name,
+          world(...wing.label),
+          "wing-tag",
+          5,
+          undefined,
+          () => zoomTo(wing.target),
+          "Zoom to " + wing.name,
+          0,
+          wing.overviewOnly,
+        );
+      }
+      if (level === 1) {
+        const crossroads = byId.get("Crossroads")!;
+        addTag("Crossroads", world(721, 530), "crossroads-tag", 3, crossroads);
+      } else {
+        addTag("No access", world(401, 490), "closed-tag", 1);
+      }
+      for (const place of interior!.rooms.keys()) {
+        const [x, y, width, depth] = place.box;
+        const selected = place === from || place === to;
+        const name = details[place.id] ?? place.id;
+        addTag(
+          name,
+          world(x + width / 2, y + depth / 2, 7),
+          place === to ? "dest-tag" : place === from ? "start-tag" : "room-tag",
+          selected ? 7 : major.has(place.id) ? 4 : /^\d/.test(place.id) ? 3 : 1,
+          place,
+        );
+      }
+    }
+    tags.sort((a, b) => b.priority - a.priority);
+    for (const tag of tags) {
+      tag.width = tag.element.offsetWidth;
+      tag.height = tag.element.offsetHeight;
+    }
+  }
+  function drawOverlay() {
+    const line = path.map(toScreen);
+    const coords = line.map((p) => p.join(",")).join(" ");
+    lines[0].setAttribute("points", coords);
+    lines[1].setAttribute("points", coords);
+    lines[2].setAttribute("points", focus.map(toScreen).join(" "));
+    const pin = state.level !== "exterior" && state.pin;
+    if (pin) {
+      const [x, y] = toScreen([pin.x, pin.y]);
+      const [ax, ay] = toScreen([pin.x + pin.radius, pin.y]);
+      accuracy.setAttribute("cx", String(x));
+      accuracy.setAttribute("cy", String(y));
+      accuracy.setAttribute("r", String(Math.hypot(ax - x, ay - y)));
+    } else accuracy.setAttribute("r", "0");
+
+    // Screen-space collision checks keep labels upright, even after a rotation.
+    const used: Bounds[] = [];
+    const overview = !state.route && (h * 955) / (0.555 * controls.getDistance()) < 500;
+    for (const tag of tags) {
+      const { element, at, width, height, place, priority, kind, leader } = tag;
+      const [px, py] = projection(at);
+      const offsetX = kind === "entry" && element.textContent === "West entrance" ? -width / 2 - 8 : 0;
+      const bounds = positionLabel(kind, [px + offsetX, py + tag.offsetY], [width, height], [w, h], used);
+      element.style.visibility = "hidden";
+      if (leader) leader.style.visibility = "hidden";
+      tag.bounds = undefined;
+      if (!bounds || (tag.overviewOnly && !overview) || (overview && place && priority < 5)) continue;
+      const [l, t, r, b] = bounds;
+      const x = (l + r) / 2,
+        y = (t + b) / 2;
+      let visible = true;
+      if (place && priority < 4) {
+        const span = (Math.max(place.box[2], place.box[3]) * h) / (0.555 * camera.position.distanceTo(at));
+        visible = span >= width * 0.57;
+      }
+      if (visible && place && priority < 7) {
+        // Never cover a walking line with a neighbouring classroom label.
+        for (let i = 1; i < line.length; i++) {
+          const [ax, ay] = line[i - 1],
+            [bx, by] = line[i];
+          const dx = bx - ax,
+            dy = by - ay;
+          const k = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
+          if (Math.abs(ax + k * dx - x) < width / 2 + 4 && Math.abs(ay + k * dy - y) < height / 2 + 4) visible = false;
+        }
+      }
+      element.style.visibility = visible ? "visible" : "hidden";
+      if (!visible) continue;
+      tag.bounds = bounds;
+      used.push(bounds);
+      if (leader) {
+        leader.setAttribute("x1", String(px));
+        leader.setAttribute("y1", String(py));
+        leader.setAttribute("x2", String(x));
+        leader.setAttribute("y2", String(y));
+        leader.style.visibility = "visible";
+      }
+      element.style.transform = "translate(" + Math.round(l) + "px," + Math.round(t) + "px)";
+    }
+  }
+
+  let frame = 0;
+  let flight:
+    | { start: number; eye: THREE.Vector3; target: THREE.Vector3; end: THREE.Vector3; goal: THREE.Vector3 }
+    | undefined;
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(render);
+  }
+  function render(now: number) {
+    frame = 0;
+    if (flight) {
+      const k = Math.min(1, Math.max(0, (now - flight.start) / 420));
+      const ease = 1 - (1 - k) ** 3;
+      camera.position.lerpVectors(flight.eye, flight.end, ease);
+      controls.target.lerpVectors(flight.target, flight.goal, ease);
+      if (k === 1) flight = undefined;
+      else schedule();
+    }
+    controls.update();
+    renderer.render(scene, camera);
+    drawOverlay();
+  }
+  controls.addEventListener("change", schedule);
+  controls.addEventListener("start", () => {
+    flight = undefined;
+  });
+  function move(eye: THREE.Vector3, target: THREE.Vector3, smooth: boolean) {
+    if (smooth && !reduced) {
+      flight = {
+        start: performance.now(),
+        eye: camera.position.clone(),
+        target: controls.target.clone(),
+        end: eye,
+        goal: target,
+      };
+    } else {
+      flight = undefined;
+      camera.position.copy(eye);
+      controls.target.copy(target);
+      controls.update();
+    }
+    schedule();
+  }
+
+  // Fit projected corners against both axes, including perspective foreshortening.
+  function fit(smooth: boolean) {
+    const outside = state.level === "exterior";
+    const corners: THREE.Vector3[] = [];
+    const add = (x: number, z: number, dx: number, dz: number) => {
+      for (const a of [-dx, dx]) for (const b of [-dz, dz]) corners.push(new THREE.Vector3(x + a, 0, z + b));
+    };
+    if (outside) add(22, 15, 494, 410);
+    else if (state.step || path.length) {
+      const section = state.step ? [state.step.from, state.step.to].map((p) => [p.x, p.y] as Point) : path;
+      for (const [x, y] of section) add(x - 490, y - 385, 82, 84);
+    } else {
+      for (const p of interior!.rooms.keys()) {
+        const [x, y, a, b] = p.box;
+        add(x + a / 2 - 490, y + b / 2 - 385, a / 2, b / 2);
+      }
+      add(-460, -260, 20, 25);
+      add(-330, -370, 30, 45);
+      if (state.level === 1) add(110, 320, 50, 82);
+    }
+    const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());
+    const dir = outside ? outsideDirection : insideDirection;
+    const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
+    const up = new THREE.Vector3().crossVectors(dir, right);
+    const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.93;
+    const distance = Math.max(
+      475,
+      ...corners.map((v) => {
+        v.sub(target);
+        return v.dot(dir) + Math.max(Math.abs(v.dot(right)) / camera.aspect, Math.abs(v.dot(up))) / slope;
+      }),
+    );
+    move(target.clone().addScaledVector(dir, distance), target, smooth);
+  }
+  function command(key: Command) {
+    if (key === "reset") return fit(true);
+    if (key === "entrance") {
+      const centre = new THREE.Vector3(-38, 28, 338);
+      return move(
+        centre.clone().addScaledVector(new THREE.Vector3(-0.76, 0.21, 1), Math.max(490, 670 / camera.aspect)),
+        centre,
+        true,
+      );
+    }
+    const offset = (flight?.end ?? camera.position).clone().sub(controls.target);
+    offset.setLength(
+      THREE.MathUtils.clamp(
+        offset.length() * (key === "in" ? 0.72 : 1 / 0.72),
+        controls.minDistance,
+        controls.maxDistance,
+      ),
+    );
+    move(offset.add(controls.target), controls.target.clone(), true);
+  }
+
+  function update(next: Props) {
+    const swap = !model || state.level !== next.level;
+    const changed =
+      swap ||
+      next.step !== state.step ||
+      next.route !== state.route ||
+      next.from !== state.from ||
+      next.to !== state.to ||
+      next.pin?.x !== state.pin?.x ||
+      next.pin?.y !== state.pin?.y ||
+      next.pin?.radius !== state.pin?.radius;
+    const reframe = swap || state.route !== next.route || state.step !== next.step;
+    state = next;
+    if (!changed) return;
+    if (swap) {
+      if (model) {
+        scene.remove(model);
+        disposeModel(model);
+      }
+      interior = next.level === "exterior" ? undefined : buildFloor(next.level);
+      model = interior?.group ?? buildModel();
+      scene.add(model);
+      renderer.shadowMap.needsUpdate = true;
+      controls.maxPolarAngle = interior ? 1.04 : 1.47;
+    }
+    if (interior) highlightRooms(interior, next.from, next.to);
+    annotate();
+    if (pendingFocus) {
+      zoomTo(pendingFocus, false);
+      pendingFocus = undefined;
+    } else if (reframe) fit(!swap);
+    schedule();
+  }
+  const resize = () => {
+    w = Math.max(host.clientWidth, 1);
+    h = Math.max(host.clientHeight, 1);
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    if (model) {
+      for (const tag of tags) {
+        tag.width = tag.element.offsetWidth;
+        tag.height = tag.element.offsetHeight;
+      }
+      fit(false);
+    }
+  };
+  const observer = new ResizeObserver(resize);
+  observer.observe(host);
+  resize();
+  update(initial);
+
+  const ray = new THREE.Raycaster();
+  const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
+  function hit(e: PointerEvent) {
+    const rect = canvas.getBoundingClientRect(),
+      x = e.clientX - rect.left,
+      y = e.clientY - rect.top;
+    for (const tag of tags) {
+      if (!tag.bounds || !tag.place) continue;
+      const [l, t, r, b] = tag.bounds;
+      if (x >= l && x <= r && y >= t && y <= b) return () => state.onPick(tag.place!);
+    }
+    ray.setFromCamera(new THREE.Vector2((2 * x) / w - 1, 1 - (2 * y) / h), camera);
+    if (!interior)
+      return model && ray.intersectObject(model.getObjectByName("facade")!).length ? () => state.onLevel(1) : undefined;
+    const point = ray.ray.intersectPlane(plane, new THREE.Vector3());
+    if (!point) return;
+    for (const place of interior.rooms.keys()) {
+      const [a, b, c, d] = place.box;
+      if (point.x + 490 >= a && point.x + 490 <= a + c && point.z + 385 >= b && point.z + 385 <= b + d)
+        return () => state.onPick(place);
+    }
+  }
+  let down: Point | null = null;
+  canvas.onpointerdown = (e) => {
+    down = e.isPrimary && e.button === 0 ? [e.clientX, e.clientY] : null;
+  };
+  canvas.onpointermove = (e) => {
+    if (down && Math.hypot(down[0] - e.clientX, down[1] - e.clientY) > 5) down = null;
+    if (!e.buttons && e.pointerType === "mouse") {
+      const action = hit(e);
+      canvas.style.cursor = action ? "pointer" : "grab";
+    }
+  };
+  canvas.onpointercancel = () => {
+    down = null;
+  };
+  canvas.onpointerup = (e) => {
+    if (down && Math.hypot(down[0] - e.clientX, down[1] - e.clientY) <= 5) hit(e)?.();
+    down = null;
+  };
+  return {
+    update,
+    command,
+    dispose() {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      controls.dispose();
+      if (model) disposeModel(model);
+      sun.shadow.dispose();
+      renderer.dispose();
+      names.replaceChildren();
+      canvas.remove();
+    },
+  };
+}
+
+export default function Building3D(props: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const viewer = useRef<ReturnType<typeof createViewer> | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!host.current) return;
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    const lost = () => setFailed(true);
+    renderer.domElement.addEventListener("webglcontextlost", lost);
+    const instance = createViewer(host.current, props, renderer);
+    viewer.current = instance;
+    return () => {
+      renderer.domElement.removeEventListener("webglcontextlost", lost);
+      instance.dispose();
+      viewer.current = null;
+    };
+  }, [failed]);
+  useEffect(() => {
+    viewer.current?.update(props);
+  }, [props]);
+  if (failed)
+    return (
+      <div className="b3d-fallback">
+        <button className="btn btn-primary" onClick={props.onFallback}>
+          3D unavailable · Open 2D map
+        </button>
+      </div>
+    );
+  return (
+    <>
+      <div
+        className="b3d"
+        ref={host}
+        role="group"
+        aria-label={props.level === "exterior" ? "PETHS exterior" : "Floor " + props.level + " interactive cutaway"}
+      >
+        <svg aria-hidden="true" className="route-overlay">
+          <g stroke="#baaeff" strokeWidth="1.6" />
+          <circle fill="#258eff33" stroke="#76ccff" />
+          <polyline stroke="#fff" strokeWidth="9" />
+          <polyline stroke="#4f36ef" strokeWidth="5.5" />
+          <polyline stroke="#088477" strokeWidth="5.5" />
+        </svg>
+        <div className="building-names" />
+      </div>
+      <div className="view-tools">
+        {props.level === "exterior" && <button onClick={() => viewer.current?.command("entrance")}>Entrance</button>}
+        <button title="Zoom out" onClick={() => viewer.current?.command("out")}>
+          −
+        </button>
+        <button title="Reset view" onClick={() => viewer.current?.command("reset")}>
+          Reset
+        </button>
+        <button title="Zoom in" onClick={() => viewer.current?.command("in")}>
+          +
+        </button>
+      </div>
+    </>
+  );
+}
