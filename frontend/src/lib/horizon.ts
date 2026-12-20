@@ -1,5 +1,6 @@
 import type { Item } from "../types";
 import type { IconName } from "../components/Icon";
+import { addDays, isISODate } from "./time";
 import { deadlineOf, eventOf, isClosed, isNoise, senderName } from "./present";
 
 export type Kind =
@@ -94,4 +95,28 @@ export function buildHorizon(items: Item[], today: string): Opportunity[] {
   const order = { open: 0, undated: 1, closed: 2 };
   return result.sort((a, b) =>
     order[a.state] - order[b.state] || (a.deadline ?? "9999").localeCompare(b.deadline ?? "9999"));
+}
+
+/** Keep personal offers out of school results, even when their text mentions school. */
+export function schoolSource(item: Item) {
+  if (item.source === "announcements" || item.source === "classroom") return true;
+  if (item.source !== "gmail") return false;
+  const sender = item.sender?.trim() ?? "";
+  return /@(?:[\w.-]+\.)?(?:yrdsb\.ca|tsac\.ca|peths\.ca)>?$/i.test(sender)
+    || !!item.club && /\b(?:peths|trudeau|tsac)\b/i.test(sender);
+}
+
+export function schoolInvites(items: Item[], today: string) {
+  return items.flatMap(item => {
+    if (!schoolSource(item) || item.merged_into || isClosed(item) || isNoise(item)
+      || ["assignment", "test"].includes(item.category ?? "")) return [];
+    const text = [item.title, item.summary, item.content].join(" ");
+    const invitation = /\b(?:try[- ]?outs?|auditions?|sign[- ]?up|apply|applications? (?:are |now )?open|register|registration|recruiting|new members|everyone (?:is )?welcome|info(?:rmation)? (?:session|meeting)|volunteers? (?:wanted|needed)|join (?:our|the) (?:club|team))\b/i;
+    if (!invitation.test(text) && !isCandidate(item)) return [];
+    if (/\b(?:cancelled|canceled|(?:registration|applications?|sign[- ]?ups?) (?:are |is )?(?:now )?closed|fully booked)\b/i.test(text)) return [];
+    const deadline = isISODate(item.registration_deadline) ? item.registration_deadline : deadlineOf(item);
+    const date = deadline ?? eventOf(item);
+    if (date ? date < today : item.date_posted.slice(0,10) < addDays(today, -14)) return [];
+    return [{ item, date, deadline }];
+  }).sort((a,b) => (a.date ?? "9999").localeCompare(b.date ?? "9999") || b.item.date_posted.localeCompare(a.item.date_posted));
 }

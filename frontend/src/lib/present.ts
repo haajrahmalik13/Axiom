@@ -75,6 +75,15 @@ export function cleanCourse(name: string): string {
   return clean.replace(/\s{2,}/g, " ").trim() || name;
 }
 
+export function isSchoolworkOrTask(item: Item) {
+  return !item.registration_deadline && (item.source === "classroom" || item.source === "me"
+    || item.category === "academic" || item.category === "assignment" || item.category === "test");
+}
+
+export function conciseCourse(name: string): string {
+  return name.replace(/^Grade\s+\d{1,2}\s+(?:(?:Academic|Applied|Open|University|College|De-streamed)\s+)?/i, "").trim() || name;
+}
+
 export function senderName(sender?: string | null): string {
   if (!sender) return "Email";
   const name = sender.split("<")[0].trim().replace(/^"|"$/g, "");
@@ -128,6 +137,7 @@ export function whenLabel(item: Item, today: string): { label: string; tone: Ton
 
   if (deadline && (!event || deadline >= today || event < today)) {
     const days = daysBetween(today, deadline);
+    if (days < 0 && isSchoolworkOrTask(item)) return { label: `Due ${shortDate(deadline)}`, tone: "past" };
     if (days < 0) return { label: `Closed ${shortDate(deadline)}`, tone: "past" };
     if (days === 0) return { label: "Due today", tone: "urgent" };
     if (days === 1) return { label: "Due tomorrow", tone: "urgent" };

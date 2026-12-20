@@ -4,7 +4,7 @@ from datetime import date
 from typing import Literal
 from urllib.parse import urlencode
 
-from fastapi import FastAPI, Depends, HTTPException, Request
+from fastapi import FastAPI, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
@@ -14,10 +14,10 @@ from backend.database import engine, get_db, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, cards, focus, google_auth, school_feed, study, tasks
+from backend import accounts, ai_client, ai_usage, cards, focus, google_auth, privacy, school_feed, study, tasks
 from backend import google_calendar as google_calendar_api
 from backend.accounts import current_user
-from backend.sync import sync_all, reanalyze
+from backend.sync import SOURCES as SYNC_SOURCES, sync_all, reanalyze
 from backend.ai_analysis import make_analyzer
 
 
@@ -104,9 +104,9 @@ STATE_COOKIE = "axiom_oauth_state"
 
 
 @app.get("/auth/google/login")
-def google_login():
+def google_login(gmail: bool = False):
     try:
-        url, state = google_auth.get_authorization_url()
+        url, state = google_auth.get_authorization_url(with_gmail=gmail)
     except FileNotFoundError as exc:
         raise HTTPException(status_code=500, detail=str(exc))
     response = RedirectResponse(url)
@@ -121,6 +121,8 @@ def google_login():
 def google_callback(request: Request, state: str | None = None, error: str | None = None,
                     db: Session = Depends(get_db)):
     if error or not state:
+        if google_auth.blocked_by_school(error):
+            error = "school_blocked"
         return _back_to_app(auth_error=error or "missing_state")
     if request.cookies.get(STATE_COOKIE) != state:
         return _back_to_app(auth_error="expired")
@@ -149,11 +151,12 @@ def auth_status(request: Request, db: Session = Depends(get_db)):
     if user is None:
         return {"signed_in": False, "google_connected": False}
     try:
-        accounts.google_credentials(db, user)
+        creds = accounts.google_credentials(db, user)
         connected = True
+        gmail = google_auth.has_scopes(creds, [google_auth.GMAIL_SCOPE])
     except google_auth.GoogleNotConnected:
-        connected = False
-    return {"signed_in": True, "google_connected": connected,
+        connected = gmail = False
+    return {"signed_in": True, "google_connected": connected, "gmail": gmail,
             "user": {"name": user.name, "email": user.email, "picture": user.picture}}
 
 
@@ -162,6 +165,27 @@ def sign_out(request: Request, db: Session = Depends(get_db)):
     accounts.sign_out(db, request.cookies.get(accounts.COOKIE))
     response = JSONResponse({"message": "Signed out"})
     response.delete_cookie(accounts.COOKIE)
+    return response
+
+
+class PairDevice(BaseModel):
+    code: str = Field(pattern=r"^[a-zA-Z0-9_-]{32}$")
+
+
+# Require a custom header so a cross-site HTML form cannot sign a device in.
+@app.post("/auth/device/code")
+def issue_pairing_code(x_axiom_device: Literal["pair"] = Header(),
+                       user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return JSONResponse({"code": accounts.pairing_code(db, user)}, headers={"Cache-Control": "no-store"})
+
+
+@app.post("/auth/device/connect")
+def pair_device(data: PairDevice, x_axiom_device: Literal["pair"] = Header(),
+                db: Session = Depends(get_db)):
+    cookie = accounts.pair_device(db, data.code)
+    response = JSONResponse({"connected": True}, headers={"Cache-Control": "no-store"})
+    response.set_cookie(accounts.COOKIE, cookie, max_age=accounts.SESSION_DAYS * 86400,
+                        httponly=True, samesite="lax", secure=SECURE_COOKIES)
     return response
 
 
@@ -174,6 +198,34 @@ def delete_account(user: User = Depends(accounts.current_user), db: Session = De
     return response
 
 
+@app.get("/me/data")
+def my_data(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """What Axiom keeps for this student, counted, so the app can show it."""
+    from backend.models import FocusSession, StudyCard
+
+    privacy.scrub(db, user.id)
+    counts = {"class_posts": 0, "school_emails": 0, "announcement_slides": 0,
+              "emails_not_saved": 0, "own_tasks": 0, "sent_to_claude": 0}
+    for record in db.query(AnnouncementRecord).filter(AnnouncementRecord.user_id == user.id):
+        analysis = record.analysis or {}
+        if analysis.get("stripped"):
+            counts["emails_not_saved"] += 1
+        elif record.source == "classroom":
+            counts["class_posts"] += 1
+        elif record.source == "gmail":
+            counts["school_emails"] += 1
+        elif record.source == "announcements":
+            counts["announcement_slides"] += 1
+        elif record.source == "me":
+            counts["own_tasks"] += 1
+        if analysis.get("analyzed_by") == "ai":
+            counts["sent_to_claude"] += 1
+    counts["flashcards"] = db.query(StudyCard).filter(StudyCard.user_id == user.id).count()
+    counts["focus_sessions"] = db.query(FocusSession).filter(FocusSession.user_id == user.id).count()
+    return {"profile": {"name": user.name, "email": user.email, "picture_saved": bool(user.picture)},
+            **counts}
+
+
 # Import from Classroom and Gmail
 
 @app.post("/sync")
@@ -183,9 +235,19 @@ def sync(user: User = Depends(current_user), db: Session = Depends(get_db)):
     except google_auth.GoogleNotConnected as exc:
         raise HTTPException(status_code=401, detail=f"{exc} Sign in with Google again.")
     analyzer, ai_off_reason = make_analyzer()
-    summary = sync_all(db, creds, user_id=user.id, analyzer=analyzer)
+    summary = sync_all(db, creds, user_id=user.id, analyzer=analyzer, sources=sync_sources(creds),
+                       hide=privacy.private_words(user))
+    for result in summary.values():
+        if isinstance(result, dict) and google_auth.blocked_by_school(result.get("error")):
+            result.update(error="Your school's Google admin blocks Axiom from this.", blocked=True)
     summary["ai"] = "on" if analyzer else ai_off_reason
     return summary
+
+
+def sync_sources(creds):
+    """Classroom always; Gmail only if the student turned school email on."""
+    return {name: fetch for name, fetch in SYNC_SOURCES.items()
+            if name != "gmail" or google_auth.has_scopes(creds, [google_auth.GMAIL_SCOPE])}
 
 
 # Re-run AI analysis on stored items
@@ -198,7 +260,8 @@ def reanalyze_items(everything: bool = False, user: User = Depends(current_user)
     Without AI credentials, re-runs the free rules (junk filter included).
     """
     analyzer, ai_off_reason = make_analyzer()
-    summary = reanalyze(db, analyzer, user_id=user.id, everything=everything)
+    summary = reanalyze(db, analyzer, user_id=user.id, everything=everything,
+                        hide=privacy.private_words(user))
     summary["ai"] = "on" if analyzer else ai_off_reason
     return summary
 
@@ -457,41 +520,174 @@ def delete_study_card(card_id: str, user: User = Depends(current_user), db: Sess
     return {"message": "Card deleted"}
 
 
-# AI practice quizzes (kept for later; Study Hub doesn't use them yet)
+# Study Hub with Claude: practice quizzes, flashcard drafts and resources for a piece of work
 
 
-class QuizRequest(BaseModel):
+@app.get("/ai/status")
+def ai_status(user: User = Depends(current_user)):
+    """Report enabled features without returning any credentials."""
+    return {**ai_client.status(), "paused": ai_usage.paused(), "remaining": ai_usage.remaining()}
+
+
+class StudyRequest(BaseModel):
     topic: str = Field(min_length=2, max_length=200)
     course: str | None = Field(default=None, max_length=200)
     # One of the student's own items (a test or assignment) to quiz on. Its
     # text is read here from their data, never taken from the request.
     item_id: str | None = None
+    notes: str | None = Field(default=None, min_length=20, max_length=study.MAX_MATERIAL_CHARS)
     count: int = Field(default=5, ge=3, le=10)
+
+    def material(self, db, user):
+        if self.notes is None:
+            return _material(db, user, self.item_id, self.course)
+        if self.item_id is not None or len(self.notes.strip()) < 20:
+            raise HTTPException(status_code=422, detail="Choose one post or paste at least 20 characters of notes.")
+        return self.notes.strip(), self.course
+
+
+class QuizRequest(StudyRequest):
+    challenge: bool = False
 
 
 _quiz_limit = study.DailyLimit()
 
 
+def _material(db, user, item_id: str | None, course: str | None) -> tuple[str | None, str | None]:
+    """The text of one of the student's own items, read from their data, never from the request."""
+    if not item_id:
+        return None, course
+    record = db.get(AnnouncementRecord, (user.id, item_id))
+    if record is None:
+        raise HTTPException(status_code=404, detail="That item isn't in your Axiom")
+    return f"{record.title}\n\n{record.content}", course or (record.analysis or {}).get("course")
+
+
 @app.post("/study/quiz")
 def study_quiz(data: QuizRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """A practice quiz made by Claude. Nothing about it is stored."""
-    material, course = None, data.course
-    if data.item_id:
-        record = db.get(AnnouncementRecord, (user.id, data.item_id))
-        if record is None:
-            raise HTTPException(status_code=404, detail="That item isn't in your Axiom")
-        material = f"{record.title}\n\n{record.content}"
-        course = course or (record.analysis or {}).get("course")
+    material, course = data.material(db, user)
     if not _quiz_limit.take(user.id):
         raise HTTPException(status_code=429, detail="That's today's limit of practice quizzes. More tomorrow.")
     try:
-        quiz = study.make_quiz(course, data.topic.strip(), data.count, material)
+        quiz = study.make_quiz(course, data.topic.strip(), data.count, material, challenge=data.challenge)
+    except ai_usage.LimitReached as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
     except study.StudyUnavailable:
         return {"status": "ai_off"}
     except study.QuizFailed as exc:
         study.log.warning("Quiz failed: %s", exc)
-        raise HTTPException(status_code=502, detail="Couldn't make that quiz. Try again or change the topic.")
+        raise HTTPException(status_code=503, detail="Couldn't make that quiz. Try again or change the topic.")
     return {"status": "ok", "quiz": quiz.model_dump()}
+
+
+class DraftRequest(StudyRequest):
+    count: int = Field(default=10, ge=3, le=20)
+    # Photos or PDFs of the student's notes. Read once for the cards, never stored.
+    files: list[study.Attachment] = Field(default=[], max_length=study.MAX_FILES)
+
+
+_draft_limit = study.DailyLimit()
+
+
+@app.post("/study/cards/draft")
+def draft_study_cards(data: DraftRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Flashcards Claude suggests from a topic or a class post. The student picks which to save."""
+    material, course = data.material(db, user)
+    if not _draft_limit.take(user.id):
+        raise HTTPException(status_code=429, detail="That's today's limit of card drafts. More tomorrow.")
+    try:
+        draft = study.draft_cards(course, data.topic.strip(), data.count, material, files=data.files)
+    except ai_usage.LimitReached as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except study.StudyUnavailable:
+        return {"status": "ai_off"}
+    except study.QuizFailed as exc:
+        study.log.warning("Card draft failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Couldn't make cards for that. Try again or change the topic.")
+    return {"status": "ok", **draft.model_dump()}
+
+
+class SolveRequest(BaseModel):
+    text: str | None = Field(default=None, max_length=study.MAX_MATERIAL_CHARS)
+    image: study.Attachment | None = None
+    course: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/study/solve")
+def solve_problem(data: SolveRequest, user: User = Depends(current_user)):
+    """Stuck on a problem: the method step by step, then a similar problem to try alone. Nothing is stored."""
+    text = (data.text or "").strip()
+    if len(text) < 3 and data.image is None:
+        raise HTTPException(status_code=422, detail="Type the problem or add a photo of it.")
+    try:
+        solution = study.solve_problem(data.course, text or None, data.image)
+    except ai_usage.LimitReached as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except study.StudyUnavailable:
+        return {"status": "ai_off"}
+    except study.QuizFailed as exc:
+        study.log.warning("Solve failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Couldn't work through that one. Try again or type the problem.")
+    return {"status": "ok", "solution": solution.model_dump()}
+
+
+class ExplainRequest(BaseModel):
+    front: str = Field(min_length=1, max_length=500)
+    back: str = Field(min_length=1, max_length=2000)
+    given: str | None = Field(default=None, max_length=500)
+    course: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/study/explain")
+def explain_card(data: ExplainRequest, user: User = Depends(current_user)):
+    """Why a missed flashcard's answer is right, with a memory tip and an example."""
+    try:
+        explained = study.explain_card(data.course, data.front, data.back, data.given)
+    except ai_usage.LimitReached as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except study.StudyUnavailable:
+        return {"status": "ai_off"}
+    except study.QuizFailed as exc:
+        study.log.warning("Explain failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Couldn't explain that card just now. Try again.")
+    return {"status": "ok", "explanation": explained.model_dump()}
+
+
+class ResourceRequest(BaseModel):
+    topic: str | None = Field(default=None, min_length=2, max_length=200)
+    course: str | None = Field(default=None, max_length=200)
+    item_id: str | None = None
+
+
+# Each search costs more than a quiz, so fewer a day; the same work is answered from the cache.
+_resource_limit = study.DailyLimit(limit=int(os.getenv("AXIOM_RESOURCE_DAILY_LIMIT", "12")))
+_resource_cache = study.ResultCache()
+
+
+@app.post("/study/resources")
+def find_study_resources(data: ResourceRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Resources for one piece of work, matched to the Ontario curriculum by Claude with web search."""
+    material, course = _material(db, user, data.item_id, data.course)
+    work = material or (data.topic or "").strip()
+    if not work:
+        raise HTTPException(status_code=422, detail="Choose a post or type a topic")
+    key = _resource_cache.key(course, work)
+    if (hit := _resource_cache.get(key)) is not None:
+        return {"status": "ok", "found": hit}
+    if not _resource_limit.take(user.id):
+        raise HTTPException(status_code=429, detail="That's today's limit of resource searches. More tomorrow.")
+    try:
+        found = study.find_resources(course, work).model_dump()
+    except ai_usage.LimitReached as exc:
+        raise HTTPException(status_code=429, detail=str(exc))
+    except study.StudyUnavailable:
+        return {"status": "ai_off"}
+    except study.QuizFailed as exc:
+        study.log.warning("Resource search failed: %s", exc)
+        raise HTTPException(status_code=503, detail="Couldn't search for resources just now. Try again.")
+    _resource_cache.put(key, found)
+    return {"status": "ok", "found": found}
 
 
 # Focus sessions

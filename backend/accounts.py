@@ -19,19 +19,23 @@ from backend.models import (AnnouncementRecord, FocusSession, ReconciliationDeci
                             SessionRecord, StudyCard, StudyDay, User)
 
 COOKIE = "axiom_session"
-SESSION_DAYS = 30
+# Keep a signed-in browser session across the school year. Google refresh
+# tokens are still stored separately and can be revoked by the user or Google.
+# Deployments can choose a shorter lifetime with AXIOM_SESSION_DAYS.
+SESSION_DAYS = int(os.getenv("AXIOM_SESSION_DAYS", "365"))
 
 
 def invited(email: str) -> bool:
     """Is this Google account on the pilot's invite list?
 
     AXIOM_ALLOWED_EMAILS is a comma-separated list of addresses, or "@domain"
-    entries for a whole domain. Unset means anyone may sign in, which is fine
-    on your own computer but not on a hosted pilot.
+    entries for a whole domain. Unset means anyone may sign in on your own
+    computer, and nobody once Axiom is hosted: a hosted copy must list exactly
+    who is allowed in.
     """
     raw = os.getenv("AXIOM_ALLOWED_EMAILS", "").strip()
     if not raw:
-        return True
+        return google_auth.REDIRECT_URI.startswith(("http://localhost", "http://127.0.0.1"))
     email = (email or "").strip().lower()
     for entry in (e.strip().lower() for e in raw.split(",")):
         if entry and (email == entry or (entry.startswith("@") and email.endswith(entry))):
@@ -50,7 +54,8 @@ def _hash(value: str) -> str:
 def sign_in(db: Session, identity: dict, token_json: str) -> str:
     """Create or update the student's account and start a session.
 
-    Returns the cookie value. identity is Google's verified sub/email/name/picture.
+    Returns the cookie value. identity is Google's verified sub/email/name.
+    The profile picture isn't kept: Axiom shows an initial instead.
     """
     user = db.get(User, identity["sub"])
     now = _now().isoformat()
@@ -59,7 +64,7 @@ def sign_in(db: Session, identity: dict, token_json: str) -> str:
         db.add(user)
     user.email = identity["email"]
     user.name = identity.get("name")
-    user.picture = identity.get("picture")
+    user.picture = None
     user.last_sign_in = now
     user.token = crypto.encrypt(_keep_refresh_token(user, token_json))
 
@@ -83,8 +88,44 @@ def _keep_refresh_token(user, token_json):
 
 def sign_out(db: Session, cookie: str | None):
     if cookie:
-        db.query(SessionRecord).filter(SessionRecord.id == _hash(cookie)).delete()
+        session = db.get(SessionRecord, _hash(cookie))
+        if session:
+            _cancel_pairing(db, session.user_id)
+            db.delete(session)
         db.commit()
+
+
+def _cancel_pairing(db, user_id):
+    db.query(SessionRecord).filter(
+        SessionRecord.user_id == user_id, SessionRecord.id.startswith("pair:")
+    ).delete(synchronize_session=False)
+
+
+def pairing_code(db: Session, user: User) -> str:
+    """Single-use capability from a signed-in browser. Never valid as a cookie."""
+    _cancel_pairing(db, user.id)
+    code = secrets.token_urlsafe(24)
+    now = _now()
+    db.add(SessionRecord(id="pair:" + _hash(code), user_id=user.id, created_at=now.isoformat(),
+                         expires_at=(now + timedelta(minutes=2)).isoformat()))
+    db.commit()
+    return code
+
+
+def pair_device(db: Session, code: str) -> str:
+    now = _now()
+    grant_id = "pair:" + _hash(code)
+    grant = db.get(SessionRecord, grant_id)
+    user = db.get(User, grant.user_id) if grant else None
+    if not user or not invited(user.email) or not db.query(SessionRecord).filter(
+        SessionRecord.id == grant_id, SessionRecord.expires_at > now.isoformat()
+    ).delete(synchronize_session=False):
+        raise HTTPException(status_code=400, detail="Code expired or invalid. Get a new one in your browser.")
+    cookie = secrets.token_urlsafe(32)
+    db.add(SessionRecord(id=_hash(cookie), user_id=user.id, created_at=now.isoformat(),
+                         expires_at=(now + timedelta(days=SESSION_DAYS)).isoformat()))
+    db.commit()
+    return cookie
 
 
 def delete_account(db: Session, user: User) -> dict:

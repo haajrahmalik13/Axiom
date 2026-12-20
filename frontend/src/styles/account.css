@@ -1,5 +1,13 @@
 /* Account dialog (privacy, sign out, delete my data) and the privacy page. */
 
+.pair-code { background: var(--raised); padding: 12px 14px; border-radius: 14px; font-size: 14px; }
+.pair-code summary { cursor: pointer; color: var(--text-2); }
+.pair-code p { margin: 10px 0; }
+.pair-device { min-height: 100%; display: grid; place-items: center; padding: 18px; background: radial-gradient(ellipse at top, #352967, transparent 70%); }
+.pair-device form { width: min(100%, 430px); display: grid; gap: 18px; padding: 24px; border-radius: 22px; background: var(--midnight); border: 1px solid var(--line-2); }
+.pair-device form > svg { color: var(--iris); }
+.pair-code input, .pair-device input { display: block; width: 100%; margin: 8px 0; font: inherit; color: inherit; background: var(--cell); padding: 12px; border-radius: 12px; border: 1px solid var(--line-2); }
+
 .account-open {
   display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1;
   padding: 0; border-radius: 10px; text-align: left; color: inherit;
@@ -65,3 +73,5 @@
 .privacy ul { display: grid; gap: 8px; padding-left: 20px; }
 .privacy li b, .privacy p b { color: var(--porcelain); }
 .privacy .btn { justify-self: start; }
+.your-data ul { margin: 6px 0 10px; padding-left: 18px; color: var(--text-2); }
+.your-data li { margin: 4px 0; }

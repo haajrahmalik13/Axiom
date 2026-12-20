@@ -4,7 +4,7 @@ Claude only extracts facts (is this school-related, what kind of item, which
 dates, times, places, to-dos). Axiom's own code then decides priority from
 those facts, so ranking stays predictable and testable.
 
-Credentials come from the environment: `ant auth login` or ANTHROPIC_API_KEY.
+The backend uses shared Claude credentials when message analysis is enabled.
 If none are available, or a call fails, items keep their rule-based analysis.
 """
 
@@ -17,11 +17,11 @@ from typing import Literal
 import anthropic
 from pydantic import BaseModel, ValidationError, field_validator
 
-from backend import priority
+from backend import ai_client, ai_usage, priority
 
 log = logging.getLogger(__name__)
 
-MODEL = os.getenv("AXIOM_MODEL", "claude-opus-5-5")
+MODEL = ai_client.QUICK_MODEL
 EFFORT = os.getenv("AXIOM_AI_EFFORT", "low")  # extraction does well at low effort
 MAX_CONTENT_CHARS = 8000
 
@@ -151,8 +151,9 @@ class AnalysisFailed(Exception):
 
 
 class Analyzer:
-    def __init__(self, client=None, model=MODEL, effort=EFFORT):
-        self.client = client or anthropic.Anthropic()
+    def __init__(self, client=None, model=MODEL, effort=EFFORT, *, metered=False):
+        self.metered = metered or client is None
+        self.client = client or ai_client.connect(analysis=True)
         self.model = model
         self.effort = effort
 
@@ -160,11 +161,11 @@ class Analyzer:
         """Ask Claude for the structured facts about one item."""
         today = today or date.today()
         try:
+            if self.metered:
+                ai_usage.reserve("analysis")
             response = self.client.beta.messages.create(
                 model=self.model,
                 max_tokens=4000,
-                betas=["server-side-fallback-2026-07-01"],
-                fallbacks="default",  # retry on another model if this one declines
                 output_config={
                     "effort": self.effort,
                     "format": {"type": "json_schema", "schema": OUTPUT_SCHEMA},
@@ -172,8 +173,10 @@ class Analyzer:
                 system=SYSTEM_PROMPT,
                 messages=[{"role": "user", "content": describe(item, today)}],
             )
+        except ai_usage.LimitReached as exc:
+            raise AnalysisFailed(str(exc)) from exc
         except anthropic.APIError as exc:
-            raise AnalysisFailed(f"Claude API error: {exc}") from exc
+            raise AnalysisFailed(f"Claude API error ({type(exc).__name__})") from exc
 
         if response.stop_reason == "refusal":
             raise AnalysisFailed("Claude declined to analyze this item")
@@ -186,7 +189,7 @@ class Analyzer:
         try:
             return Extraction.model_validate(json.loads(text))
         except (json.JSONDecodeError, ValidationError) as exc:
-            raise AnalysisFailed(f"Unexpected answer: {exc}") from exc
+            raise AnalysisFailed("Unexpected answer from Claude") from exc
 
     def analyze(self, item, today=None):
         """Return the item with AI facts and a computed priority merged in.
@@ -280,16 +283,14 @@ def _parse_date(value):
 
 
 def make_analyzer():
-    """Return (Analyzer, None) if Claude is reachable, else (None, reason).
-
-    Listing models is free and proves the credentials work before a sync.
-    Without credentials the SDK raises TypeError at request time.
-    """
+    """Check model access before processing a batch of messages."""
     try:
-        client = anthropic.Anthropic()
-        client.models.list(limit=1)
-    except (anthropic.APIError, TypeError) as exc:
-        reason = f"AI analysis off: {exc}"
+        client = ai_client.connect(analysis=True)
+        client.models.retrieve(MODEL)
+    except ai_client.Unavailable as exc:
+        return None, f"AI analysis off: {exc}"
+    except (anthropic.AnthropicError, TypeError) as exc:
+        reason = f"AI analysis off: unable to access the model ({type(exc).__name__})."
         log.warning(reason)
         return None, reason
-    return Analyzer(client), None
+    return Analyzer(client, metered=True), None

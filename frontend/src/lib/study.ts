@@ -1,10 +1,10 @@
 /**
  * Study Hub: the student's classes and what's coming up in each, their own
  * flashcards with spaced review, quizzes made from those cards, a study plan
- * for each test, and verified free resources by subject.
+ * for each test, and learning resources by subject.
  *
  * Nothing here uses AI. Classes come from Classroom items Axiom already has;
- * cards are written or pasted by the student and stored on the server.
+ * cards are written, pasted or saved by the student and stored on the server.
  */
 import type { Item } from "../types";
 
@@ -28,8 +28,11 @@ const AREAS: Record<string, Subject> = {
 };
 const KEYWORDS: [RegExp, Subject][] = [
   [/math|calculus|functions|algebra/i, "math"],
+  [/computer|coding|programming|software/i, "computing"],
+  [/social science|psychology|sociology|anthropology/i, "social"],
   [/science|biology|chemistry|physics/i, "science"],
-  [/computer|coding|programming/i, "computing"],
+  [/technology|engineering|robotics/i, "tech"],
+  [/spanish|italian|german|mandarin|japanese|\besl\b/i, "languages"],
   [/english|literature|writing/i, "english"],
   [/fran[cç]ais|french/i, "french"],
   [/history/i, "history"],
@@ -43,6 +46,8 @@ const KEYWORDS: [RegExp, Subject][] = [
 export function subjectOf(name: string, code = courseCode(name)): Subject {
   if (code) {
     if (/^IC[SD]|^TEJ/.test(code)) return "computing"; // TEJ: computer technology
+    if (/^ESL|^ELD/.test(code)) return "languages";
+    if (/^CI[AE]/.test(code)) return "business";
     if (/^CH[CWAY]/.test(code)) return "history";
     if (/^CG[CGF]/.test(code)) return "geography";
     if (/^CHV|^GLC/.test(code)) return "careers";
@@ -70,42 +75,6 @@ export function studyClasses(items: Item[], today: string): StudyClass[] {
     return { name, code, grade: gradeOf(code), subject: subjectOf(name, code), upcoming };
   });
 }
-
-export interface Resource { name: string; url: string; what: string }
-
-// Free sources, each page checked to load (December 19, 2026). Textbooks like
-// Nelson are copyrighted: students get them from their teacher, so they're
-// mentioned in the page, not linked or copied.
-const CURRICULUM: Resource = {
-  name: "Ontario curriculum", url: "https://www.dcp.edu.gov.on.ca/en/curriculum",
-  what: "What your course expects you to learn, by strand",
-};
-const KHAN = (path: string, what: string): Resource => ({ name: "Khan Academy", url: `https://www.khanacademy.org/${path}`, what });
-const OPENSTAX = (path: string, what: string): Resource => ({ name: "OpenStax", url: `https://openstax.org/subjects/${path}`, what });
-const TVO: Resource = { name: "TVO Learn", url: "https://www.tvolearn.com/", what: "Ontario lessons by grade and subject" };
-
-export const RESOURCES: Record<Subject, Resource[]> = {
-  math: [KHAN("math", "Videos and practice for every unit"), { name: "Desmos", url: "https://www.desmos.com/calculator", what: "Graph functions to see how they behave" }, OPENSTAX("math", "Free textbooks with worked examples"), TVO],
-  science: [KHAN("science", "Biology, chemistry and physics lessons"), { name: "PhET", url: "https://phet.colorado.edu/", what: "Interactive science simulations" }, OPENSTAX("science", "Free science textbooks"), TVO],
-  computing: [KHAN("computing", "Programming and computer science"), TVO],
-  english: [{ name: "Purdue OWL", url: "https://owl.purdue.edu/owl/purdue_owl.html", what: "Essay structure, grammar and citations" }, KHAN("humanities/grammar", "Grammar lessons and practice")],
-  french: [{ name: "IDÉLLO", url: "https://www.idello.org/", what: "French-language videos and lessons from Ontario" }, TVO],
-  history: [KHAN("humanities", "World history and art history"), OPENSTAX("humanities", "Free history textbooks"), TVO],
-  geography: [OPENSTAX("social-sciences", "Free social science textbooks"), TVO],
-  careers: [OPENSTAX("social-sciences", "Free social science textbooks"), TVO],
-  social: [OPENSTAX("social-sciences", "Psychology, sociology and more"), KHAN("humanities", "Humanities lessons")],
-  business: [KHAN("economics-finance-domain", "Economics, finance and accounting"), OPENSTAX("business", "Free business textbooks")],
-  arts: [TVO],
-  health: [TVO],
-  tech: [TVO],
-  languages: [TVO],
-  other: [KHAN("", "Lessons and practice in most subjects"), TVO],
-};
-
-export function resourcesFor(subject: Subject): Resource[] {
-  return [...RESOURCES[subject], CURRICULUM];
-}
-
 
 /** Ways to study that research backs, in a sentence each. */
 export const STUDY_TIPS: { name: string; how: string }[] = [

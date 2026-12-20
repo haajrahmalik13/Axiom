@@ -6,20 +6,23 @@ import { SchoolModel } from "../components/SchoolModel";
 import "../styles/today.css";
 import { ConflictCard } from "../components/ConflictCard";
 import { ScheduleConflicts } from "../components/ScheduleConflicts";
-import { ApplicationsBanner, AtSchool } from "../components/SchoolLife";
+import { ApplicationsBanner, AtSchool, useSchoolDates } from "../components/SchoolLife";
 import { applications, happenings } from "../lib/schoolLife";
 import { cx } from "../components/ui";
-import { daysBetween, formatTime, fromISO, longDate } from "../lib/time";
-import { endMinutes, isNoise, presentTitle } from "../lib/present";
+import { api } from "../api";
+import { entriesByDay, loadHidden, type GoogleEvent, type Entry as CalendarEntry } from "../lib/gcal";
+import { addDays, daysBetween, formatTime, fromISO, longDate, shortDate } from "../lib/time";
+import { conciseCourse, endMinutes, isNoise, presentTitle } from "../lib/present";
 import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
-import { dayEntries, duration, ideasFor, type Gap, type Idea } from "../lib/dayview";
+import { calendarBlocks, unfinishedWork, dayEntries, duration, ideasFor, schoolHours, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
 import { byId, findPlace, type Place } from "../lib/school";
 import type { View } from "../lib/routes";
 import type { ComposerStart } from "../components/Composer";
 
 interface Props {
+  lastSynced: number | null;
   items: Item[];
   today: string;
   name: string;
@@ -30,6 +33,8 @@ interface Props {
   onStatus: (id: string, status: Status) => void;
   onAdd: (start: ComposerStart) => void;
   onFocus: (id: string) => void;
+  onStudy: (course: string) => void;
+  onCalendar: (date: string) => void;
   onDirections: (place?: Place) => void;
   onNavigate: (view: View) => void;
   onSpace: (id: string) => void;
@@ -66,10 +71,28 @@ function dayWord(date: string, today: string): string {
 }
 
 export function Today({
-  items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
-  proposals, deciding, onDecide,
+  lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
+  proposals, deciding, onDecide, onStudy, onCalendar,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
+  const [events, setEvents] = useState<GoogleEvent[]>([]);
+  const [calendarState, setCalendarState] = useState<"loading" | "ready" | "unavailable">("loading");
+  useEffect(() => {
+    let active = true;
+    setCalendarState("loading");
+    api.googleCalendar(today, addDays(today, 6), -new Date().getTimezoneOffset()).then(result => {
+      if (!active) return;
+      setEvents(result.status === "ok" ? result.events : []);
+      setCalendarState(result.status === "ok" ? "ready" : "unavailable");
+    }).catch(() => {
+      if (!active) return;
+      setCalendarState("unavailable");
+      setEvents([]);
+    });
+    return () => { active = false; };
+  }, [today, lastSynced]);
+  const meetings = useMemo(() => entriesByDay([], events, loadHidden()), [events]);
+  const late = useMemo(() => unfinishedWork(items, today), [items, today]);
   const [picked, setSelected] = useState(today);
   const now = useNowMinutes();
   const [showGaps, setShowGaps] = useState(false);
@@ -78,45 +101,53 @@ export function Today({
   const todaySlots = days[0].slots;
   const update = proposals[0];
 
-  const nextDeadline = useMemo(() => {
-    for (const d of days.slice(1)) {
-      const slot = d.slots.find((s) => s.kind === "deadline" && !s.done);
-      if (slot) return { item: slot.item, date: d.date };
-    }
-    return null;
-  }, [days]);
-
   const doneToday = todaySlots.filter((s) => s.done).length;
-  const buddy = buddyLine({ today, openToday: todaySlots.length - doneToday, doneToday, updates: proposals.length, nextDeadline });
+  const buddy = buddyLine({ today, openToday: todaySlots.length - doneToday, doneToday, updates: proposals.length, nextDeadline: null });
+  const appointments = meetings.get(selected) ?? [];
+  const firstTask = todaySlots.find(s => !s.done && s.kind === "deadline");
 
-  const doneHere = day.slots.filter((s) => s.done).length;
-  const total = day.slots.length;
+  const doneHere = day.slots.filter(s => s.done).length;
   const filtered = items.filter(isNoise).length;
   const isToday = selected === today;
   const word = dayWord(selected, today);
   const dayLabel = word === "Today" || word === "Tomorrow" ? word.toLowerCase() : word;
 
   const ideas = useMemo(() => ideasFor(items, selected), [items, selected]);
-  const entries = useMemo(() => dayEntries(day.slots, ideas, isToday ? now : null),
-    [day.slots, ideas, isToday, now]);
-  const hasGaps = day.slots.some(s => s.minutes !== null) && entries.some(e => e.kind === "free" && !e.idea);
-  const visible = entries.filter(e => e.kind === "slot" || (e.kind === "free" && (e.idea || (hasGaps && showGaps))));
-  const nextRoom = day.slots.filter(s => s.kind === "event" && !s.done && (!isToday || s.minutes === null || s.minutes >= now))
+  const schoolDates = useSchoolDates(today);
+  const entries = dayEntries(day.slots, ideas, isToday ? now : null, schoolHours(selected, schoolDates),
+    appointments, calendarBlocks(selected, appointments));
+  const hasGaps = entries.some(e => e.kind === "free");
+  const visible = entries.filter(e => e.kind === "slot" || e.kind === "calendar" ||
+    (e.kind === "free" && showGaps && calendarState !== "loading"));
+  const agendaIds = new Set(day.slots.map(s => s.item.id));
+  for (const e of visible) if (e.kind === "free" && e.idea) agendaIds.add(e.idea.item.id);
+  const nextRoom = todaySlots.filter(s => s.kind === "event" && !s.done && (s.minutes === null || s.minutes >= now))
     .map(s => findPlace(s.item.location)).find(Boolean);
   const upcoming = days.filter(d => d.date > day.date)
-    .flatMap(d => d.slots.filter(s => !s.done).map(slot => ({ slot, date: d.date })))
+    .flatMap(d => d.slots.filter(s => !s.done && !agendaIds.has(s.item.id)).map(slot => ({ slot, date: d.date })))
     .slice(0, 3);
   const recent = useMemo(() => {
     const scheduled = new Set(days.flatMap(d => d.slots.map(slot => slot.item.id)));
+    for (const { item } of late) scheduled.add(item.id);
     return items.filter(item => !isNoise(item) && !item.merged_into && item.status !== "dismissed"
       && item.source !== "me" && !scheduled.has(item.id))
       .sort((a, b) => b.date_posted.localeCompare(a.date_posted)).slice(0, 3);
-  }, [items, days]);
-  const quietWeek = days.every(d => !d.slots.length);
+  }, [items, days, late]);
+  const quietWeek = days.every(d => !d.slots.length && !meetings.get(d.date)?.length) && !late.length;
   const soFar = useMemo(() => buildRecap(items, null, weekStart(today), today), [items, today]);
   // School life: leadership applications go on top; spirit days and events in the side column.
   const openApplications = useMemo(() => applications(items, today), [items, today]);
-  const atSchool = useMemo(() => happenings(items, today), [items, today]);
+  for (const { slot } of upcoming) agendaIds.add(slot.item.id);
+  const atSchool = useMemo(() => happenings(items, today), [items, today]).filter(h => !agendaIds.has(h.itemId));
+  const count = todaySlots.filter(s => !s.done && s.kind === "deadline").length;
+  const todayEvents = todaySlots.filter(s => !s.done && s.kind === "event");
+  const todayMeetings = meetings.get(today) ?? [];
+  const eventCount = todayEvents.length + todayMeetings.length;
+  const nextTime = Math.min(...[...todayEvents.map(s => s.minutes ?? -1), ...todayMeetings.map(e => e.sort)].filter(t => t >= now));
+  const summary = [
+    count && `${count} due today`,
+    Number.isFinite(nextTime) ? `Next at ${formatTime(nextTime)}` : eventCount && `${eventCount} event${eventCount === 1 ? "" : "s"} today`,
+  ].filter(Boolean).join(" · ");
   return (
     <div className="view today-v">
       {welcome && (
@@ -138,7 +169,13 @@ export function Today({
         <div className="day-intro">
           <div className="stamp">{longDate(today)}</div>
           <h1>Hi{name ? ` ${name}` : " there"}!</h1>
-          <p aria-live="polite">{quietWeek && !update ? "Pick a day to add a plan, or find your next classroom." : buddy.text}</p>
+          <p aria-live="polite">{update ? buddy.text : summary || (late.length ? "Past deadlines are ready to review." : quietWeek ? "Pick a day to add a plan." : buddy.text)}</p>
+          <div className="day-shortcuts">
+            <button onClick={() => onDirections(nextRoom)}><Icon name="map" size={17}/>Map</button>
+            {firstTask?.item.course
+              ? <button onClick={() => onStudy(firstTask.item.course!)}><Icon name="book" size={17}/>Study</button>
+              : <button onClick={() => firstTask ? onFocus(firstTask.item.id) : onNavigate("focus")}><Icon name="timer" size={17}/>Focus</button>}
+          </div>
         </div>
       </header>
 
@@ -164,22 +201,46 @@ export function Today({
                 <Icon name="plus" size={16} />Add
               </button>}
             </div>
+            {isToday && !!late.length && <details className="day-late">
+              <summary>Past due · {late.length} unchecked</summary>
+              {late.map(({ item, date }) => <div key={item.id}>
+                <button onClick={() => onOpen(item.id)}><small>{shortDate(date)}</small>{presentTitle(item).title}</button>
+                <button aria-label={`Mark ${presentTitle(item).title} as done`} onClick={() => onStatus(item.id, "done")}><Icon name="check"/></button>
+              </div>)}
+            </details>}
             <div className="week-strip" role="group" aria-label="Next seven days">
-              {days.map(d => <WeekCard key={d.date} day={d} selected={day === d} onPick={() => setSelected(d.date)} />)}
+              {days.map(d => <WeekCard key={d.date} day={d} events={meetings.get(d.date) ?? []} selected={day === d} onPick={() => setSelected(d.date)} />)}
             </div>
-            {visible.length > 0 && <div className="agenda-date">
+            <div className="agenda-date">
               <b>{word}</b>
-              {total > 0 && <span>{doneHere} of {total} done</span>}
-              {hasGaps && <button aria-pressed={showGaps} onClick={() => setShowGaps(!showGaps)}>
+              {doneHere > 0 && <span>{doneHere} done</span>}
+              {hasGaps && calendarState !== "loading" && <button aria-pressed={showGaps} onClick={() => setShowGaps(!showGaps)}>
                 {showGaps ? "Hide free time" : "Show free time"}
               </button>}
-            </div>}
+            </div>
+            {showGaps && calendarState === "unavailable" && <button className="calendar-warning" onClick={() => onCalendar(selected)}>Google Calendar unavailable. Check your calendar <Icon name="arrow" size={14}/></button>}
 
             <ScheduleConflicts items={items} date={selected} onOpen={onOpen} />
 
             {visible.length ? <ol className="timeline">
               {visible.map((entry, i) => {
                 if (entry.kind === "now") return null;
+                if (entry.kind === "calendar") {
+                  const { key, event, title, when, color } = entry.entry;
+                  return <li key={key} className="tl-row" style={{ "--c": color ?? "var(--iris)" } as React.CSSProperties}>
+                    <span className="tl-time mono">{entry.entry.sort >= 0 ? formatTime(entry.entry.sort) : when ?? "All day"}</span>
+                    <span className="tl-dot" aria-hidden="true"/>
+                    <div className="tl-card">
+                      <button className="tl-open" onClick={() => onCalendar(selected)}>
+                        <span className="tl-bar" aria-hidden="true"/>
+                        <span className="tl-text"><span className="tl-title">{title}</span>
+                          <span className="tl-sub">{[event?.calendar || "Google Calendar", when?.includes(" – ") && "Until " + when.split(" – ")[1], event?.location].filter(Boolean).join(" · ")}</span>
+                        </span>
+                        <Icon name="calendar" size={18}/>
+                      </button>
+                    </div>
+                  </li>;
+                }
                 if (entry.kind === "free") {
                   return <FreeRow key={`free-${entry.gap.start}`} gap={entry.gap} idea={entry.idea} today={today}
                     onOpen={onOpen} onFocus={onFocus}
@@ -224,7 +285,7 @@ export function Today({
         </div>
 
         <aside className="day-tools" aria-label="Student tools">
-          <AtSchool list={atSchool} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={() => onNavigate("calendar")} />
+          <AtSchool list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={onCalendar} />
           <section className="campus">
             <button className="map-link" onClick={() => onDirections(nextRoom)}>
               <span className="campus-art">
@@ -235,19 +296,18 @@ export function Today({
                 <Icon name="arrow" size={20} />
               </span>
             </button>
-            {quietWeek && <div className="first-day">
+            <details className="campus-guide" open={quietWeek || undefined}>
+              <summary>New to PETHS? Start here</summary>
+              <p>Rooms in the 100s are on floor 1. For the 200s, head upstairs. Pick a stop for directions from the main entrance.</p>
+              <div className="first-day">
               {firstDayStops.map(([id, hint, icon]) => (
                 <button key={id} title={hint + " · From the main entrance"} onClick={() => onDirections(byId.get(id))}>
                   <Icon name={icon} size={16} />{id}
                 </button>
               ))}
-            </div>}
+              </div>
+            </details>
           </section>
-          <button className="week-link study-link" onClick={() => onNavigate("focus")}>
-            <span className="week-link-icon"><Icon name="timer" size={19}/></span>
-            <span><b>Focus timer</b><span>Set up a study session</span></span>
-            <Icon name="arrow" size={16}/>
-          </button>
           {(!quietWeek || soFar.finished.length > 0) && <button className="week-link" onClick={() => onNavigate("recap")}>
             <span className="week-link-icon"><Icon name="sparkle" size={16} /></span>
             <span>
@@ -289,7 +349,7 @@ function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
   const { title, context } = presentTitle(item);
   const end = kind === "event" ? endMinutes(item) : null;
   const label = sameAsAbove ? "" : slotLabel(slot);
-  const sub = [context, end !== null && "Until " + formatTime(end), item.location].filter(Boolean).join(" · ");
+  const sub = [item.source === "classroom" ? conciseCourse(context) : context, end !== null && "Until " + formatTime(end), item.location].filter(Boolean).join(" · ");
   return (
     <>
       <li className={cx("tl-row", done && "is-done", selected && "is-selected")} style={{ "--c": colorFor(item) } as React.CSSProperties}>
@@ -357,17 +417,17 @@ function FreeRow({ gap, idea, today, onOpen, onFocus, onPlan }: {
   );
 }
 
-function WeekCard({ day, selected, onPick }: { day: WeekDay; selected: boolean; onPick: () => void }) {
+function WeekCard({ day, events, selected, onPick }: { day: WeekDay; events: CalendarEntry[]; selected: boolean; onPick: () => void }) {
   const date = fromISO(day.date);
-  const summary = day.slots.map(s => presentTitle(s.item).title).join(", ");
+  const summary = [...day.slots.map(s => presentTitle(s.item).title), ...events.map(e => e.title)].join(", ");
   return (
     <button aria-pressed={selected} onClick={onPick} title={summary || "Free"}
-      aria-label={`${longDate(day.date)}, ${LOAD_LABEL[day.load]}, ${day.slots.length} scheduled`}>
+      aria-label={`${longDate(day.date)}, ${events.length ? "Calendar" : LOAD_LABEL[day.load]}, ${day.slots.length + events.length} scheduled`}>
       {date.toLocaleDateString("en-US", { weekday: "short" })}
       <b>{date.getDate()}</b>
       <span>{day.slots.slice(0, 3).map(s => (
         <i key={s.item.id + s.kind} style={{ background: s.done ? "var(--jade)" : colorFor(s.item) }} />
-      ))}</span>
+      ))}{events.slice(0, Math.max(0, 3 - day.slots.length)).map(e => <i key={e.key} style={{background: e.color ?? "var(--iris)"}}/>)}</span>
     </button>
   );
 }

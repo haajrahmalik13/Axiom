@@ -1,7 +1,7 @@
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, SourceGlyph, WhenChip, cx } from "../components/ui";
-import { SOURCE_LABEL, isClosed, isNoise, matchesMessage, noiseBucket, presentTitle, snippet } from "../lib/present";
+import { conciseCourse, SOURCE_LABEL, isClosed, isNoise, matchesMessage, noiseBucket, presentTitle, snippet } from "../lib/present";
 import { daysBetween, shortDate } from "../lib/time";
 
 export type InboxTab = "active" | "done" | "filtered";
@@ -161,7 +161,7 @@ function MessageRow({ item, today, selected, onOpen }: {
         <span aria-hidden="true" className="sender-avatar" style={{ color: colour }}>{initials}</span>
       ) : <SourceGlyph source={item.source} size={44} />}
       <span className="message-byline" style={{ color: colour }}>
-        <span>{context}</span>
+        <span title={context}>{item.source === "classroom" ? conciseCourse(context) : context}</span>
         {daysBetween(item.date_posted, today) > 1 && <time dateTime={item.date_posted}> · {shortDate(item.date_posted)}</time>}
       </span>
       <span className="message-subject">{title}</span>

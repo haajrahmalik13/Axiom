@@ -7,12 +7,14 @@
     "dev": "vite",
     "dev:phone": "AXIOM_PHONE=1 vite --port 5174 --bypass-lock",
     "build": "tsc --noEmit && vite build",
+    "review": "node review/build.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
     "@tesseract.js-data/eng": "^1.0.0",
+    "linkifyjs": "^4.4.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tesseract.js": "^7.0.0",

@@ -198,6 +198,36 @@ def test_gmail_html_only_body_is_converted_to_text():
     assert "Room 12" in content
 
 
+def test_gmail_preserves_button_links_without_importing_html_or_scripts():
+    html = (
+        '<p><a href="https://forms.gle/form?a=1&amp;b=2"><b>Sign</b> up</a></p>'
+        '<p><a href="javascript:alert(1)">Fake</a></p>'
+        '<p><a href="https://school.ca">https://school.ca</a></p>'
+        '<p><a href="mailto:teacher@school.ca">Ask a teacher</a></p>'
+    )
+    item = gmail.normalize_message(_message({"mimeType": "text/html", "body": {"data": _b64(html)}}))
+    assert item["content"] == "Sign up\nFake\nhttps://school.ca\nAsk a teacher"
+    assert item["email_links"] == [
+        {"label": "Sign up", "href": "https://forms.gle/form?a=1&b=2"},
+        {"label": "Ask a teacher", "href": "mailto:teacher@school.ca"},
+    ]
+
+
+def test_gmail_multipart_uses_only_links_with_labels_in_the_plain_message():
+    html = '<a href="https://school.ca/form">Apply</a><a href="https://school.ca/ad">Ad</a>'
+    item = gmail.normalize_message(_message({
+        "mimeType": "multipart/alternative",
+        "parts": [
+            {"mimeType": "text/plain", "body": {"data": _b64("Apply by Friday.")}},
+            {"mimeType": "text/html", "filename": "unrelated.html",
+             "body": {"data": _b64('<a href="https://other.ca">Apply</a>')}},
+            {"mimeType": "text/html", "body": {"data": _b64(html)}},
+        ],
+    }))
+    assert item["content"] == "Apply by Friday."
+    assert item["email_links"] == [{"label": "Apply", "href": "https://school.ca/form"}]
+
+
 def test_gmail_falls_back_to_snippet_then_subject():
     empty = {"mimeType": "multipart/mixed", "parts": []}
     assert gmail.normalize_message(_message(empty, snippet="Short &amp; sweet"))["content"] == "Short & sweet"

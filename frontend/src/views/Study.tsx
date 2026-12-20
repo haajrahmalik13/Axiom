@@ -1,19 +1,33 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Item, TaskInput } from "../types";
-import { api } from "../api";
+import { api, type AIStatus } from "../api";
+import { Question, ResourceLibrary } from "../components/ResourceLibrary";
+import { subjects as SUBJECT_NAMES, warmupFor, type Resource } from "../lib/resources";
+import { Recall } from "../components/Recall";
+import { PracticeStart } from "../components/PracticeStart";
+import { StudyClock, type StudyClockProps } from "../components/StudyClock";
+import { practiceSets, suggestedSet } from "../lib/quickPractice";
+import type { Quiz } from "../lib/studyAI";
+import { ClaudeCards, ClaudeQuiz, ClaudeResources, ExplainCard, QuizRound, SolveProblem } from "../components/StudyAI";
+import { LearnPath } from "../components/LearnPath";
+import { TimeCheck } from "../components/TimeCheck";
+import { learnSet } from "../lib/learn";
 import { Icon } from "../components/Icon";
 import { cx } from "../components/ui";
 import { addDays, daysBetween, dayName, postedAgo, shortDate } from "../lib/time";
 import { presentTitle } from "../lib/present";
 import {
   DAILY_GOAL, PERSONAL, STUDY_TIPS, choicesFor, classPosts, deckNames, deckStats, dueCards, dueOf, matchCards, minutesFor,
-  mixedReview, parseCards, readiness, resourcesFor, sameAnswer, scoreLine, shuffle, streakOf, studyClasses, studyPlan,
+  mixedReview, parseCards, readiness, sameAnswer, scoreLine, shuffle, streakOf, studyClasses, studyPlan,
   subjectOf, type Card, type StudyClass, type StudyDay,
 } from "../lib/study";
-import { nextExams, type SchoolEvent } from "../lib/trudeau";
+import { eventKind, nextExams, type SchoolEvent } from "../lib/trudeau";
 import "../styles/study.css";
+import "../styles/studysession.css";
 
 interface Props {
+  initialCourse?: string;
+  clock: StudyClockProps;
   items: Item[];
   today: string;
   onOpen: (id: string) => void;
@@ -22,16 +36,9 @@ interface Props {
 }
 
 type Tab = "practise" | "cards" | "plan" | "posts" | "resources";
-type Mode = "flip" | "choice" | "type" | "match";
+type Mode = "flip" | "choice" | "type" | "match" | "learn";
 type Round = { mode: Mode; queue: Card[]; mixed?: boolean };
 const SESSION = 20; // cards per practice round
-
-const SUBJECT_NAMES: Record<string, string> = {
-  math: "Math", science: "Science", english: "English", french: "French", history: "History",
-  geography: "Geography", computing: "Computer science", business: "Business", arts: "Arts",
-  health: "Health & PE", social: "Social sciences", tech: "Technology", languages: "Languages",
-  careers: "Civics & careers", other: "General",
-};
 
 const shortName = (title: string, course: string) => title.replace(`${course}: `, "");
 /** "Mr. Campoli's Grade 10 Academic English ENG2D1-3 (period 2)" -> "Grade 10 Academic English". */
@@ -39,15 +46,29 @@ const deckLabel = (name: string) => name === PERSONAL ? name
   : name.replace(/^(?:Mr|Ms|Mrs|Mx|Dr)\.?\s+[\w-]+'s\s+/i, "").replace(/^P\d+\s*-\s*/i, "")
     .replace(/\s*\b[A-Z]{3}\d[A-Z][A-Z0-9]?(?:-\d+)?\b.*$/, "").trim() || name;
 
-export function Study({ items, today, onOpen, onFocus, onAddTasks }: Props) {
+export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onAddTasks }: Props) {
   const classes = useMemo(() => studyClasses(items, today), [items, today]);
   const [cards, setCards] = useState<Card[] | null>(null);
   const [days, setDays] = useState<StudyDay[]>([]);
   const [events, setEvents] = useState<SchoolEvent[]>([]);
   const [loadError, setLoadError] = useState("");
-  const [selected, setSelected] = useState<string | null>(null);
-  const [tab, setTab] = useState<Tab>("practise");
+  const [selected, setSelected] = useState<string | null>(initialCourse ?? null);
+  const [recall, setRecall] = useState(false);
+  const [roundId, setRoundId] = useState(0);
+  const [tab, setTab] = useState<Tab>(initialCourse ? "plan" : "practise");
+  const [resourceItem, setResourceItem] = useState<string>();
   const [round, setRound] = useState<Round | null>(null);
+  const [quizzing, setQuizzing] = useState(false);
+  const [solving, setSolving] = useState(false);
+  const [quick, setQuick] = useState<{ quiz: Quiz; together: boolean; deck: string } | null>(null);
+  const [setTitle, setSetTitle] = useState("");
+  const [ai, setAI] = useState<AIStatus>();
+  const live = !!(ai?.configured && !ai.paused && !!ai.remaining);
+  useEffect(() => {
+    let active = true;
+    api.aiStatus().then(result => { if (active) setAI(result); }).catch(() => { if (active) setAI(undefined); });
+    return () => { active = false; };
+  }, [tab, quizzing, today]);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -60,15 +81,32 @@ export function Study({ items, today, onOpen, onFocus, onAddTasks }: Props) {
   const decks = deckNames(classes, cards ?? []);
   const deck = selected && decks.includes(selected) ? selected : decks[0];
   const cls: StudyClass | undefined = classes.find((c) => c.name === deck);
+  const upcoming = cls?.upcoming.find(item => item.id === resourceItem) ?? cls?.upcoming[0];
   const inDeck = (cards ?? []).filter((c) => c.deck === deck);
   const subject = cls?.subject ?? (deck === PERSONAL ? "other" : subjectOf(deck));
+  const suggested = suggestedSet(subject, upcoming?.title ?? "", deck);
+  const set = practiceSets.find(s => s.title === setTitle) ?? suggested;
+  const practiceDeck = set && !set.subjects.includes(subject)
+    ? classes.find(c => set.subjects.includes(c.subject))?.name ?? PERSONAL
+    : deck;
+  const warmup = useMemo(() => warmupFor(subject, deck, upcoming ? shortName(upcoming.title, deck) : "", today), [subject, deck, upcoming, today]);
+  const saved = (r: Resource) => inDeck.some(c => c.front === r.question && c.back === r.answer);
+  async function saveQuestion(r: Resource) {
+    const made = await api.addCards(deck, today, [{ front: r.question, back: r.answer }]);
+    setCards(current => [...(current ?? []), ...made]);
+  }
   const tabs: [Tab, string][] = [
-    ["practise", "Practise"], ["cards", `Cards${inDeck.length ? ` · ${inDeck.length}` : ""}`], ["plan", "Test plan"],
-    ...(cls ? [["posts", "Class posts"] as [Tab, string]] : []), ["resources", "Resources"],
+    ["practise", "Practise"], ["cards", "Cards"], ["plan", "Plan"],
+    ...(cls ? [["posts", "Posts"] as [Tab, string]] : []), ["resources", "Resources"],
   ];
 
   function pick(name: string) {
+    setRecall(false);
+    setQuizzing(false);
+    setSolving(false);
+    setSetTitle("");
     setSelected(name);
+    setResourceItem(undefined);
     setRound(null);
     if (tab === "posts" && !classes.some((c) => c.name === name)) setTab("practise");
   }
@@ -80,25 +118,55 @@ export function Study({ items, today, onOpen, onFocus, onAddTasks }: Props) {
       return found ? list.map((d) => (d.day === today ? add(d) : d)) : [...list, add({ day: today, reviews: 0, right: 0 })];
     });
   }, [today]);
+  function workspaceTop() {
+    requestAnimationFrame(() => top.current?.scrollIntoView({ block: "start" }));
+  }
   function start(r: Round) {
+    setRoundId(n => n + 1);
     setRound(r);
     requestAnimationFrame(() => top.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
 
+  const inSession = !!(quick || round || recall || ((quizzing || solving) && live));
+  // School days off (PA days, breaks) from the school calendar, for the time check.
+  const daysOff = useMemo(() => {
+    const off = new Set<string>();
+    for (const e of events) {
+      if (eventKind(e) !== "noschool") continue;
+      for (let d = e.start; d <= (e.end ?? e.start) && off.size < 400; d = addDays(d, 1)) off.add(d);
+    }
+    return off;
+  }, [events]);
+  function exitQuiz() {
+    setQuick(null);
+    setQuizzing(false);
+    workspaceTop();
+  }
+  function addCards(made: Card[]) {
+    setCards(list => [...(list ?? []), ...made]);
+  }
   return (
     <div className="view study">
       <header className="view-head compact">
-        <div className="stamp">STUDY HUB</div>
-        <h1 className="display">Study Hub</h1>
-        <p className="briefing">A few minutes a day beats a night of cramming. Your cards come back right before you'd forget them.</p>
+        <h1 className="display">{round?.mixed ? "Daily review" : solving && live ? "Study Hub" : inSession ? quick?.together ? "Play together" : deckLabel(quick?.deck ?? deck) : "Study Hub"}</h1>
+        <div className="study-tools">
+        {!inSession && live && <button className="btn" onClick={() => { setSolving(true); workspaceTop(); }}>
+          <Icon name="camera" size={17} />Stuck on a problem
+        </button>}
+        {!inSession && (tab !== "practise" || !!inDeck.length) && <button className="btn" onClick={() => { setRecall(true); workspaceTop(); }}>
+          <Icon name="pencil" size={17} />Practise from notes
+        </button>}
+        <StudyClock {...clock}/>
+        </div>
       </header>
 
-      {cards && <StudyToday cards={cards} days={days} events={events} classes={classes} today={today}
+      {!inSession && !!cards?.length && tab === "practise" && <StudyToday cards={cards} days={days} events={events} classes={classes} today={today}
         onReview={() => start({ mode: "flip", queue: mixedReview(cards, today), mixed: true })}
         onPick={(name) => { pick(name); setTab("practise"); }} />}
+      {!inSession && tab === "practise" && <TimeCheck items={items} today={today} daysOff={daysOff} onOpen={onOpen} />}
 
-      <div className="study-layout" ref={top}>
-        <nav className="study-classes" aria-label="Decks">
+      <div className={cx("study-layout", inSession && "in-session")} ref={top}>
+        {!inSession && <nav className="study-classes" aria-label="Decks">
           {decks.map((name) => {
             const c = classes.find((x) => x.name === name);
             const own = (cards ?? []).filter((x) => x.deck === name);
@@ -119,38 +187,72 @@ export function Study({ items, today, onOpen, onFocus, onAddTasks }: Props) {
           {!classes.length && (
             <p className="study-empty">Your Classroom classes appear here after you sync with your school account.</p>
           )}
-        </nav>
+        </nav>}
 
         <section className="study-main">
-          {round ? (
-            round.mode === "match" ? (
-              <Match key={round.queue.map((c) => c.id).join()} deck={deck} cards={round.queue} pool={inDeck}
-                onAgain={(q) => setRound({ mode: "match", queue: q })} onDone={() => setRound(null)} />
+          {quick ? <QuizRound builtIn together={quick.together} quiz={quick.quiz} deck={quick.deck} today={today} onClose={exitQuiz} onAdded={addCards}/>
+            : solving && live ? <SolveProblem classes={classes.map((c) => c.name)} course={cls?.name ?? null} today={today}
+              deck={deck} remaining={ai!.remaining.solve ?? 0} onAdded={addCards} onClose={() => { setSolving(false); workspaceTop(); }} />
+            : quizzing && live ? <ClaudeQuiz key={deck} course={deck} isClass={!!cls} items={items} today={today}
+              deck={deck} remaining={ai!.remaining} onAdded={addCards} onClose={exitQuiz}/>
+            : recall ? <Recall deck={deck} cards={inDeck} today={today}
+            onSaved={made => setCards(list => [...(list ?? []), ...made])}
+            onExit={() => { setRecall(false); setTab("practise"); }} /> : round ? (
+            round.mode === "learn" ? (
+              <LearnPath key={roundId} cards={round.queue} deck={inDeck} today={today} live={live}
+                goal={upcoming ? shortName(presentTitle(upcoming).title, deck) : null}
+                onReviewed={replace} onDone={() => setRound(null)} />
+            ) : round.mode === "match" ? (
+              <Match key={roundId} deck={deck} cards={round.queue} pool={inDeck}
+                onAgain={(q) => start({ mode: "match", queue: q })} onDone={() => setRound(null)} />
             ) : (
               <Practice
-                key={round.mode + round.queue[0]?.id + round.queue.length}
+                key={roundId}
                 mode={round.mode}
                 queue={round.queue}
                 mixed={!!round.mixed}
                 pool={cards ?? []}
                 today={today}
+                live={live}
                 onReviewed={replace}
-                onAgain={(queue) => setRound({ ...round, queue })}
+                onAgain={(queue) => start({ ...round, queue })}
                 onDone={() => setRound(null)}
               />
             )
           ) : (
             <>
               <h2 className="study-class-name">{deckLabel(deck)}</h2>
-              <div className="study-tabs" role="tablist">
+              <select className="study-picker" aria-label="Study deck" value={deck} onChange={e => pick(e.target.value)}>
+                {decks.map(name => <option key={name} value={name}>{deckLabel(name)}</option>)}
+              </select>
+              <div className="study-tabs" role="tablist" aria-label="Study tools">
                 {tabs.map(([id, label]) => (
-                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>{label}</button>
+                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => { setQuizzing(false); setResourceItem(undefined); setTab(id); }}>{label}</button>
                 ))}
               </div>
               {loadError && <div className="study-card study-status is-error" role="alert"><span>Couldn’t load your cards: {loadError}</span></div>}
-              {tab === "practise" && (
-                <PractiseTab cards={cards} deck={inDeck} deckName={deck} today={today} onStart={(mode, queue) => start({ mode, queue })} onCards={() => setTab("cards")} />
-              )}
+              {tab === "practise" && <>
+                <PracticeStart set={set} onSelect={setSetTitle} onStart={(quiz, together) => {
+                  setQuick({ quiz, together, deck: practiceDeck });
+                  workspaceTop();
+                }}/>
+                {live && <button className="custom-quiz" onClick={() => { setQuizzing(true); workspaceTop(); }}>
+                  <Icon name="sparkle" size={22}/>
+                  <span><b>Quiz me with Claude</b><small>{upcoming ? shortName(upcoming.title, deck) : "Choose a topic for your own quiz"}</small></span>
+                  <Icon name="arrow" size={17}/>
+                </button>}
+                {!loadError && <PractiseTab onRecall={() => { setRecall(true); workspaceTop(); }} cards={cards} deck={inDeck} deckName={deck} today={today} onStart={(mode, queue) => start({ mode, queue })} onCards={() => setTab("cards")} />}
+                {warmup && cards && <section className="study-card warmup" aria-label="Daily warm-up">
+                  <div className="warmup-heading"><span><Icon name="book" size={17}/>From your subject</span>
+                    <button onClick={() => setTab("resources")}>Resources <Icon name="arrow" size={15}/></button>
+                  </div>
+                  <h3>{warmup.name}</h3>
+                  <Question key={deck + warmup.url} resource={warmup} saved={saved(warmup)} onSave={saveQuestion}/>
+                </section>}
+                {ai?.paused && <p className="study-fine">Live AI is paused. Practice sets, notes and flashcards still work.</p>}
+              </>}
+              {tab === "cards" && cards && live && <ClaudeCards key={deck} course={deck} isClass={!!cls} items={items} today={today} deck={deck}
+                onAdded={(made) => setCards((list) => [...(list ?? []), ...made])} />}
               {tab === "cards" && cards && (
                 <CardsTab
                   deck={deck}
@@ -161,9 +263,19 @@ export function Study({ items, today, onOpen, onFocus, onAddTasks }: Props) {
                   onDeleted={(id) => setCards((list) => list?.filter((c) => c.id !== id) ?? null)}
                 />
               )}
-              {tab === "plan" && <PlanTab cls={cls} deck={deck} items={items} today={today} cardCount={inDeck.length} exams={nextExams(events, today)} onOpen={onOpen} onFocus={onFocus} onAddTasks={onAddTasks} />}
+              {tab === "plan" && <PlanTab onResources={id => { setResourceItem(id); setTab("resources"); workspaceTop(); }} cls={cls} deck={deck} items={items} today={today} cardCount={inDeck.length} exams={nextExams(events, today)} onOpen={onOpen} onFocus={onFocus} onAddTasks={onAddTasks} />}
               {tab === "posts" && cls && <PostsTab course={cls.name} items={items} today={today} onOpen={onOpen} />}
-              {tab === "resources" && <ResourcesTab subject={subject} />}
+              {tab === "resources" && <>
+                {live && <ClaudeResources key={`${deck}:${resourceItem ?? ""}`} course={deck} isClass={!!cls} items={items} today={today} prefer={resourceItem} />}
+                <ResourceLibrary key={deck} subject={subject} course={deck}
+                  upcoming={upcoming ? shortName(upcoming.title, deck) : ""}
+                  saved={saved} onSave={cards ? saveQuestion : undefined} />
+                <details className="study-card rl-tips"><summary>Study tips</summary>
+                  <ul className="study-tips">
+                    {STUDY_TIPS.map(t => <li key={t.name}><b>{t.name}</b><span>{t.how}</span></li>)}
+                  </ul>
+                </details>
+              </>}
             </>
           )}
         </section>
@@ -214,7 +326,7 @@ function StudyToday({ cards, days, events, classes, today, onReview, onPick }: {
           <span className="st-label">Today</span>
           {due > 0 ? <>
             <h2>{due} {due === 1 ? "card is" : "cards are"} ready</h2>
-            <p>About {minutesFor(Math.min(due, 30))} min, mixed across your classes. Mixing subjects makes recall stick better than one at a time.</p>
+            <p>About {minutesFor(Math.min(due, 30))} min · {Math.min(due, 30)} {due === 1 ? "card" : "cards"} in this round</p>
             <button className="btn btn-primary" onClick={onReview}><Icon name="play" size={15} />Start today's review</button>
           </> : cards.length ? <>
             <h2>{done >= DAILY_GOAL ? "Goal done. Nice." : "All caught up"}</h2>
@@ -275,16 +387,19 @@ function nextDueText(cards: Card[], today: string): string {
 
 // ---------- Practise ----------
 
-function PractiseTab({ cards, deck, deckName, today, onStart, onCards }: {
-  cards: Card[] | null; deck: Card[]; deckName: string; today: string; onStart: (mode: Mode, queue: Card[]) => void; onCards: () => void;
+function PractiseTab({ onRecall, cards, deck, deckName, today, onStart, onCards }: {
+  onRecall: () => void; cards: Card[] | null; deck: Card[]; deckName: string; today: string; onStart: (mode: Mode, queue: Card[]) => void; onCards: () => void;
 }) {
   if (!cards) return <div className="study-card study-status" role="status"><span className="study-spinner" aria-hidden="true" />Loading your cards…</div>;
   if (!deck.length) {
     return (
-      <div className="study-card study-empty-deck">
-        <h3><Icon name="book" size={16} />No cards in this deck yet</h3>
-        <p>Write a card for each term, formula or date you need to know, or paste a whole list from your notes or a Quizlet export. Then practise here.</p>
-        <button className="btn btn-primary" onClick={onCards}><Icon name="plus" size={15} />Add cards</button>
+      <div className="study-card notes-option">
+        <button className="notes-start" onClick={onRecall}>
+          <Icon name="pencil" size={22}/>
+          <span><b>Practise with your notes</b><small>Paste a paragraph and fill in the missing words.</small></span>
+          <Icon name="arrow" size={17}/>
+        </button>
+        <button className="text-btn" onClick={onCards}><Icon name="plus" size={16}/>Make flashcards</button>
       </div>
     );
   }
@@ -292,7 +407,7 @@ function PractiseTab({ cards, deck, deckName, today, onStart, onCards }: {
   const due = dueCards(deck, today);
   // Due cards first, then the rest in a new order each time.
   const mixed = [...due, ...shuffle(deck.filter((c) => c.due > today))].slice(0, SESSION);
-  const canChoose = deck.filter((c) => choicesFor(c, deck)).length > 0;
+  const choiceQueue = mixed.filter(c => choicesFor(c, deck));
   const pairs = matchCards(deck);
   const best = bestTime(deckName);
   return (
@@ -302,21 +417,26 @@ function PractiseTab({ cards, deck, deckName, today, onStart, onCards }: {
         <div><b className="mono">{stats.fresh}</b><span>new</span></div>
         <div><b className="mono">{readiness(deck)}<small>%</small></b><span>learned</span></div>
       </div>
+      <button className="custom-quiz study-learn" onClick={() => onStart("learn", learnSet(deck, today))}>
+        <Icon name="award" size={22} />
+        <span><b>Learn this deck</b><small>{Math.min(10, learnSet(deck, today).length)} cards, from picking the answer to knowing it cold. Ends when you’ve got every one.</small></span>
+        <Icon name="arrow" size={17} />
+      </button>
       <div className="study-modes">
         <button className="study-mode" onClick={() => onStart("flip", due.length ? due.slice(0, SESSION) : mixed)}>
           <Icon name="undo" size={18} />
           <b>{due.length ? `Review ${Math.min(due.length, SESSION)} due` : "Flashcards"}</b>
           <span>{due.length ? "Recall each answer, then flip to check." : "Nothing due. Practise ahead anyway."}</span>
         </button>
-        <button className="study-mode" disabled={!canChoose} onClick={() => onStart("choice", mixed.filter((c) => choicesFor(c, deck)))}>
+        <button className="study-mode" disabled={!choiceQueue.length} onClick={() => onStart("choice", choiceQueue)}>
           <Icon name="check" size={18} />
           <b>Multiple choice</b>
-          <span>{canChoose ? "Pick the right answer from four." : "Needs at least 4 cards with different answers."}</span>
+          <span>{choiceQueue.length ? "Pick the right answer from four." : "Needs at least 4 cards with different answers."}</span>
         </button>
         <button className="study-mode" onClick={() => onStart("type", mixed)}>
           <Icon name="pencil" size={18} />
           <b>Type the answer</b>
-          <span>The hardest and best practice. Small typos are fine.</span>
+          <span>Write from memory and check your answer.</span>
         </button>
         <button className="study-mode is-game" disabled={pairs.length < 3} onClick={() => onStart("match", pairs)}>
           <Icon name="timer" size={18} />
@@ -329,8 +449,8 @@ function PractiseTab({ cards, deck, deckName, today, onStart, onCards }: {
   );
 }
 
-function Practice({ mode, queue: start, mixed, pool, today, onReviewed, onAgain, onDone }: {
-  mode: Mode; queue: Card[]; mixed: boolean; pool: Card[]; today: string;
+function Practice({ mode, queue: start, mixed, pool, today, live, onReviewed, onAgain, onDone }: {
+  mode: Mode; queue: Card[]; mixed: boolean; pool: Card[]; today: string; live: boolean;
   onReviewed: (card: Card, right: boolean) => void; onAgain: (queue: Card[]) => void; onDone: () => void;
 }) {
   const [queue, setQueue] = useState(start);
@@ -478,8 +598,10 @@ function Practice({ mode, queue: start, mixed, pool, today, onReviewed, onAgain,
         <div className={cx("study-explain", result === "right" ? "is-right" : "is-wrong")} role="status">
           <b>{result === "right" ? "Correct" : "Not quite"}</b>
           <p className="study-back">{card.back}</p>
+          {result === "wrong" && live && <ExplainCard key={card.id + index} card={card} given={picked ?? (typed.trim() || null)} />}
         </div>
       )}
+      {mode === "flip" && result === "wrong" && live && <ExplainCard key={card.id + index} card={card} given={null} />}
       {error && <p className="study-fine is-error" role="alert">{error}</p>}
 
       <div className="study-actions">
@@ -634,9 +756,9 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted }: {
                 {parsed.skipped > 0 && ` · ${parsed.skipped} ${parsed.skipped === 1 ? "line" : "lines"} without a separator skipped`}
               </span>
             )}
-            <button type="button" className="btn btn-primary" disabled={busy || !parsed.cards.length}
+            <button type="button" className="btn btn-primary" disabled={busy || !parsed.cards.length || parsed.cards.length > 300}
               onClick={() => void add(parsed.cards.slice(0, 300), () => setPaste(""))}>
-              Add {parsed.cards.length || ""} cards
+              {parsed.cards.length > 300 ? "Split into batches of 300" : `Add ${parsed.cards.length || ""} cards`}
             </button>
           </div>
         </details>
@@ -689,7 +811,8 @@ function CardEditor({ card, onSaved, onCancel }: { card: Card; onSaved: (card: C
 
 // ---------- Test plan ----------
 
-function PlanTab({ cls, deck, items, today, cardCount, exams, onOpen, onFocus, onAddTasks }: {
+function PlanTab({ onResources, cls, deck, items, today, cardCount, exams, onOpen, onFocus, onAddTasks }: {
+  onResources: (id: string) => void;
   cls?: StudyClass; deck: string; items: Item[]; today: string; cardCount: number; exams: SchoolEvent | null;
   onOpen: (id: string) => void; onFocus: (id: string) => void; onAddTasks: (tasks: TaskInput[]) => Promise<void>;
 }) {
@@ -728,7 +851,7 @@ function PlanTab({ cls, deck, items, today, cardCount, exams, onOpen, onFocus, o
               </div>
               {t.item && <button className="text-btn" onClick={() => onOpen(t.item!.id)}>Open post <Icon name="arrow" size={13} /></button>}
             </div>
-            <p className="study-fine">Short sessions on these days beat one long night before:</p>
+            <p className="study-fine">{days.length === 1 ? "Suggested study day" : "Suggested study days"}</p>
             <div className="study-days">
               {days.map((d) => (
                 <span key={d} className={cx("chip", already(t.name, d) ? "tone-jade" : "tone-iris")}>
@@ -737,6 +860,7 @@ function PlanTab({ cls, deck, items, today, cardCount, exams, onOpen, onFocus, o
               ))}
             </div>
             <div className="study-actions">
+              {t.item && <button className="btn" onClick={() => onResources(t.item!.id)}><Icon name="book" size={15} />Find resources</button>}
               {t.item && <button className="btn" onClick={() => onFocus(t.item!.id)}><Icon name="timer" size={15} />Focus on it now</button>}
               <button className="btn btn-primary" disabled={!missing.length || adding === t.name} onClick={() => void add(t.name, t.date, days)}>
                 {missing.length ? `Add ${missing.length} study ${missing.length === 1 ? "session" : "sessions"} to my schedule` : "On your schedule"}
@@ -787,31 +911,5 @@ function PostsTab({ course, items, today, onOpen }: { course: string; items: Ite
         );
       })}
     </ul>
-  );
-}
-
-// ---------- Resources ----------
-
-function ResourcesTab({ subject }: { subject: ReturnType<typeof subjectOf> }) {
-  return (
-    <>
-      <div className="study-card">
-        <h3><Icon name="bookmark" size={16} />Free resources{subject !== "other" ? ` · ${SUBJECT_NAMES[subject]}` : ""}</h3>
-        <ul className="study-resources">
-          {resourcesFor(subject).map((r) => (
-            <li key={r.name + r.url}>
-              <a href={r.url} target="_blank" rel="noreferrer"><b>{r.name}</b><span>{r.what}</span><Icon name="external" size={13} /></a>
-            </li>
-          ))}
-        </ul>
-        <p className="study-fine">Your textbook (like Nelson) is the best match for your class. Ask your teacher for the online edition.</p>
-      </div>
-      <div className="study-card">
-        <h3><Icon name="sparkle" size={16} />How to study well</h3>
-        <ul className="study-tips">
-          {STUDY_TIPS.map((t) => <li key={t.name}><b>{t.name}</b><span>{t.how}</span></li>)}
-        </ul>
-      </div>
-    </>
   );
 }

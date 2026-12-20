@@ -59,7 +59,7 @@ def _as(client, cookie):
 # ---------- sessions ----------
 
 def test_everything_needs_sign_in(client):
-    for method, path in [("get", "/announcements"), ("post", "/sync"), ("get", "/reconciliations"),
+    for method, path in [("get", "/ai/status"), ("get", "/announcements"), ("post", "/sync"), ("get", "/reconciliations"),
                          ("get", "/profile"), ("patch", "/announcements/a/status")]:
         assert getattr(client, method)(path).status_code in (401, 422), path
     assert client.get("/announcements").status_code == 401
@@ -89,6 +89,50 @@ def test_repeat_sign_in_keeps_the_refresh_token(db):
     accounts.sign_in(db, ANA, json.dumps({"token": "t2", "client_id": "c", "client_secret": "s"}))
     saved = json.loads(crypto.decrypt(db.get(User, "sub-ana").token))
     assert saved["token"] == "t2" and saved["refresh_token"] == "r"
+
+
+def test_pairing_is_authenticated_one_time_and_creates_an_independent_session(client, db):
+    headers = {"X-Axiom-Device": "pair"}
+    assert client.post("/auth/device/code", headers=headers).status_code == 401
+    original = accounts.sign_in(db, ANA, TOKEN)
+    _as(client, original)
+    assert client.post("/auth/device/code").status_code == 422
+    result = client.post("/auth/device/code", headers=headers)
+    assert result.headers["cache-control"] == "no-store"
+    code = result.json()["code"]
+    client.cookies.clear()
+    _as(client, code)
+    assert client.get("/profile").status_code == 401
+    client.cookies.clear()
+    assert client.post("/auth/device/connect", json={"code": code}).status_code == 422
+    paired = client.post("/auth/device/connect", headers=headers, json={"code": code})
+    assert paired.status_code == 200 and "HttpOnly" in paired.headers["set-cookie"]
+    assert client.cookies.get(accounts.COOKIE) != original
+    assert client.get("/profile").json()["name"] == "Ana"
+    assert client.post("/auth/device/connect", headers=headers, json={"code": code}).status_code == 400
+    client.post("/auth/signout")
+    _as(client, original)
+    assert client.get("/profile").json()["name"] == "Ana"
+
+
+def test_pairing_expires_and_signout_cancels_unused_codes(client, db, monkeypatch):
+    from datetime import timedelta
+    headers = {"X-Axiom-Device": "pair"}
+    _as(client, accounts.sign_in(db, ANA, TOKEN))
+    def issue():
+        return client.post("/auth/device/code", headers=headers).json()["code"]
+
+    def rejected(code):
+        assert client.post("/auth/device/connect", json={"code": code}, headers=headers).status_code == 400
+
+    first, second = issue(), issue()
+    rejected(first)
+    later = accounts._now() + timedelta(seconds=121)
+    monkeypatch.setattr(accounts, "_now", lambda: later)
+    rejected(second)
+    last = issue()
+    client.post("/auth/signout")
+    rejected(last)
 
 
 def test_sign_out_ends_the_session(client, db):
@@ -195,6 +239,7 @@ def test_callback_signs_in_and_sets_the_cookie(client, db, monkeypatch):
     response = client.get("/auth/google/callback?state=s&code=c")
     assert response.headers["location"] == f"{main.FRONTEND_URL}/?connected=1"
     assert accounts.COOKIE in response.cookies
+    assert f"Max-Age={accounts.SESSION_DAYS * 86400}" in response.headers["set-cookie"]
     assert db.get(User, "sub-ana") is not None
 
 

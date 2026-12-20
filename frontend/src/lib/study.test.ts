@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
 import {
   matchCards, mixedReview, readiness, streakOf,
-  PERSONAL, RESOURCES, choicesFor, classPosts, courseCode, deckNames, deckStats, dueCards, gradeOf, parseCards,
-  resourcesFor, sameAnswer, scoreLine, shuffle, studyClasses, studyPlan, subjectOf, type Card,
+  PERSONAL, choicesFor, classPosts, courseCode, deckNames, deckStats, dueCards, gradeOf, parseCards,
+  sameAnswer, scoreLine, shuffle, studyClasses, studyPlan, subjectOf, type Card,
 } from "./study";
 
 const item = (over: Partial<Item>): Item => ({
@@ -44,17 +44,6 @@ describe("classes and subjects", () => {
     expect(classes[1].upcoming.map(i => i.title)).toEqual(["Worksheet", "Unit 3 test"]);
     expect(classes[1]).toMatchObject({ code: "MPM2D", grade: 10, subject: "math" });
     expect(classes[0].upcoming).toEqual([]);
-  });
-});
-
-describe("resources", () => {
-  it("gives every subject real https links and always the curriculum", () => {
-    for (const subject of Object.keys(RESOURCES) as (keyof typeof RESOURCES)[]) {
-      const list = resourcesFor(subject);
-      expect(list.length).toBeGreaterThan(1);
-      expect(list.at(-1)!.name).toBe("Ontario curriculum");
-      for (const r of list) expect(r.url).toMatch(/^https:\/\//);
-    }
   });
 });
 

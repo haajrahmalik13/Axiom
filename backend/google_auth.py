@@ -42,6 +42,20 @@ SCOPES = [
     "https://www.googleapis.com/auth/calendar.events.readonly",
 ]
 CALENDAR_SCOPES = SCOPES[-2:]
+GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.readonly"
+# Google's Gmail permission covers a whole inbox, so it isn't asked for at
+# sign-in. A student turns school email on separately, in their account.
+SIGN_IN_SCOPES = [s for s in SCOPES if s != GMAIL_SCOPE]
+
+# Errors Google gives when a school's Workspace admin hasn't approved an app.
+_SCHOOL_BLOCK_SIGNS = ("admin_policy_enforced", "restricted by your administrator",
+                       "has not been approved by your organization", "blocked by your administrator")
+
+
+def blocked_by_school(message) -> bool:
+    """Is this Google error the school's admin blocking Axiom?"""
+    text = str(message or "").lower()
+    return any(sign.lower() in text for sign in _SCHOOL_BLOCK_SIGNS)
 
 
 def has_scopes(creds, wanted) -> bool:
@@ -63,7 +77,7 @@ class GoogleNotConnected(Exception):
     """Raised when there is no usable Google token."""
 
 
-def _make_flow(state=None):
+def _make_flow(state=None, scopes=None):
     if not CLIENT_SECRETS_FILE.exists():
         raise FileNotFoundError(
             f"Missing {CLIENT_SECRETS_FILE.name}: download the OAuth client "
@@ -71,18 +85,24 @@ def _make_flow(state=None):
         )
     return Flow.from_client_secrets_file(
         str(CLIENT_SECRETS_FILE),
-        scopes=SCOPES,
+        scopes=scopes or SIGN_IN_SCOPES,
         redirect_uri=REDIRECT_URI,
         state=state,
     )
 
 
-def get_authorization_url():
-    """Return (consent-screen URL, state). The caller ties state to the browser."""
-    flow = _make_flow()
+def get_authorization_url(with_gmail=False):
+    """Return (consent-screen URL, state). The caller ties state to the browser.
+
+    with_gmail also asks to read school email. Permissions granted before are
+    kept (include_granted_scopes), so turning Gmail on doesn't lose Classroom.
+    """
+    flow = _make_flow(scopes=SIGN_IN_SCOPES + [GMAIL_SCOPE] if with_gmail else SIGN_IN_SCOPES)
     url, state = flow.authorization_url(
         access_type="offline",             # get a refresh token
-        prompt="consent select_account",   # shared computers: always pick the account
+        # Google shows consent the first time, or when these scopes are new.
+        # Do not force it on every reconnect.
+        prompt="select_account",
         include_granted_scopes="true",
     )
     now = time.time()

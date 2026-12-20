@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
 import type { Slot } from "./day";
-import { dayEntries, duration, freeGaps, ideasFor } from "./dayview";
+import { entriesByDay, type GoogleEvent } from "./gcal";
+import { calendarBlocks, unfinishedWork, dayEntries, duration, freeGaps, ideasFor, schoolHours } from "./dayview";
 
 const DAY = "2026-12-17";
 
@@ -80,4 +81,46 @@ describe("duration", () => {
   it("reads naturally", () => {
     expect([duration(45), duration(120), duration(210)]).toEqual(["45 min", "2h", "3h 30m"]);
   });
+});
+
+it("suggests weekday gaps after regular bells and leaves weekends and published breaks free", () => {
+  expect(freeGaps([], null, schoolHours("2026-12-17", []))).toEqual([{start:890,end:1320}]);
+  expect(schoolHours("2026-12-19", [])).toBeUndefined();
+  expect(schoolHours("2026-12-23", [{ id:"b", title:"Winter Break", source:"board",
+    start:"2026-12-21",end:"2027-01-01",time:null,location:null }])).toBeUndefined();
+});
+
+describe("Today with Google Calendar", () => {
+  const meeting: GoogleEvent = {
+    title: "Tutoring", calendar: "Personal", id: "one", calendar_id: "p", link: null,
+    all_day: false, start: DAY + "T16:15:00", end: DAY + "T18:30:00", color: null, location: null,
+  };
+
+  it("orders meetings with school events and leaves them out of free time", () => {
+    const list = entriesByDay([], [meeting], new Set()).get(DAY)!;
+    const rows = dayEntries([slot("swim", "15:30")], [], null, schoolHours(DAY, []), list, calendarBlocks(DAY, list));
+    expect(rows.map(r => r.kind)).toEqual(["slot", "calendar", "free"]);
+    expect(rows[2]).toMatchObject({gap: {start: 1110, end: 1320}});
+  });
+
+  it("clips overnight events at midnight and keeps all-day reminders untimed", () => {
+    const list = entriesByDay([], [
+      {...meeting, end: "2026-12-18T09:15:00"},
+      {...meeting, id: "two", all_day: true, start: DAY, end: "2026-12-19"},
+    ], new Set());
+    expect(calendarBlocks(DAY, list.get(DAY)!)).toEqual([{start:975, end:1440}]);
+    expect(calendarBlocks("2026-12-18", list.get("2026-12-18")!)).toEqual([{start:0, end:555}]);
+  });
+});
+
+it("only brings back unchecked schoolwork and personal tasks, newest first", () => {
+  const late = {deadline:"2026-12-15"};
+  const list = [
+    item("assignment", late), item("personal", {source:"me", deadline:"2026-12-16"}),
+    item("club", {...late, source:"announcements", category:"club"}),
+    item("done", {...late, status:"done"}), item("dismissed", {...late, status:"dismissed"}),
+    item("today", {deadline:DAY}), item("offer", {...late, offer:true}),
+    item("ignored", {...late, priority:"ignore"}), item("merged", {...late, merged_into:"assignment"}),
+  ];
+  expect(unfinishedWork(list, DAY).map(entry => entry.item.id)).toEqual(["personal", "assignment"]);
 });

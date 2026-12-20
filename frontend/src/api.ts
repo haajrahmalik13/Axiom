@@ -1,17 +1,26 @@
 import type { GoogleCalendarResult } from "./lib/gcal";
 import type { Card, StudyDay } from "./lib/study";
 import type { ClubList, SchoolEvents } from "./lib/trudeau";
-import type { FocusSummary, Item, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
+import type { Attachment, CardDraft, ExplainResult, FoundResult, QuizResult, SolveResult } from "./lib/studyAI";
+import type { FocusSummary, Item, MyData, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
 
 export const LOGIN_URL = `${BASE}/auth/google/login`;
+/** Sign in again and also allow Axiom to read school email (off by default). */
+export const GMAIL_LOGIN_URL = `${LOGIN_URL}?gmail=1`;
 
 export class ServerUnreachable extends Error {}
 
 export interface Account { name: string | null; email: string; picture: string | null }
-export interface AuthStatus { signed_in: boolean; google_connected: boolean; user?: Account }
+export interface AIStatus {
+  configured: boolean;
+  paused: boolean;
+  message_analysis: boolean;
+  remaining: Record<"quiz" | "challenge" | "cards" | "resources" | "analysis" | "solve" | "explain", number>;
+}
+export interface AuthStatus { signed_in: boolean; google_connected: boolean; gmail?: boolean; user?: Account }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
@@ -36,10 +45,16 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  deviceCode: () => request<{ code: string }>("/auth/device/code", { method: "POST", headers: { "X-Axiom-Device": "pair" } }),
+  pair: (code: string) => request("/auth/device/connect", {
+    method: "POST", headers: { "X-Axiom-Device": "pair" }, body: JSON.stringify({ code }),
+  }),
   items: () => request<Item[]>("/announcements?include_noise=true"),
   authStatus: () => request<AuthStatus>("/auth/status"),
+  aiStatus: () => request<AIStatus>("/ai/status", { cache: "no-store" }),
   signOut: () => request<{ message: string }>("/auth/signout", { method: "POST" }),
   deleteAccount: () => request<{ message: string }>("/account", { method: "DELETE" }),
+  myData: () => request<MyData>("/me/data", { cache: "no-store" }),
   googleCalendar: (start: string, end: string, offset: number) =>
     request<GoogleCalendarResult>(`/google-calendar?start=${start}&end=${end}&offset=${offset}`),
   profile: () => request<{ name?: string }>("/profile"),
@@ -63,6 +78,16 @@ export const api = {
   schoolEvents: (start: string, end: string) => request<SchoolEvents>(`/school/events?start=${start}&end=${end}`),
   studyCards: () => request<Card[]>("/study/cards"),
   studyActivity: (since: string) => request<StudyDay[]>(`/study/activity?since=${since}`),
+  studyQuiz: (body: { topic: string; course: string | null; item_id: string | null; notes?: string; count: number; challenge: boolean }) =>
+    request<QuizResult>("/study/quiz", { method: "POST", body: JSON.stringify(body) }),
+  solve: (body: { text: string | null; image: Attachment | null; course: string | null }) =>
+    request<SolveResult>("/study/solve", { method: "POST", body: JSON.stringify(body) }),
+  explainCard: (body: { front: string; back: string; given: string | null; course: string | null }) =>
+    request<ExplainResult>("/study/explain", { method: "POST", body: JSON.stringify(body) }),
+  draftCards: (body: { topic: string; course: string | null; item_id: string | null; notes?: string; count: number; files?: Attachment[] }) =>
+    request<CardDraft>("/study/cards/draft", { method: "POST", body: JSON.stringify(body) }),
+  findResources: (body: { topic: string | null; course: string | null; item_id: string | null }) =>
+    request<FoundResult>("/study/resources", { method: "POST", body: JSON.stringify(body) }),
   addCards: (deck: string, day: string, cards: { front: string; back: string }[]) =>
     request<Card[]>("/study/cards", { method: "POST", body: JSON.stringify({ deck, day, cards }) }),
   editCard: (id: string, front: string, back: string) =>
@@ -83,11 +108,17 @@ export const api = {
 /** Totals across sources from a /sync response. */
 export function summarizeSync(result: SyncResult) {
   let added = 0;
+  let notSaved = 0;
   const failed: string[] = [];
+  const blocked: string[] = [];
   for (const [source, value] of Object.entries(result)) {
     if (typeof value !== "object") continue;
-    if ("error" in value) failed.push(source);
-    else added += value.added;
+    if ("error" in value) (value.blocked ? blocked : failed).push(source);
+    else {
+      // Personal and junk email is kept only as a marker: not a new item.
+      notSaved += value.not_saved ?? 0;
+      added += value.added - (value.not_saved ?? 0);
+    }
   }
-  return { added, failed };
+  return { added, failed, blocked, notSaved };
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Icon, type IconName } from "./Icon";
 import { cx } from "./ui";
-import { addDays, dayName, daysBetween, shortDate } from "../lib/time";
+import { addDays, dayName, daysBetween, shortDate, parseTime, formatTime } from "../lib/time";
 import { eventKind, joinRuns, type SchoolEvent } from "../lib/trudeau";
 import type { Application, Happening, HappeningKind } from "../lib/schoolLife";
 
@@ -49,19 +49,24 @@ export function ApplicationsBanner({ list, today, onOpen }: {
 }
 
 /** The next two weeks on Trudeau's and the board's public calendars. */
-function useSchoolDates(today: string): SchoolEvent[] {
+export function useSchoolDates(today: string): SchoolEvent[] {
   const [dates, setDates] = useState<SchoolEvent[]>([]);
   useEffect(() => {
     let live = true;
     api.schoolEvents(today, addDays(today, 14))
       .then((found) => {
         if (!live) return;
-        setDates(joinRuns(found.events).filter((e) => e.end >= today && eventKind(e) !== "faith").slice(0, 3));
+        setDates(joinRuns(found.events).filter((e) => e.end >= today && eventKind(e) !== "faith"));
       })
       .catch(() => { if (live) setDates([]); });
     return () => { live = false; };
   }, [today]);
   return dates;
+}
+
+function clock(value?: string | null) {
+  const minutes = parseTime(value);
+  return minutes === null ? value : formatTime(minutes);
 }
 
 function when(e: SchoolEvent, today: string): string {
@@ -70,11 +75,11 @@ function when(e: SchoolEvent, today: string): string {
 }
 
 /** Spirit days, food sales, shows and games this week, then the school calendar. */
-export function AtSchool({ list, today, onOpen, onAll, onCalendar }: {
-  list: Happening[]; today: string; onOpen: (id: string) => void; onAll: () => void; onCalendar: () => void;
+export function AtSchool({ list, today, dates, onOpen, onAll, onCalendar }: {
+  dates: SchoolEvent[];
+  list: Happening[]; today: string; onOpen: (id: string) => void; onAll: () => void; onCalendar: (date: string) => void;
 }) {
   const days = [...new Set(list.map((h) => h.date))].slice(0, 4);
-  const dates = useSchoolDates(today);
   return (
     <section className="at-school" aria-label="Happening at school">
       <div className="at-school-head">
@@ -90,7 +95,7 @@ export function AtSchool({ list, today, onOpen, onAll, onCalendar }: {
               <span className="at-school-text">
                 <b>{h.title}</b>
                 {(h.detail || h.time || h.place) && (
-                  <small>{[h.kind === "spirit" ? h.detail : null, h.time, h.place].filter(Boolean).join(" · ") || h.detail}</small>
+                  <small>{[h.kind === "spirit" ? h.detail : null, clock(h.time), h.place].filter(Boolean).join(" · ") || h.detail}</small>
                 )}
               </span>
             </button>
@@ -100,14 +105,14 @@ export function AtSchool({ list, today, onOpen, onAll, onCalendar }: {
       {dates.length > 0 && (
         <div className="at-school-day at-school-dates">
           <small>School calendar</small>
-          {dates.map((e) => {
+          {dates.slice(0, 3).map((e) => {
             const kind = eventKind(e);
             return (
-              <button key={e.id} className={`is-cal-${kind}`} onClick={onCalendar}>
+              <button key={e.id} className={`is-cal-${kind}`} onClick={() => onCalendar(e.start < today ? today : e.start)}>
                 <span className="at-school-icon"><Icon name={kind === "noschool" ? "sparkle" : kind === "exam" ? "pencil" : "calendar"} size={15} /></span>
                 <span className="at-school-text">
                   <b>{e.title.replace(/\s*-\s*(no school|school holiday)/i, "")}</b>
-                  <small>{when(e, today)}{kind === "noschool" ? " · no school" : ""}</small>
+                  <small>{when(e, today)}{e.time && " · " + clock(e.time)}{kind === "noschool" ? " · no school" : ""}</small>
                 </span>
               </button>
             );

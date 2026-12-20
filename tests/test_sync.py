@@ -50,6 +50,23 @@ def test_sync_skips_items_already_stored(db):
     assert db.query(AnnouncementRecord).count() == 1
 
 
+def test_sync_restores_email_buttons_without_changing_a_finished_item(db):
+    item = _item("g1", "Register for the club")
+    sources = {"gmail": lambda creds: [item]}
+    sync_all(db, None, user_id="u1", sources=sources)
+    record = db.get(AnnouncementRecord, ("u1", "g1"))
+    before = {**record.analysis, "status": "done", "done_on": "2026-12-15"}
+    record.analysis = before
+    db.commit()
+
+    links = [{"label": "Register", "href": "https://school.ca/register"}]
+    item["email_links"] = links
+    summary = sync_all(db, None, user_id="u1", sources=sources)
+    assert summary["gmail"]["updated"] == 1
+    assert record.analysis == {**before, "email_links": links}
+    assert "updated" not in sync_all(db, None, user_id="u1", sources=sources)["gmail"]
+
+
 def test_sync_skips_duplicates_within_one_batch(db):
     sources = {"gmail": lambda creds: [_item("g1"), _item("g1")]}
     summary = sync_all(db, None, user_id="u1", sources=sources)

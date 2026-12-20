@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
-import { AXIOM, entriesByDay, eventDays, eventTime, monthGrid, nextUp, type GoogleEvent } from "./gcal";
+import { AXIOM, calendarWeek, deadlines, entriesByDay, eventDays, eventTime, monthGrid, nextUp, type GoogleEvent } from "./gcal";
 
 const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).toISOString();
 
@@ -63,4 +63,21 @@ describe("the calendar's days", () => {
     const grid = monthGrid("2026-12");
     expect([grid.length, grid[0], grid[41]]).toEqual([42, "2026-11-30", "2027-01-10"]);
   });
+});
+
+it("opens the right Monday across month and year boundaries", () => {
+  expect(calendarWeek("2027-01-03")).toEqual([
+    "2026-12-28","2026-12-29","2026-12-30","2026-12-31","2027-01-01","2027-01-02","2027-01-03",
+  ]);
+});
+
+it("separates unfinished deadlines from events, duplicates and finished work", () => {
+  const map = entriesByDay([
+    item({id:"yesterday", deadline:"2026-12-20"}), item({id:"today"}), item({id:"later", deadline:"2027-02-01"}),
+    item({id:"duplicate", merged_into:"today"}), item({id:"done",status:"done"}),
+    item({id:"dismissed", status:"dismissed"}), item({id:"event",deadline:null,event_date:"2026-12-21"}),
+  ], [ev({})], new Set());
+  const groups = deadlines(map,"2026-12-21");
+  expect(groups.past.map(g => g.date)).toEqual(["2026-12-20"]);
+  expect(groups.upcoming.flatMap(g => g.entries.map(e => e.item?.id))).toEqual(["today","later"]);
 });

@@ -38,7 +38,8 @@
 .tr-link:hover { gap: 11px; }
 
 /* Big countdowns */
-.tr-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 18px; }
+.tr-hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr)); gap: 14px; }
+.tr-hero .tr-link { color: var(--tone); margin-top: auto; }
 .tr-hero article {
   display: flex; flex-direction: column; gap: 8px; padding: 28px 30px; border-radius: 28px;
   background: radial-gradient(ellipse at 0 0, var(--tone-soft), transparent 70%), var(--midnight);
@@ -180,7 +181,7 @@
   .tr-panel { padding: 22px 18px; border-radius: 24px; }
   .tr-head { flex-direction: column; gap: 10px; }
   .tr-head h2 { font-size: 22px; }
-  .tr-hero article { padding: 22px; }
+  .tr-hero article { padding: 16px 20px; gap: 3px; }
   .tr-hero strong { font-size: 26px; }
   .tr-hero strong b { font-size: 40px; }
   .tr-groups { grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -193,3 +194,15 @@
   .tr-sheet, .tr-sheet-back, .tr-spinner { animation: none; }
   .tr-group:hover { transform: none; }
 }
+
+.tr-invites button, .tr-date-link { display: flex; text-align: left; align-items: center; gap: 8px; overflow-wrap: anywhere; }
+.tr-invites button { width: 100%; flex-wrap: wrap; gap: 6px 12px; border-top: 1px solid var(--line-2); padding-top: 14px; }
+.tr-invites strong { font-size: 17px; }
+.tr-invites small { color: var(--amber); font-weight: 650; font-size: 14px; }
+.tr-invites button span { width: 100%; color: var(--text-2); }
+.tr-invites summary { cursor: pointer; color: var(--iris); }
+.tr-invites button:hover strong, .tr-date-link:hover { color: var(--iris); }
+.tr-date-link svg { color: var(--iris); flex: none; }
+.tr-invites details button { margin-top: 10px; }
+.listing-reminder { margin-top: 12px; }
+.tr-sheet, .tr-event { overflow-wrap: anywhere; }

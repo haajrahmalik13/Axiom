@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
-import { buildHorizon } from "./horizon";
+import { buildHorizon, schoolInvites, schoolSource } from "./horizon";
 
 const TODAY = "2026-12-17";
 
@@ -40,4 +40,20 @@ describe("offers", () => {
     const [card] = buildHorizon([offer], "2026-12-18");
     expect([card.kind, card.state, card.deadline]).toEqual(["jobs", "open", "2026-12-22"]);
   });
+});
+
+it("shows recruiting posts separately even when both were tagged as the same club", () => {
+  const post = {...opp("a","HOSA","Sign up for a practice round"), category:"club"};
+  expect(schoolInvites([post, {...post,id:"b",content:"Applications open",registration_deadline:"2026-12-21"},
+    {...post,id:"c",content:"Members meet Wednesday"}, {...post,id:"d",status:"done"},
+    {...post,id:"e",content:"Registration is closed"}, {...post,id:"f",registration_deadline:"2026-12-16",event_date:"2027-01-08"},
+    {...post,id:"g",date_posted:"2026-10-01",deadline:null}, {...post,id:"h",category:"assignment"},
+  ],TODAY).map(o => o.item.id)).toEqual(["b","a"]);
+});
+
+it("keeps personal offers separate from school news", () => {
+  const mail = {...opp("a","Work","Sign up for shifts at school"),source:"gmail",club:null};
+  expect(schoolSource({...mail,sender:"Office <staff@yrdsb.ca>"})).toBe(true);
+  expect(schoolSource({...mail,sender:"Office <staff@yrdsb.ca.example.org>"})).toBe(false);
+  expect(schoolSource({...mail,sender:"Taylor"})).toBe(false);
 });

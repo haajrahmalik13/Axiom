@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { api, type Account } from "../api";
+import { api, GMAIL_LOGIN_URL, type Account } from "../api";
+import type { MyData } from "../types";
 import * as music from "../lib/music";
 import * as sounds from "../lib/sounds";
 import { Icon } from "./Icon";
+import { clearReminders, isAppleApp } from "../lib/notificationDevice";
+import { DeviceCode } from "./PairDevice";
 import "../styles/account.css";
 
 interface Props {
@@ -10,14 +13,91 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onSignOut: () => void;
+  onReminders: () => void;
 }
 
 const CONFIRM_WORD = "delete";
 // Where pilot testers send feedback (a form or a mailto: link). No setting, no button.
 const FEEDBACK_URL = import.meta.env.VITE_FEEDBACK_URL as string | undefined;
 
+function AIStatus() {
+  const [ai, setAI] = useState<Awaited<ReturnType<typeof api.aiStatus>> | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.aiStatus().then(result => { if (active) setAI(result); })
+      .catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
+  return <details className="pair-code">
+    <summary>Claude AI · {failed ? "Status unavailable" : !ai ? "Checking…" : ai.paused ? "Paused" : !ai.configured ? "Off" :
+      ai.message_analysis ? "Study Hub & sync" : "Study Hub only"}</summary>
+    {ai?.paused && <p>Built-in practice sets, hints and retries work without Claude.</p>}
+    {ai?.configured && ai.remaining && <p>Available across this server today · {ai.remaining.quiz} quizzes, {ai.remaining.challenge} challenges, {ai.remaining.cards} card drafts and {ai.remaining.resources} searches.</p>}
+    {ai?.configured && <p>Making quizzes, cards or resource searches sends your selected post, topic or notes and class name to Claude.</p>}
+    {ai && <p>{ai.message_analysis
+      ? "Sync also sends eligible new messages to Claude to identify dates, tasks and events."
+      : "Sync uses Axiom’s built-in rules to read your messages."}</p>}
+    {import.meta.env.DEV && ["localhost", "127.0.0.1"].includes(location.hostname) &&
+      <p>On the Mac running Axiom, open <b>Set up Axiom AI.command</b> in the project folder to change these settings. Reopen this panel to refresh.</p>}
+    {failed && <p>Reopen your account to try again.</p>}
+  </details>;
+}
+
+/** School email is off unless the student turns it on: Google's Gmail permission covers the whole inbox. */
+function SchoolEmail() {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => {
+    let active = true;
+    api.authStatus().then(s => { if (active) setOn(!!s.gmail); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
+  return <details className="pair-code">
+    <summary>School email · {on === null ? "Checking…" : on ? "On" : "Off"}</summary>
+    {on ? <>
+      <p>Axiom reads your school Gmail, read-only, to find announcements and due dates. It keeps only mail from the last 30 days (60 for school mail), skipping Promotions, Social, drafts and sent mail.</p>
+      <p>Google's permission lets an app read your whole inbox, not just school mail. To turn it off, remove Axiom in <a href="https://myaccount.google.com/connections" target="_blank" rel="noreferrer">your Google account's connections</a>, then sign in again: Axiom won't ask for email next time.</p>
+    </> : on === false ? <>
+      <p>Off. Axiom reads Classroom and Calendar only.</p>
+      <p>Turning it on lets Axiom find club and school announcements in your email. Google's permission covers your whole inbox, read-only. Axiom never sends, changes or deletes mail.</p>
+      <a className="btn" href={GMAIL_LOGIN_URL}>Turn on school email</a>
+    </> : null}
+  </details>;
+}
+
+const count = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+/** Your data: what Axiom keeps for this account, counted live, and what it never keeps. */
+function YourData() {
+  const [data, setData] = useState<MyData | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api.myData().then(d => { if (active) setData(d); }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, []);
+  return <details className="pair-code your-data">
+    <summary>Your data · {failed ? "Unavailable" : !data ? "Checking…" : "What Axiom keeps"}</summary>
+    {failed && <p>Couldn't load this. Reopen your account to try again.</p>}
+    {data && <>
+      <p><b>Kept, to sort out school for you:</b></p>
+      <ul>
+        <li>Your name and email address, to sign you in. No profile picture.</li>
+        <li>{count(data.class_posts, "Classroom post or assignment", "Classroom posts and assignments")}, with your own hand-in status and marks</li>
+        <li>{count(data.school_emails, "school email")}{data.announcement_slides ? ` and ${count(data.announcement_slides, "announcement slide")}` : ""}</li>
+        <li>{count(data.own_tasks, "task")} you added, {count(data.flashcards, "flashcard")}, {count(data.focus_sessions, "focus session")}</li>
+      </ul>
+      <p><b>Not kept:</b> {count(data.emails_not_saved, "personal or junk email")} {data.emails_not_saved === 1 ? "was" : "were"} left out. Axiom saved only a marker and a link to open each one in Gmail, never the text.</p>
+      <p><b>Sent to Claude:</b> {data.sent_to_claude
+        ? `${count(data.sent_to_claude, "school message")}, to find dates and tasks. Your name and email were replaced with “[student]” first.`
+        : "nothing from your messages."}</p>
+      <p>Axiom never sells your data, shows ads, or stores your Google Calendar. <a href="/privacy">Full privacy details</a></p>
+    </>}
+  </details>;
+}
+
 /** Your account: privacy, sign out, and "Delete my data" (typed confirmation). */
-export function AccountDialog({ account, open, onClose, onSignOut }: Props) {
+export function AccountDialog({ account, open, onClose, onSignOut, onReminders }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [confirming, setConfirming] = useState(false);
   const [typed, setTyped] = useState("");
@@ -37,6 +117,7 @@ export function AccountDialog({ account, open, onClose, onSignOut }: Props) {
     setError(null);
     try {
       await api.deleteAccount();
+      await clearReminders().catch(() => {});
       // The server has forgotten this account; forget the browser copies too.
       try { localStorage.clear(); } catch { /* storage blocked: nothing to clear */ }
       sounds.stop();
@@ -64,6 +145,13 @@ export function AccountDialog({ account, open, onClose, onSignOut }: Props) {
         </header>
 
         <div className="ad-actions">
+          {open && <YourData/>}
+          {open && <SchoolEmail/>}
+          {open && <AIStatus/>}
+          {open && !isAppleApp() && <DeviceCode/>}
+          <button className="ad-row" onClick={onReminders}>
+            <Icon name="bell" size={16}/><span>Reminders on this device</span><Icon name="chevronRight" size={14}/>
+          </button>
           <a className="ad-row" href="/privacy">
             <Icon name="shield" size={16} /><span>Privacy: what Axiom reads and keeps</span><Icon name="chevronRight" size={14} />
           </a>

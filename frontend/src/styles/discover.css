@@ -70,3 +70,4 @@
   .horizon .opp-tile { display: none; }
 }
 @media (max-width: 365px) { .discover-tabs span { display: none; } }
+.horizon .unofficial-note { margin: 6px 0 0; font-size: 13px; color: var(--muted); }

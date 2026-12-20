@@ -8,10 +8,12 @@
  */
 import type { Item } from "../types";
 import type { Slot } from "./day";
-import { endMinutes, isNoise } from "./present";
+import { endMinutes, isNoise, isSchoolworkOrTask } from "./present";
 import { datesOf, isPromotion } from "./reasons";
-import { addDays } from "./time";
+import type { Entry as CalendarEntry } from "./gcal";
+import { addDays, toISO } from "./time";
 import { effortOf } from "./effort";
+import { eventKind, type SchoolEvent } from "./trudeau";
 
 export const DAY_START = 8 * 60;   // free time is counted from 8 AM ...
 export const DAY_END = 22 * 60;    // ... to 10 PM
@@ -20,18 +22,51 @@ export const MIN_FREE = 60;        // shorter gaps aren't worth calling free tim
 export const IDEA_WINDOW = 14;     // ideas come from deadlines in the next two weeks
 
 export interface Gap { start: number; end: number }
+
+// Regular PETHS bells, https://trudeau-hs.yrdsb.ca/. Leave the school day
+// alone unless the public calendar explicitly marks a day off.
+export function schoolHours(date: string, dates: SchoolEvent[]): Gap | undefined {
+  const day = new Date(date + "T12:00:00").getDay();
+  if (day === 0 || day === 6 || dates.some(e => e.start <= date && date <= e.end && eventKind(e) === "noschool")) return;
+  return { start: 8 * 60 + 10, end: 14 * 60 + 50 };
+}
 export interface Idea { item: Item; due: string }
 
 export type Entry =
   | { kind: "slot"; slot: Slot }
   | { kind: "free"; gap: Gap; idea: Idea | null }
+  | { kind: "calendar"; entry: CalendarEntry }
   | { kind: "now" };
 
+/** Clip timed Google events to this local date, including overnight plans. */
+export function calendarBlocks(day: string, entries: CalendarEntry[]): Gap[] {
+  return entries.flatMap(({ event }) => {
+    if (!event || event.all_day) return [];
+    const from = new Date(event.start);
+    const to = event.end ? new Date(event.end) : new Date(+from + DEFAULT_LENGTH * 60_000);
+    return [{
+      start: toISO(from) < day ? 0 : from.getHours() * 60 + from.getMinutes(),
+      end: toISO(to) > day ? 1440 : to.getHours() * 60 + to.getMinutes(),
+    }];
+  });
+}
+
+/** Only bring back unfinished work. A past club sign-up isn't late homework. */
+export function unfinishedWork(items: Item[], today: string) {
+  return items.flatMap(item => {
+    if (isNoise(item) || item.merged_into || (item.status ?? "open") !== "open") return [];
+    if (!isSchoolworkOrTask(item)) return [];
+    return datesOf(item).filter(d => d.kind === "deadline" && d.date < today)
+      .map(d => ({ item, date: d.date }));
+  }).sort((a, b) => b.date.localeCompare(a.date));
+}
+
 /** now: minutes after midnight if the day is today (free time starts then), else null. */
-export function freeGaps(slots: Slot[], now: number | null): Gap[] {
+export function freeGaps(slots: Slot[], now: number | null, school?: Gap, blocks: Gap[] = []): Gap[] {
   const busy = slots
     .filter((s) => s.minutes !== null)
     .map((s) => ({ start: s.minutes!, end: endMinutes(s.item) ?? s.minutes! + DEFAULT_LENGTH }))
+    .concat(school ? [school] : [], blocks)
     .sort((a, b) => a.start - b.start);
   const gaps: Gap[] = [];
   let cursor = now === null ? DAY_START : Math.max(DAY_START, Math.ceil(now / 15) * 15);
@@ -64,11 +99,14 @@ export function ideasFor(items: Item[], date: string): Idea[] {
  * The timeline's rows in order: things with no time first, then events and
  * free stretches by start time, with a "now" marker if the day is today.
  */
-export function dayEntries(slots: Slot[], ideas: Idea[], now: number | null): Entry[] {
+export function dayEntries(slots: Slot[], ideas: Idea[], now: number | null, school?: Gap, calendar: CalendarEntry[] = [], blocks: Gap[] = []): Entry[] {
   const untimed: Entry[] = slots.filter((s) => s.minutes === null).map((slot) => ({ kind: "slot", slot }));
+  const meetings = calendar.map(entry => ({ at: entry.sort, entry: { kind: "calendar", entry } as Entry }));
+  untimed.push(...meetings.filter(m => m.at < 0).map(m => m.entry));
   const timed: { at: number; entry: Entry }[] = [
     ...slots.filter((s) => s.minutes !== null).map((slot) => ({ at: slot.minutes!, entry: { kind: "slot", slot } as Entry })),
-    ...freeGaps(slots, now).map((gap, i) => ({ at: gap.start, entry: { kind: "free", gap, idea: ideas[i] ?? null } as Entry })),
+    ...meetings.filter(m => m.at >= 0),
+    ...freeGaps(slots, now, school, blocks).map((gap, i) => ({ at: gap.start, entry: { kind: "free", gap, idea: ideas[i] ?? null } as Entry })),
   ].sort((a, b) => a.at - b.at);
 
   const rows = timed.map((t) => t.entry);

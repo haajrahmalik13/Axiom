@@ -67,7 +67,7 @@ def _facts(**changes):
 
 # Asking Claude
 
-def test_extract_sends_schema_effort_and_fallback():
+def test_extract_uses_only_the_selected_model_and_effort():
     client = FakeClient(FACTS)
     Analyzer(client, model="m", effort="low").extract(ITEM, TODAY)
 
@@ -75,8 +75,7 @@ def test_extract_sends_schema_effort_and_fallback():
     assert call["model"] == "m"
     assert call["output_config"]["effort"] == "low"
     assert call["output_config"]["format"]["schema"] is ai_analysis.OUTPUT_SCHEMA
-    assert call["fallbacks"] == "default"
-    assert "server-side-fallback-2026-07-01" in call["betas"]
+    assert "fallbacks" not in call
 
 
 def test_item_text_is_described_with_dates_and_context():

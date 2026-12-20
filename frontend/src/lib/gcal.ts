@@ -90,7 +90,7 @@ export function entriesByDay(items: Item[], events: GoogleEvent[], hidden: Set<s
 
   if (!hidden.has(AXIOM)) {
     for (const item of items) {
-      if (isNoise(item) || item.status === "dismissed") continue;
+      if (item.merged_into || isNoise(item) || item.status === "dismissed") continue;
       for (const { date, kind } of datesOf(item)) {
         const start = kind === "event" ? startMinutes(item) : null;
         put(date, {
@@ -133,6 +133,22 @@ export function nextUp(byDay: Map<string, Entry[]>, after: string, limit = 5): {
     // A multi-day event once, on its first day.
     .filter(({ entry }, i, all) => !entry.event || all.findIndex((x) => x.entry.event?.id === entry.event?.id) === i)
     .slice(0, limit);
+}
+
+export function calendarWeek(day: string) {
+  const monday = addDays(day, -((fromISO(day).getDay() + 6) % 7));
+  return Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+}
+
+/** Unfinished due dates, independent of which month is on screen. */
+export function deadlines(byDay: Map<string, Entry[]>, today: string) {
+  const groups = [...byDay].sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, entries]) => ({ date, entries: entries.filter(e => e.kind === "deadline" && !e.done) }))
+    .filter(g => g.entries.length);
+  return {
+    past: groups.filter(g => g.date < today).reverse(),
+    upcoming: groups.filter(g => g.date >= today),
+  };
 }
 
 const HIDDEN_KEY = "axiom:calendar-hidden";

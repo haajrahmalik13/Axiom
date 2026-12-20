@@ -118,7 +118,8 @@ def normalize_message(message):
 
     subject = headers.get("subject", "").strip() or "(no subject)"
     sender = headers.get("from")
-    body = extract_body(payload) or unescape(message.get("snippet", ""))
+    body, anchors = _body_and_anchors(payload)
+    body = body or unescape(message.get("snippet", ""))
     body = body.strip() or subject
     received = _iso_date(message.get("internalDate"))
     gmail_url = f"https://mail.google.com/mail/u/0/#all/{message['id']}"
@@ -131,10 +132,11 @@ def normalize_message(message):
             item["gmail_url"] = gmail_url
             return item
 
-    return {
+    content = body[:MAX_CONTENT]
+    item = {
         "id": f"gmail-{message['id']}",
         "title": subject,
-        "content": body[:MAX_CONTENT],
+        "content": content,
         "source": SOURCE,
         "date_posted": received,
         "sender": sender,
@@ -142,6 +144,16 @@ def normalize_message(message):
         "labels": message.get("labelIds", []),
         "bulk": is_bulk(headers),
     }
+    # Keep button destinations separate from text used in previews and analysis.
+    # The existing sync backfills new fields when it sees a message again.
+    links = [
+        {"label": label, "href": href}
+        for label, href in anchors
+        if label in content and href not in content
+    ]
+    if links:
+        item["email_links"] = links
+    return item
 
 
 def is_bulk(headers):
@@ -155,18 +167,22 @@ def is_bulk(headers):
 
 def extract_body(payload):
     """Return the plain text of an email, preferring text/plain over HTML."""
+    return _body_and_anchors(payload)[0]
+
+
+def _body_and_anchors(payload):
     plain = _find_part(payload, "text/plain")
-    if plain:
-        return _normalize_whitespace(plain)
-
     html = _find_part(payload, "text/html")
+    parser = _TextExtractor()
     if html:
-        return _normalize_whitespace(html_to_text(html))
-
-    return ""
+        parser.feed(html)
+        parser.close()
+    return _normalize_whitespace(plain or "".join(parser.parts)), parser.anchors
 
 
 def _find_part(part, mime_type):
+    if part.get("filename"):
+        return None  # Never derive message links from attached files.
     if part.get("mimeType") == mime_type:
         data = part.get("body", {}).get("data")
         if data:
@@ -193,27 +209,34 @@ class _TextExtractor(HTMLParser):
     def __init__(self):
         super().__init__(convert_charrefs=True)
         self.parts = []
+        self.anchors = []
+        self._anchor = None
         self._skip = 0
 
     def handle_starttag(self, tag, attrs):
         if tag in ("script", "style"):
             self._skip += 1
+        elif tag == "a" and not self._skip:
+            href = (dict(attrs).get("href") or "").strip()
+            self._anchor = (len(self.parts), href)
         elif tag in self.BLOCK_TAGS:
             self.parts.append("\n")
 
     def handle_endtag(self, tag):
         if tag in ("script", "style") and self._skip:
             self._skip -= 1
+        elif tag == "a" and self._anchor and not self._skip:
+            start, href = self._anchor
+            self._anchor = None
+            label = _normalize_whitespace("".join(self.parts[start:]))
+            if (0 < len(label) <= 200 and len(self.anchors) < 50
+                    and len(href) <= MAX_CONTENT
+                    and re.fullmatch(r"(?:https?://|mailto:)\S+", href, re.I)):
+                self.anchors.append((label, href))
 
     def handle_data(self, data):
         if not self._skip:
             self.parts.append(data)
-
-
-def html_to_text(html):
-    parser = _TextExtractor()
-    parser.feed(html)
-    return "".join(parser.parts)
 
 
 def _normalize_whitespace(text):

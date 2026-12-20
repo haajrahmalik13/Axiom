@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { findPlace, type Place } from "../lib/school";
 import type { HistoryEntry, Item, Status } from "../types";
 import { Icon, type IconName } from "./Icon";
+import { MessageText } from "./MessageText";
 import { SourceGlyph, cx } from "./ui";
 import {
   SOURCE_LABEL, bodyText, cleanCourse, deadlineOf, eventOf, isNoise, presentTitle, timeRange,
@@ -24,6 +25,7 @@ interface Props {
   onEdit: (item: Item) => void;
   onDelete: (item: Item) => void;
   onFocus: (id: string) => void;
+  onStudy: (course: string) => void;
   onSpace: (id: string) => void;
 }
 
@@ -100,7 +102,7 @@ export function Inspector({ item, ...rest }: Props) {
   );
 }
 
-function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace }: Omit<Props, "item"> & { item: Item }) {
+function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace, onStudy }: Omit<Props, "item"> & { item: Item }) {
   const place = findPlace(item.location);
   const { checked, toggle } = useChecklist(item.id);
   const { title, context } = presentTitle(item);
@@ -155,6 +157,8 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
       )}
 
       <div className="facts">
+        {item.source === "classroom" && item.course && !closed && (item.category === "test" || item.category === "assignment") &&
+          <button className="text-btn" onClick={() => onStudy(item.course!)}><Icon name="book" size={16} />Plan study sessions</button>}
         {event && <Fact icon="calendar" label="When">{fullDay(event, today)}</Fact>}
         {time && <Fact icon="clock" label="Time">{time}</Fact>}
         {item.location && <Fact icon="pin" label="Where">
@@ -191,7 +195,7 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
       {body && (
         <section className="source-text">
           <h3>{mine ? "Notes" : "Original message"}</h3>
-          <div className="inspector-content">{body}</div>
+          <div className="inspector-content"><MessageText text={body} anchors={item.email_links} /></div>
         </section>
       )}
 

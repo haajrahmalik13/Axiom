@@ -9,6 +9,16 @@ import {
 } from "../lib/trudeau";
 import { addDays, daysBetween, shortDate } from "../lib/time";
 import "../styles/trudeau.css";
+import { findPlace, type Place } from "../lib/school";
+import type { schoolInvites } from "../lib/horizon";
+import type { ComposerStart } from "./Composer";
+import { presentTitle, snippet } from "../lib/present";
+
+interface ClubActions {
+  onDirections: (place: Place) => void;
+  onAdd: (start: ComposerStart) => void;
+  today: string;
+}
 
 type Load<T> = { state: "loading" } | { state: "error"; message: string } | { state: "ready"; data: T };
 type Section = "overview" | "clubs" | "involved";
@@ -52,7 +62,11 @@ function useLoad<T>(load: () => Promise<T>, key: string): Load<T> {
 }
 
 /** onCalendar opens the main Calendar, where the school calendar is one of the layers. */
-export function AtTrudeau({ today, onCalendar }: { today: string; onCalendar: () => void }) {
+export function AtTrudeau({ today, onCalendar, invites, onOpen, onDirections, onAdd }: ClubActions & {
+  onCalendar: (date?: string) => void;
+  invites: ReturnType<typeof schoolInvites>;
+  onOpen: (id: string) => void;
+}) {
   const clubs = useLoad<ClubList>(api.schoolClubs, "clubs");
   const events = useLoad<SchoolEvents>(() => api.schoolEvents(today, addDays(today, 75)), today);
   const [section, setSection] = useState<Section>("overview");
@@ -73,8 +87,23 @@ export function AtTrudeau({ today, onCalendar }: { today: string; onCalendar: ()
         ))}
       </nav>
 
+      {section === "overview" && invites.length > 0 && <section className="tr-panel tr-invites">
+        <SectionHead title="Sign-ups & tryouts" sub="From your school posts. Open a notice for the full details." />
+        {invites.slice(0, 3).map(({ item, date, deadline }) => (
+          <button key={item.id} onClick={() => onOpen(item.id)}>
+            <strong>{presentTitle(item).title}</strong>
+            <small>{[item.club ?? item.course, date ? (deadline ? "Due " : "Event · ") + shortDate(date) : "Check dates", item.location].filter(Boolean).join(" · ")}</small>
+            <span>{snippet(item, 115)}</span>
+          </button>
+        ))}
+        {invites.length > 3 && <details><summary>More school notices ({invites.length - 3})</summary>
+          {invites.slice(3).map(({ item, date }) => <button key={item.id} onClick={() => onOpen(item.id)}>
+            <strong>{presentTitle(item).title}</strong><small>{date && shortDate(date)}</small>
+          </button>)}
+        </details>}
+      </section>}
       {section === "overview" && <Overview events={events} clubs={clubs} today={today} go={go} onCalendar={onCalendar} />}
-      {section === "clubs" && <ClubsSection load={clubs} group={group} setGroup={setGroup} />}
+      {section === "clubs" && <ClubsSection {...{today, onDirections, onAdd}} load={clubs} group={group} setGroup={setGroup} />}
       {section === "involved" && <Involved clubs={clubs.state === "ready" ? clubs.data.clubs : []} />}
     </div>
   );
@@ -100,16 +129,16 @@ function Status({ load, what }: { load: Load<unknown>; what: string }) {
   return null;
 }
 
-function EventRow({ e }: { e: SchoolEvent }) {
+function EventRow({ e, open }: { e: SchoolEvent; open: () => void }) {
   const k = eventKind(e);
   return (
     <li className="tr-event" data-kind={k}>
       <time><span>{weekday(e.start)}</span><b>{new Date(e.start + "T12:00:00").getDate()}</b></time>
       <div>
-        <strong>{e.title}</strong>
+        <button className="tr-date-link" onClick={open}><strong>{e.title}</strong><Icon name="arrow" size={15}/></button>
         <small>
           <span className="tr-tag">{EVENT_KINDS[k].label}</span>
-          {[e.end > e.start && `until ${shortDate(e.end)}`, e.time && clock(e.time), e.source === "board" && "YRDSB"].filter(Boolean).join(" · ")}
+          {[e.end > e.start && `until ${shortDate(e.end)}`, e.time && clock(e.time), e.location, e.source === "board" && "YRDSB"].filter(Boolean).join(" · ")}
         </small>
       </div>
     </li>
@@ -131,39 +160,46 @@ function SectionHead({ title, sub, link }: { title: string; sub?: string; link?:
 // ---------- Overview ----------
 
 function Overview({ events, clubs, today, go, onCalendar }: {
-  events: Load<SchoolEvents>; clubs: Load<ClubList>; today: string; go: (s: Section, g?: ClubGroup | "") => void; onCalendar: () => void;
+  events: Load<SchoolEvents>; clubs: Load<ClubList>; today: string; go: (s: Section, g?: ClubGroup | "") => void; onCalendar: (date?: string) => void;
 }) {
   const list = events.state === "ready" ? events.data.events : [];
   const exams = nextExams(list, today);
   const off = daysOff(list, today)[0];
-  const soon = joinRuns(list).filter((e) => e.end >= today && eventKind(e) !== "faith").slice(0, 5);
+  const soon = joinRuns(list).filter((e) => e.end >= today && eventKind(e) !== "faith"
+    && e.id !== exams?.id && e.id !== off?.id).slice(0, 5);
+  const accepting = clubs.state === "ready" ? clubs.data.clubs.filter(c => c.open).length : 0;
   const counts = new Map<ClubGroup, number>();
   if (clubs.state === "ready") for (const c of clubs.data.clubs) counts.set(clubGroup(c).group, (counts.get(clubGroup(c).group) ?? 0) + 1);
 
   return (
     <div className="tr-stack">
-      {events.state === "ready" && (exams || off) && (
+      {(exams || off || accepting > 0) && (
         <div className="tr-hero">
+          {accepting > 0 && <article className="tone-iris">
+            <span>Club directory</span>
+            <strong>{accepting} {accepting === 1 ? "club" : "clubs"} open</strong>
+            <button className="tr-link" onClick={() => go("clubs")}>Find a meeting <Icon name="arrow" size={16} /></button>
+          </article>}
           {exams && <article className="tone-rose">
             <span>Exams</span>
-            <strong>{exams.start <= today ? "On now" : <><b>{daysBetween(today, exams.start)}</b> days to go</>}</strong>
-            <small>{range(exams)}</small>
+            <strong>{exams.start <= today ? "On now" : daysBetween(today, exams.start) === 1 ? "Tomorrow" : daysBetween(today, exams.start) + " days to go"}</strong>
+            <button className="tr-link" onClick={() => onCalendar(exams.start < today ? today : exams.start)}>{range(exams)} <Icon name="arrow" size={16}/></button>
           </article>}
           {off && <article className="tone-jade">
-            <span>Next day off</span>
+            <span>{off.start <= today ? "No school today" : "Next day off"}</span>
             <strong>{off.title.replace(/\s*-\s*(no school|school holiday)/i, "")}</strong>
-            <small>{range(off)}</small>
+            <button className="tr-link" onClick={() => onCalendar(off.start < today ? today : off.start)}>{range(off)} <Icon name="arrow" size={16}/></button>
           </article>}
         </div>
       )}
 
       <section className="tr-panel">
-        <SectionHead title="Coming up" sub="The next few things on the school calendar." />
+        <SectionHead title="Coming up" sub="Select an event to see the rest of that day." />
         <Status load={events} what="the school calendar" />
         {events.state === "ready" && (soon.length
-          ? <ul className="tr-events">{soon.map((e) => <EventRow key={e.id} e={e} />)}</ul>
-          : <p className="tr-quiet">Nothing on the calendar right now.</p>)}
-        {events.state === "ready" && <button className="tr-link" onClick={onCalendar}>Open it in Calendar<Icon name="arrow" size={15} /></button>}
+          ? <ul className="tr-events">{soon.map((e) => <EventRow key={e.id} e={e} open={() => onCalendar(e.start < today ? today : e.start)} />)}</ul>
+          : <p className="tr-quiet">No other school events in view.</p>)}
+        {events.state === "ready" && <button className="tr-link" onClick={() => onCalendar()}>Full calendar<Icon name="arrow" size={15} /></button>}
       </section>
 
       <section className="tr-panel">
@@ -193,7 +229,7 @@ function GroupTiles({ counts, onPick }: { counts: Map<ClubGroup, number>; onPick
 
 // ---------- Clubs ----------
 
-function ClubsSection({ load, group, setGroup }: { load: Load<ClubList>; group: ClubGroup | ""; setGroup: (g: ClubGroup | "") => void }) {
+function ClubsSection({ load, group, setGroup, ...actions }: ClubActions & { load: Load<ClubList>; group: ClubGroup | ""; setGroup: (g: ClubGroup | "") => void }) {
   const [query, setQuery] = useState("");
   const [day, setDay] = useState<Weekday | "">("");
   const [openOnly, setOpenOnly] = useState(false);
@@ -208,7 +244,7 @@ function ClubsSection({ load, group, setGroup }: { load: Load<ClubList>; group: 
   return (
     <section className="tr-panel">
       <SectionHead title={group || "Clubs"}
-        sub={group ? GROUP_INFO.find((g) => g.group === group)?.blurb : "Show up to any meeting to try a club. Most meet after school."}
+        sub={group ? GROUP_INFO.find((g) => g.group === group)?.blurb : "Search by name or interest. Check with the club before your first visit."}
         link={{ href: "https://www.tsac.ca/clubs", label: "TSAC club list" }} />
       <Status load={load} what="TSAC's club list" />
       {load.state === "ready" && <>
@@ -251,12 +287,13 @@ function ClubsSection({ load, group, setGroup }: { load: Load<ClubList>; group: 
         </>}
         <p className="tr-fine">From TSAC's list{load.data.school_year ? ` for ${load.data.school_year.replace("-", "–")}` : ""}. “Open” and “closed” are as each club marked it.</p>
       </>}
-      {chosen && <ClubSheet club={chosen} onClose={() => setChosen(null)} />}
+      {chosen && <ClubSheet {...actions} club={chosen} onClose={() => setChosen(null)} />}
     </section>
   );
 }
 
-function ClubSheet({ club, onClose }: { club: Club; onClose: () => void }) {
+function ClubSheet({ club, onClose, today, onDirections, onAdd }: ClubActions & { club: Club; onClose: () => void }) {
+  const room = findPlace(club.room);
   const [copied, setCopied] = useState(false);
   const note = explainer(club);
   const { group, icon } = clubGroup(club);
@@ -293,13 +330,19 @@ function ClubSheet({ club, onClose }: { club: Club; onClose: () => void }) {
         {club.description && <p className="tr-sheet-text">{club.description}</p>}
 
         <div className="tr-sheet-actions">
-          {club.classroom_code && <button className="btn btn-primary" onClick={copy}>
+          {room && <button className="btn" onClick={() => onDirections(room)}><Icon name="map" size={16}/>Find {room.name}</button>}
+          <button className="btn" onClick={() => {
+            onClose();
+            onAdd({ date: today, title: "Ask about " + club.name,
+              note: [club.meets, club.room, club.email, "https://www.tsac.ca/clubs"].filter(Boolean).join(" · ") });
+          }}><Icon name="calendar" size={16}/>Add a reminder</button>
+          {club.open && club.classroom_code && <button className="btn btn-primary" onClick={copy}>
             <Icon name={copied ? "check" : "classroom"} size={16} />{copied ? "Code copied" : <>Copy Classroom code <code>{club.classroom_code}</code></>}
           </button>}
           {club.instagram && <a className="btn" href={`https://instagram.com/${club.instagram}`} target="_blank" rel="noopener noreferrer">@{club.instagram}</a>}
           {club.email && <a className="btn" href={`mailto:${club.email}`}>Email the club</a>}
         </div>
-        {club.classroom_code && <p className="tr-fine">Join at classroom.google.com with the + button. The club's posts then show up in Axiom.</p>}
+        {club.open && club.classroom_code && <p className="tr-fine">Join at classroom.google.com with the + button. The club's posts then show up in Axiom.</p>}
       </div>
     </div>,
     document.body,
@@ -316,11 +359,11 @@ function Involved({ clubs }: { clubs: Club[] }) {
         <SectionHead title="Run for TSAC" sub="TSAC is the student council. It plans spirit weeks, dances, Trudeaumania, Semi-Formal and Blazers Bash, and funds every club."
           link={{ href: "https://www.tsac.ca/applications", label: "TSAC applications" }} />
         <div className="tr-steps">
-          <div><span>1</span><b>Late April – May</b><p>TSAC posts how to run. Executive elections end by late May, grade reps a week later. Grade 9 reps are chosen in September.</p></div>
+          <div><span>1</span><b>Check the current round</b><p>Look for the school year and deadline on TSAC’s applications page. Different roles open at different times.</p></div>
           <div><span>2</span><b>Pick a role</b><p>Co-Presidents, Activities, Communications and External Affairs are elected. Secretary, Treasurer, Equity, Technology and Publicity are by interview.</p></div>
-          <div><span>3</span><b>Get ready</b><p>You need 2 student references and 1 teacher reference. Executives keep a 75% average, reps 70%. Co-President needs a year on TSAC.</p></div>
+          <div><span>3</span><b>Get ready</b><p>Past rounds asked for two student references and one teacher reference. Check the requirements for your role.</p></div>
         </div>
-        <p className="tr-fine">From tsac.ca, checked Dec 19, 2026. When applications open, Axiom puts them at the top of Today.</p>
+        <p className="tr-fine">For school announcements and meeting updates, see <a href="https://www.tsac.ca/pethsapp" target="_blank" rel="noopener noreferrer">Pethsapp</a> or the <a href="https://trudeau-hs.yrdsb.ca/calendar" target="_blank" rel="noopener noreferrer">school calendar</a>.</p>
       </section>
 
       <div className="tr-two">

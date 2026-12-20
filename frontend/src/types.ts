@@ -43,6 +43,7 @@ export interface Item {
   bulk?: boolean;
   classroom_type?: string | null;
   due_date?: string | null;
+  due_time?: string | null;
   max_points?: number | null;
 
   // your own Classroom submission
@@ -53,6 +54,7 @@ export interface Item {
   mark_seen_on?: string;
   url?: string | null;
   gmail_url?: string | null;
+  email_links?: { label: string; href: string }[];
 
   // reconciliation
   overrides?: Partial<Record<ReconcileField, string>>;
@@ -138,7 +140,20 @@ export interface HistoryEntry {
   at: string;
 }
 
-export type SourceResult = { added: number; skipped: number; updated?: number } | { error: string };
+export type SourceResult = { added: number; skipped: number; updated?: number; not_saved?: number } | { error: string; blocked?: boolean };
+
+/** GET /me/data: what Axiom keeps for this student, counted. */
+export interface MyData {
+  profile: { name: string | null; email: string; picture_saved: boolean };
+  class_posts: number;
+  school_emails: number;
+  announcement_slides: number;
+  emails_not_saved: number;
+  own_tasks: number;
+  flashcards: number;
+  focus_sessions: number;
+  sent_to_claude: number;
+}
 
 export interface SyncResult {
   [source: string]: SourceResult | string;

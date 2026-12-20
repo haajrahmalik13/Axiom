@@ -1,112 +1,58 @@
+import { useState } from "react";
 import { LOGIN_URL } from "../api";
 import { Icon, Logo, type IconName } from "../components/Icon";
+import { DayScene } from "../components/DayScene";
+import { PairDevice } from "../components/PairDevice";
+import "../styles/today.css";
+import "../styles/landing.css";
 
-/**
- * The illustration on the sign-in page. Scattered messages drift in; the junk
- * dissolves and the rest settle onto a week, the way Axiom sorts real mail.
- * Every message here is made up and labelled as an example.
- */
-const PIECES: {
-  text: string; icon: IconName; keep?: { day: number; slot: number; tone: "amber" | "iris" | "jade" };
-  x: number; y: number; r: number;
-}[] = [
-  { text: "Lab report due Fri", icon: "classroom", keep: { day: 4, slot: 0, tone: "amber" }, x: 30, y: 18, r: -6 },
-  { text: "Your order has shipped", icon: "gmail", x: 250, y: 6, r: 5 },
-  { text: "Clash of Clubs · 3 PM", icon: "announcements", keep: { day: 1, slot: 0, tone: "iris" }, x: 300, y: 92, r: 7 },
-  { text: "50% off this weekend", icon: "gmail", x: 12, y: 112, r: 4 },
-  { text: "Security alert", icon: "gmail", x: 180, y: 160, r: -4 },
-  { text: "Unit 4 quiz", icon: "classroom", keep: { day: 2, slot: 0, tone: "amber" }, x: 60, y: 214, r: 6 },
-  { text: "Hackathon closes Dec 31", icon: "gmail", keep: { day: 3, slot: 0, tone: "jade" }, x: 270, y: 236, r: -7 },
-  { text: "New sign-in on Mac", icon: "gmail", x: 140, y: 290, r: 3 },
-  { text: "Robotics · Rm 204", icon: "announcements", keep: { day: 1, slot: 1, tone: "iris" }, x: 8, y: 318, r: -3 },
-  { text: "Weekly newsletter", icon: "gmail", x: 290, y: 334, r: 5 },
+const sample: [string, string, IconName, string][] = [
+  ["Hand in the lab report", "Science · Due today", "classroom", "jade"],
+  ["Robotics club", "Room 204 · 3:15 PM", "building", "iris"],
+  ["Review poetry terms", "English · 15 min", "book", "amber"],
 ];
 
-const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri"];
-const COLUMN = 92;
-
-export function Landing() {
-  // Development only: ?landing&frame=6 pauses the illustration at 6 s, for screenshots.
-  const frame = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("frame") : null;
-  return (
-    <div className="landing">
-      <div className="landing-grid" aria-hidden="true" />
-
-      <main className="landing-inner">
-        <section className="landing-copy">
-          <div className="landing-mark">
-            <Logo size={56} />
-            <span className="landing-wordmark">AXIOM</span>
-          </div>
-          <h1 className="landing-title">Turn information<br />into <em>direction.</em></h1>
-          <p className="landing-lede">
-            Axiom reads your Google Classroom, your school's announcements and your email.
-            It throws out the noise and lays every deadline and event on one clear timeline.
-          </p>
-
-          <a className="google-btn" href={LOGIN_URL}>
-            <GoogleMark />
-            Continue with Google
-          </a>
-          <p className="fine">
-            <Icon name="shield" size={14} />
-            Read-only. Axiom can't send, edit or delete anything. Only you see what it reads for you.
-          </p>
-          <p className="fine">
-            School account blocked by your board? Sign in with a personal account and forward your Classroom emails to it.
-          </p>
-          <p className="fine"><a href="/privacy">Privacy: what Axiom reads, keeps and how to delete it</a></p>
-
-          <ol className="landing-steps">
-            <li><span className="mono">01</span><b>Reads</b> Classroom posts, slide announcements and email</li>
-            <li><span className="mono">02</span><b>Filters</b> receipts, promos and alerts, and shows you why</li>
-            <li><span className="mono">03</span><b>Arranges</b> every date on your week, in order of what matters</li>
-          </ol>
-        </section>
-
-        <section
-          className="landing-demo"
-          aria-label="Illustration: scattered messages being sorted onto a week"
-          data-frozen={frame ? "" : undefined}
-          style={frame ? { ["--freeze" as string]: `-${frame}s` } : undefined}
-        >
-          <div className="demo-frame">
-            <div className="demo-caption mono">
-              <span className="demo-cap-a">72 messages</span>
-              <span className="demo-cap-b">5 that matter, this week</span>
-            </div>
-            <div className="demo-stage">
-              <div className="demo-week">
-                {DAYS.map((d, i) => (
-                  <div key={d} className="demo-col" style={{ left: i * COLUMN }}>
-                    <span className="mono">{d}</span>
-                  </div>
-                ))}
-              </div>
-              {PIECES.map((p, i) => (
-                <div
-                  key={p.text}
-                  className={`demo-piece ${p.keep ? `is-keep tone-${p.keep.tone}` : "is-noise"}`}
-                  style={{
-                    ["--x0" as string]: `${p.x}px`,
-                    ["--y0" as string]: `${p.y}px`,
-                    ["--r0" as string]: `${p.r}deg`,
-                    ["--x1" as string]: p.keep ? `${p.keep.day * COLUMN + 4}px` : `${p.x + 40}px`,
-                    ["--y1" as string]: p.keep ? `${44 + p.keep.slot * 98}px` : `${p.y}px`,
-                    ["--i" as string]: i,
-                  }}
-                >
-                  <Icon name={p.icon} size={13} />
-                  <span>{p.text}</span>
-                </div>
-              ))}
-            </div>
-            <div className="demo-label mono">Illustration · example messages</div>
-          </div>
-        </section>
-      </main>
+// A sandbox for first-time visitors. Nothing here is saved to their account.
+function ExampleDay() {
+  const [done, setDone] = useState([false, false, false]);
+  const count = done.filter(Boolean).length;
+  return <section className="example-day" aria-label="Try an example schedule">
+    <div className="day-header">
+      <DayScene mood={count === sample.length ? "happy" : "calm"} />
+      <div className="day-intro">
+        <div className="stamp">Sample day</div>
+        <h2>Hi Alex!</h2>
+        <p aria-live="polite">{count === 0 ? "Try checking off a task." : count === sample.length ? "All done. Nice work!" : `${count} done, ${sample.length - count} to go.`}</p>
+      </div>
     </div>
-  );
+    <div className="sample-heading">My schedule <progress value={count} max={sample.length} aria-label="Example day progress" /></div>
+    {sample.map(([title, detail, icon, tone], i) =>
+      <button key={title} aria-pressed={done[i]} onClick={() => setDone(done.map((v, j) => j === i ? !v : v))}>
+        <span style={{ color: `var(--${tone})`, background: `var(--${tone}-soft)` }}><Icon name={icon} size={20}/></span>
+        <div><b>{title}</b><small>{detail}</small></div>
+        <span>{done[i] && <Icon name="check" size={17} />}</span>
+      </button>
+    )}
+  </section>;
+}
+
+export function Landing({ native = false }: { native?: boolean }) {
+  return <div className="landing">
+    <header>
+      <div><Logo size={36}/>AXIOM</div>
+      <a href="/privacy"><Icon name="shield" size={17}/>Privacy</a>
+    </header>
+    <main>
+      {native ? <PairDevice/> : <section className="landing-copy">
+        <h1>Your school day,<br/><em>in one place.</em></h1>
+        <p>See what’s due, find your next classroom and make time to study. Axiom brings your classes, email and calendar together.</p>
+        <a className="google-btn" href={LOGIN_URL}><GoogleMark />Continue with Google</a>
+        <small>Google will ask for read-only access to Classroom and Calendar. Email stays off unless you turn it on. <a href="/privacy">See what Axiom saves</a></small>
+        <small className="landing-unofficial">A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.</small>
+      </section>}
+      <ExampleDay />
+    </main>
+  </div>;
 }
 
 function GoogleMark() {

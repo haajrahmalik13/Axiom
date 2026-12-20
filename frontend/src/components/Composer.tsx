@@ -7,6 +7,8 @@ import { cx } from "./ui";
 export interface ComposerStart {
   date: string;
   start?: string; // "HH:MM": opens as an event
+  title?: string;
+  note?: string;
   editing?: Item; // one of the student's own items
 }
 
@@ -33,12 +35,12 @@ export function Composer({ start, onClose, onSave }: Props) {
 
 function Form({ start, onClose, onSave }: { start: ComposerStart } & Omit<Props, "start">) {
   const editing = start.editing;
-  const [title, setTitle] = useState(editing?.title ?? "");
+  const [title, setTitle] = useState(editing?.title ?? start.title ?? "");
   const [kind, setKind] = useState<TaskInput["kind"]>(editing ? (editing.event_date ? "event" : "task") : start.start ? "event" : "task");
   const [date, setDate] = useState(editing?.event_date ?? editing?.deadline ?? start.date);
   const [from, setFrom] = useState(editing?.event_time ?? start.start ?? "16:00");
   const [to, setTo] = useState(editing?.end_time ?? plusHour(start.start ?? "16:00"));
-  const [note, setNote] = useState(editing?.content ?? "");
+  const [note, setNote] = useState(editing?.content ?? start.note ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);

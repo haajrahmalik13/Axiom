@@ -1,0 +1,54 @@
+.landing {
+  min-height: 100%; display: flex; flex-direction: column;
+  padding: max(26px, env(safe-area-inset-top)) 6vw max(40px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 79% 40%, #392d61 0, transparent 48%),
+    radial-gradient(ellipse at bottom left, #291e3e, transparent 45%), var(--obsidian);
+}
+.landing header, .landing main { width: min(100%, 1120px); margin-inline: auto; }
+.landing header, .landing header > * { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.landing header div { font-size: 18px; font-weight: 750; letter-spacing: .28em; }
+.landing header a { font-size: 14px; text-decoration: none; color: var(--text-2); min-height: 44px; }
+.landing main { margin-block: auto; padding-block: 48px; display: grid; grid-template-columns: 1.08fr 1fr; gap: 6%; align-items: center; }
+.landing h1 { font-size: clamp(40px, 4.6vw, 68px); font-weight: 800; line-height: 1.1; letter-spacing: -.052em; }
+.landing em { font-style: normal; color: #c1b4ff; }
+.landing-copy p { max-width: 42ch; margin: 24px 0 32px; color: var(--text-2); font-size: clamp(16px, 1.4vw, 20px); line-height: 1.62; }
+.google-btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; background: #faf8ff; color: #211939; font-weight: 750; border-radius: 16px; min-height: 56px; padding: 12px 28px; text-decoration: none; }
+.google-btn:hover { background: #e7e0ff; }
+.landing-copy small { display: block; margin-top: 16px; color: var(--muted); max-width: 47ch; line-height: 1.65; }
+.landing-copy small a { color: #cabbff; text-underline-offset: 3px; }
+.example-day { background: #1e1a2d; border: 1px solid #d6cbff33; box-shadow: 0 28px 80px #09061b88; border-radius: 34px; padding: 11px; }
+.example-day .day-header { margin: 0; min-height: 180px; border-radius: 24px; }
+.example-day .day-scene { width: 100%; mask-image: linear-gradient(90deg, transparent 8%, black 85%); }
+.example-day .axi { width: 18%; height: auto; }
+.example-day h2 { font-size: clamp(28px,3vw,40px); line-height: 1.1; letter-spacing: -.04em; }
+.example-day .day-intro { width: 66%; padding: 22px; }
+.sample-heading { display: flex; align-items: center; justify-content: space-between; padding: 23px 18px 10px; font-size: 19px; font-weight: 750; }
+.sample-heading progress { width: 24%; height: 9px; accent-color: var(--jade); }
+.example-day button { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; padding: 16px 18px; border-radius: 16px; }
+.example-day button:hover { background: var(--raised); }
+.example-day button span { display: grid; place-items: center; width: 43px; height: 43px; border-radius: 14px; flex: none; }
+.example-day button span:last-child { margin-left: auto; width: 27px; height: 27px; border: 2px solid #a59ebb; }
+.example-day button[aria-pressed=true] b { text-decoration: line-through; color: var(--muted); }
+.example-day button[aria-pressed=true] span:last-child { background: var(--jade); border-color: var(--jade); color: var(--panel); }
+.example-day small { display: block; margin-top: 3px; color: var(--muted); }
+.landing .pair-device { display: block; padding: 0; background: none; }
+.landing .pair-device form { background: none; padding: 0; border: 0; }
+.landing .pair-device h1 { font-size: clamp(30px,3vw,42px); }
+@media (max-width: 860px) {
+  .landing { padding: max(14px,env(safe-area-inset-top)) 5vw 30px; }
+  .landing header, .landing main { max-width: 510px; }
+  .landing main { padding-block: 30px 0; grid-template-columns: 1fr; gap: 30px; }
+  .landing-copy p { margin: 15px 0 20px; }
+  .landing h1 { font-size: clamp(33px,9.9vw,55px); }
+  .google-btn { width: 100%; min-height: 50px; }
+  .landing-copy small { margin-top: 10px; font-size: 13px; }
+  .example-day { border-radius: 24px; padding: 7px; }
+  .example-day .day-header { min-height: 130px; border-radius: 18px; }
+  .example-day .day-intro { padding: 14px; }
+  .sample-heading { padding: 14px 10px 5px; font-size: 17px; }
+  .example-day button { padding: 11px 9px; gap: 9px; font-size: 15px; }
+  .example-day button span:first-child { width: 35px; height: 35px; border-radius: 11px; }
+}
+
+/* "Not an official school tool" notes */
+.landing-copy small.landing-unofficial { margin-top: 8px; font-size: 13px; color: var(--faint); }

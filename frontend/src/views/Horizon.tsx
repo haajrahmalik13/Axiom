@@ -5,7 +5,9 @@ import { ItemLine, cx } from "../components/ui";
 import { areas, categories, directory, matchesListing, similarToSaved } from "../lib/discover";
 import { presentTitle } from "../lib/present";
 import "../styles/discover.css";
-import { buildHorizon, type Opportunity } from "../lib/horizon";
+import type { ComposerStart } from "../components/Composer";
+import type { Place } from "../lib/school";
+import { buildHorizon, schoolSource, schoolInvites, type Opportunity } from "../lib/horizon";
 import { daysBetween, shortDate } from "../lib/time";
 import { AtTrudeau } from "../components/AtTrudeau";
 
@@ -15,7 +17,9 @@ interface Props {
   today: string;
   selectedId: string | null;
   onOpen: (id: string) => void;
-  onCalendar: () => void;
+  onCalendar: (date?: string) => void;
+  onDirections: (place: Place) => void;
+  onAdd: (start: ComposerStart) => void;
 }
 
 function stateChip(o: Opportunity, today: string) {
@@ -30,7 +34,7 @@ function stateChip(o: Opportunity, today: string) {
   return <span className={cx("chip", days <= 7 ? "tone-amber" : "tone-jade")}>{days === 1 ? "Closes tomorrow" : `Closes in ${days} days`}</span>;
 }
 
-const tabs = ["In school", "Beyond school", "From your inbox", "Saved"] as const;
+const tabs = ["From school", "Beyond school", "Saved"] as const;
 
 function readSaved(key?: string): string[] {
   if (!key) return [];
@@ -40,14 +44,14 @@ function readSaved(key?: string): string[] {
   } catch { return []; }
 }
 
-export function Horizon({ account, items, today, selectedId, onOpen, onCalendar }: Props) {
-  const all = useMemo(() => buildHorizon(items, today), [items, today]);
+export function Horizon({ account, items, today, selectedId, onOpen, onCalendar, onAdd, onDirections }: Props) {
+  const all = useMemo(() => buildHorizon(items.filter(i => !i.merged_into && !schoolSource(i)), today), [items, today]);
   const current = all.filter(o => o.state !== "closed");
   const closed = all.filter(o => o.state === "closed");
   const key = account ? "axiom:opportunities:" + account : undefined;
   const [saved, setSaved] = useState(() => readSaved(key));
   const [temporary, setTemporary] = useState(!key);
-  const [tab, setTab] = useState<typeof tabs[number]>("In school");
+  const [tab, setTab] = useState<typeof tabs[number]>("From school");
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("");
   const [category, setCategory] = useState("");
@@ -78,16 +82,18 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar 
     <div className="view horizon">
       <header className="view-head compact">
         <h1 className="display">At Trudeau</h1>
-        <p className="briefing">Clubs, teams and events at Trudeau, plus programs across York Region, the GTA and Canada.</p>
+        <p className="briefing">Find a club, see what’s coming up or explore opportunities across the GTA.</p>
+        <p className="unofficial-note">Unofficial: gathered from public school pages by a student. Check dates with the club or office.</p>
       </header>
       <div className="discover-tabs" role="group" aria-label="Opportunity source">
         {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); clear(); }}>
-          {t}{(t === "Saved" || t === "From your inbox") && <span>{t === "Saved" ? saved.length : current.length}</span>}
+          {t}{t === "Saved" && <span>{saved.length}</span>}
         </button>)}
       </div>
-      {tab === "In school" ? <AtTrudeau today={today} onCalendar={onCalendar} /> : tab === "From your inbox" ? <>
-        <p className="disclaimer">Opportunities found in your school announcements and email, grouped by sender. Check the original post for details.</p>
-        {!current.length && <p>No current opportunities in your messages. Try In school or Beyond school.</p>}
+      {tab === "From school" ? <AtTrudeau today={today} invites={schoolInvites(items, today)}
+        {...{onOpen, onCalendar, onAdd, onDirections}} /> : <>
+        {tab === "Beyond school" && !!all.length && <details className="past-offers">
+          <summary>Other offers in your inbox ({current.length} current)</summary>
         <section className="opp-list">
           {current.map(o => <OpportunityCard key={o.key} {...{o, today, selectedId, onOpen}} />)}
         </section>
@@ -97,7 +103,7 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar 
             {closed.map(o => <OpportunityCard key={o.key} {...{o, today, selectedId, onOpen}} />)}
           </section>
         </details>}
-      </> : <>
+        </details>}
         <div className="discover-tools">
           <label><Icon name="search" size={19} />
             <input type="search" value={query} placeholder="Search interests or providers" aria-label="Search opportunities" onChange={e => setQuery(e.target.value)} />
@@ -141,6 +147,8 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar 
               <a href={d.link} target="_blank" rel="noopener noreferrer" aria-label={`View ${d.name} on the organizer’s website`}>
                 View details <Icon name="external" size={15} />
               </a>
+              <button className="text-btn listing-reminder" onClick={() => onAdd({ title: "Follow up on " + d.name,
+                date: today, note: d.provider + " · " + d.link })}><Icon name="calendar" size={16} />Add a reminder</button>
             </article>;
           })}
         </section>

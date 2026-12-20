@@ -234,3 +234,10 @@
 .walk-start:hover { border-color: rgba(190, 175, 255, 0.6); }
 .walk-start span { flex: 1; display: grid; }
 .walk-start small { color: var(--text-2); font-size: 12.5px; }
+
+.my-rooms { display: grid; justify-items: start; gap: 8px; margin-top: 12px; }
+.my-rooms small { font-size: 13px; color: var(--text-2); }
+.my-rooms div { display: flex; gap: 7px; flex-wrap: wrap; }
+.my-rooms div button { background: var(--raised); border-radius: 12px; font-weight: 700; padding: 10px 12px; }
+.my-rooms div button:hover, .my-rooms div button[aria-pressed=true] { background: var(--iris-soft); box-shadow: inset 0 0 0 1px var(--iris-line); }
+.my-rooms button[aria-pressed=true] svg { fill: currentColor; }

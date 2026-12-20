@@ -166,3 +166,46 @@
 .is-cal-other .at-school-icon, .is-cal-tsac .at-school-icon, .is-cal-arts .at-school-icon,
 .is-cal-sports .at-school-icon, .is-cal-trip .at-school-icon, .is-cal-future .at-school-icon { background: rgba(124, 200, 255, .14); color: #7CC8FF; }
 .at-school-head + .at-school-dates { border-top: 0; margin-top: 0; padding-top: 8px; }
+
+.campus-guide { border-top: 1px solid var(--line-2); }
+.campus-guide summary { padding: 14px 18px; cursor: pointer; font-weight: 700; color: #c9beff; font-size: 15px; }
+.campus-guide p { font-size: 14px; line-height: 1.6; padding: 0 18px 13px; color: var(--text-2); }
+.agenda-date span, .agenda-date button { font-size: 14px; }
+.day-tools .week-link > span { min-width: 0; overflow-wrap: anywhere; }
+
+.day-agenda .tl-title { display: block; white-space: normal; overflow-wrap: anywhere; }
+.day-agenda .tl-sub { white-space: normal; overflow-wrap: anywhere; color: var(--text-2); }
+@media (max-width: 680px) {
+  .day-agenda .timeline { padding-left: 0; }
+  .day-agenda .timeline::before, .day-agenda .tl-dot { display: none; }
+  .day-agenda .tl-time { display: block; position: static; font-size: 14px; width: auto; text-align: left; margin: 0 0 7px 3px; }
+  .day-agenda .tl-time:empty { display: none; }
+  .day-agenda .tl-title { font-size: 16px; }
+  .day-agenda .tl-sub { font-size: 14px; }
+}
+
+
+.day-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.day-shortcuts button { display: flex; align-items: center; gap: 7px; font-weight: 700; font-size: 14px; min-height: 40px; padding: 6px 16px; border-radius: 13px; border: 1px solid #d8caff47; background: #201b3e88; }
+.day-shortcuts button:hover { background: #564493; }
+.day-late { margin-top: 12px; background: #ffc37a0d; border-radius: 12px; }
+.day-late summary { cursor: pointer; color: #ffcf9c; padding: 10px 12px; font-weight: 700; font-size: 14px; }
+.day-late > div { border-top: 1px solid var(--line-2); display: flex; align-items: center; margin-inline: 12px; }
+.day-late button { min-height: 44px; min-width: 44px; padding-block: 8px; font-size: 15px; font-weight: 650; }
+.day-late button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
+.day-late small { margin-right: 12px; color: var(--muted); }
+.day-late button:last-child { color: var(--jade); }
+.calendar-warning { display: flex; gap: 6px; align-items: center; font-size: 14px; text-align: left; color: var(--amber); margin-bottom: 10px; }
+.day-agenda .agenda-date { align-items: center; margin: 12px 0; }
+.day-agenda .agenda-date button { font-size: 13px; min-height: 38px; color: #c4b9ff; }
+.day-agenda .tl-open > svg { flex: none; margin: auto 14px auto auto; color: var(--text-2); }
+@media (max-width: 620px) {
+  .today-v .day-intro { padding-block: 14px; }
+  .day-shortcuts { margin-top: 10px; }
+  .day-shortcuts button { padding-inline: 11px; }
+  .day-agenda .agenda-date { margin-bottom: 6px; }
+  .day-agenda .week-strip button { font-size: 12px; }
+}
+@media (min-width: 621px) {
+  .day-agenda .tl-time { white-space: normal; line-height: 1.4; }
+}

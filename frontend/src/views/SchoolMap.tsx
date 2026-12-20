@@ -135,7 +135,23 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
   );
 }
 
-export function SchoolMap({ destination }: { destination?: Place }) {
+export function SchoolMap({ destination, account }: { destination?: Place; account?: string }) {
+  const key = account && "axiom:rooms:" + account;
+  const [saved, setSaved] = useState<Place[]>(() => {
+    try {
+      const ids: unknown = key && JSON.parse(localStorage.getItem(key) ?? "[]");
+      return Array.isArray(ids) ? [...new Set(ids)].flatMap(id => byId.get(id) ?? []) : [];
+    } catch { return []; }
+  });
+  const [temporary, setTemporary] = useState(!key);
+  function toggleRoom(room: Place) {
+    const next = saved.includes(room) ? saved.filter(p => p !== room) : [...saved, room];
+    setSaved(next);
+    if (key) {
+      try { localStorage.setItem(key, JSON.stringify(next.map(p => p.id))); }
+      catch { setTemporary(true); }
+    }
+  }
   const canvasPanel = useRef<HTMLElement>(null);
   const [from, setFrom] = useState<Place | undefined>(entrance);
   const [to, setTo] = useState(destination);
@@ -215,6 +231,20 @@ export function SchoolMap({ destination }: { destination?: Place }) {
             <PlaceInput end="to" value={to} onActivate={() => setTarget("to")} onPick={p => change(from, p)} />
           </div>
           {location.controls}
+          <div className="my-rooms">
+            {to && <button className="text-btn" aria-pressed={saved.includes(to)} onClick={() => toggleRoom(to)}>
+              <Icon name="bookmark" size={17}/>{saved.includes(to) ? "Remove " + to.name : "Save " + to.name}
+            </button>}
+            {!!saved.length && <>
+              <strong>My rooms</strong>
+              <div>{saved.map(room => <button key={room.id} aria-pressed={room === to} onClick={() => change(from, room)}>
+                {room.id} <small>F{room.floor}</small>
+              </button>)}</div>
+              {to && <button className="text-btn" onClick={() => change(to, undefined)}>Start next route here <Icon name="arrow" size={15}/></button>}
+              <small>{temporary ? "Saved until you leave the map." : "Saved on this browser for your account."}</small>
+            </>}
+            {!saved.length && !to && <small>Choose a destination to save it here for your next class.</small>}
+          </div>
         </div>
         <section ref={canvasPanel} className="map-canvas" aria-label="Floor plans">
           <div className="map-controls levels">

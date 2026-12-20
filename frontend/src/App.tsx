@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
 import type { FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
 import { fromISO, todayISO } from "./lib/time";
@@ -13,6 +13,8 @@ import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
 import { Landing } from "./views/Landing";
 import { AccountDialog } from "./components/AccountDialog";
+import { Reminders } from "./components/Reminders";
+import { clearReminders, isAppleApp } from "./lib/notificationDevice";
 import { SchoolMap } from "./views/SchoolMap";
 import type { Place } from "./lib/school";
 import { Today } from "./views/Today";
@@ -22,11 +24,12 @@ import { Horizon } from "./views/Horizon";
 import { Reconcile } from "./views/Reconcile";
 import { Focus } from "./views/Focus";
 import { Spaces } from "./views/Spaces";
-import { Study } from "./views/Study";
 import { Recap } from "./views/Recap";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
+
+const Study = lazy(() => import("./views/Study").then(m => ({ default: m.Study })));
 
 export default function App() {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -35,6 +38,7 @@ export default function App() {
   const [connected, setConnected] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [alertsOpen, setAlertsOpen] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const [name, setName] = useState("");
   const [serverDown, setServerDown] = useState(false);
@@ -44,6 +48,11 @@ export default function App() {
   const [spaceId, setSpaceId] = useState<string | null>(() => spaceFromPath(window.location.pathname));
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mapTarget, setMapTarget] = useState<Place>();
+  const [calendarDate, setCalendarDate] = useState<string | undefined>(() => {
+    const day = new URLSearchParams(window.location.search).get("day");
+    return day && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) ? day : undefined;
+  });
+  const [studyCourse, setStudyCourse] = useState<string>();
   const [openId, setOpenId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [composer, setComposer] = useState<ComposerStart | null>(null);
@@ -53,7 +62,16 @@ export default function App() {
   const [toast, setToast] = useState<ToastState | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
-  const today = todayISO();
+  const [today, setToday] = useState(todayISO);
+  useEffect(() => {
+    const refresh = () => setToday(todayISO());
+    const timer = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   const clearToast = useCallback(() => setToast(null), []);
   const workspace = useRef<HTMLElement>(null);
 
@@ -74,10 +92,12 @@ export default function App() {
       const result = await api.sync();
       await load();
       setLastSynced(Date.now());
-      const { added, failed } = summarizeSync(result);
-      if (firstTime) setWelcome(true);
+      const { added, failed, blocked, notSaved } = summarizeSync(result);
+      const skipped = notSaved ? ` · ${notSaved} personal or junk ${notSaved === 1 ? "email" : "emails"} not saved` : "";
+      if (blocked.length) setToast({ message: SCHOOL_BLOCKED });
+      else if (firstTime) setWelcome(true);
       else if (failed.length) setToast({ message: `Couldn't reach ${failed.join(" and ")}. Everything else is up to date.` });
-      else setToast({ message: added ? `${added} new ${added === 1 ? "item" : "items"}` : "You're up to date" });
+      else setToast({ message: (added ? `${added} new ${added === 1 ? "item" : "items"}` : "You're up to date") + skipped });
     } catch (error) {
       setToast({ message: error instanceof Error ? error.message : "Sync failed" });
     } finally {
@@ -94,6 +114,7 @@ export default function App() {
       try {
         const status = await api.authStatus();
         if (!status.signed_in) {
+          void clearReminders().catch(() => {});
           setSignedOut(true);
           const params = new URLSearchParams(window.location.search);
           const toast = signedOutMessage(params);
@@ -118,7 +139,7 @@ export default function App() {
       }
       if (import.meta.env.DEV && params.has("palette")) setPaletteOpen(true); // for screenshots
       if (params.has("connected")) runSync(true);
-      if (params.has("auth_error")) setToast({ message: "Google sign-in didn't finish. Try again when you're ready." });
+      if (params.has("auth_error")) setToast({ message: authErrorMessage(params.get("auth_error")) });
     })();
   }, [load, runSync]);
 
@@ -131,6 +152,8 @@ export default function App() {
 
   useEffect(() => {
     const onPop = () => {
+      setCalendarDate(undefined);
+      setStudyCourse(undefined);
       setMapTarget(undefined);
       setView(viewFromPath(window.location.pathname));
       setSpaceId(spaceFromPath(window.location.pathname));
@@ -140,6 +163,8 @@ export default function App() {
   }, []);
 
   const navigate = useCallback((next: View, space: string | null = null) => {
+    setCalendarDate(undefined);
+    setStudyCourse(undefined);
     setMapTarget(undefined);
     setView(next);
     setSpaceId(space);
@@ -152,6 +177,17 @@ export default function App() {
     setOpenId(null);
     navigate("map");
     setMapTarget(destination);
+  }
+
+  function showCalendar(date?: string) {
+    navigate("calendar");
+    setCalendarDate(date);
+  }
+
+  function showStudy(course: string) {
+    setOpenId(null);
+    navigate("study");
+    setStudyCourse(course);
   }
 
   // Study Hub's test plan: several study sessions at once, after the student asks.
@@ -236,9 +272,11 @@ export default function App() {
   }, [navigate]);
 
   const signOut = useCallback(async () => {
+    try { if (account) localStorage.removeItem("axiom:alerts:" + account.email); } catch { /* storage disabled */ }
+    await clearReminders().catch(() => {});
     await api.signOut().catch(() => null);
     window.location.assign("/"); // a fresh page, so nothing of this account stays in memory
-  }, []);
+  }, [account]);
 
   const setStatus = useCallback(async (id: string, status: Status) => {
     const previous = items?.find((item) => item.id === id)?.status ?? "open";
@@ -300,12 +338,14 @@ export default function App() {
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
         setPaletteOpen((open) => !open);
         return;
       }
       const target = event.target as HTMLElement;
+      if (view === "study" && document.querySelector(".study-layout.in-session")) return;
       if (paletteOpen || composer || target.closest("input, textarea, select") || event.metaKey || event.ctrlKey || event.altKey) return;
 
       const index = order.findIndex((item) => item.id === selectedId);
@@ -337,7 +377,7 @@ export default function App() {
 
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("landing")) return <Landing />;
   if (serverDown) return <ServerDown />;
-  if (signedOut) return <><Landing /><Toast toast={toast} onDone={clearToast} /></>;
+  if (signedOut) return <><Landing native={isAppleApp()} /><Toast toast={toast} onDone={clearToast} /></>;
   if (items === null || connected === null) return <Splash />;
 
   const shared = { items: all, today, selectedId, onOpen: openItem };
@@ -365,7 +405,7 @@ export default function App() {
 
       <main className="workspace" ref={workspace}>
         {view === "today" && (
-          <Today onDirections={showMap}
+          <Today lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
             {...shared}
             name={name}
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
@@ -383,8 +423,9 @@ export default function App() {
         )}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "spaces" && <Spaces {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
-        {view === "map" && <SchoolMap key={mapTarget?.id} destination={mapTarget} />}
-        {view === "calendar" && <Calendar {...shared} onAdd={(date) => setComposer({ date })} />}
+        {view === "map" && <SchoolMap key={mapTarget?.id} destination={mapTarget} account={account?.email} />}
+        {view === "calendar" && <Calendar key={calendarDate} {...shared} initialDate={calendarDate} onStatus={setStatus} onReminders={() => setAlertsOpen(true)}
+          onDirections={showMap} onStudy={showStudy} onAdd={(date) => setComposer({ date })} />}
         {view === "focus" && (
           <Focus items={all} today={today} timer={timer} now={nowMs} stats={focusStats} onOpen={openItem}
             onStart={() => { const at = Date.now(); setNowMs(at); setTimer((t) => focus.start(t, at)); }}
@@ -392,13 +433,15 @@ export default function App() {
             onFinishEarly={() => { const { timer: next, finished } = focus.finishEarly(timer, Date.now()); setNowMs(Date.now()); setTimer(next); recordFocus(finished); }}
             onChange={setTimer} />
         )}
-        {view === "study" && <Study {...shared} onFocus={focusOn} onAddTasks={addTasks} />}
+        {view === "study" && <Suspense fallback={<div className="view" role="status">Opening Study Hub…</div>}>
+          <Study key={studyCourse} {...shared} clock={{timer, now: nowMs, onChange: t => { setNowMs(Date.now()); setTimer(t); }}} initialCourse={studyCourse} onFocus={focusOn} onAddTasks={addTasks} />
+        </Suspense>}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
-        {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={() => navigate("calendar")} />}
+        {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={showCalendar} onDirections={showMap} onAdd={setComposer} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
 
-      <Inspector onDirections={showMap}
+      <Inspector onDirections={showMap} onStudy={showStudy}
         item={all.find((item) => item.id === openId) ?? null}
         today={today}
         onClose={() => setOpenId(null)}
@@ -427,7 +470,10 @@ export default function App() {
         onSpace={openSpace}
       />
       <Composer start={composer} onClose={() => setComposer(null)} onSave={saveTask} />
-      {account && <AccountDialog account={account} open={accountOpen} onClose={() => setAccountOpen(false)} onSignOut={signOut} />}
+      {account && <Reminders key={account.email} account={account.email} items={all} open={alertsOpen} close={() => setAlertsOpen(false)}
+        onSelect={r => { setAlertsOpen(false); if (r.item) openItem(r.item); else showCalendar(r.day); }}/>}
+      {account && <AccountDialog account={account} open={accountOpen} onClose={() => setAccountOpen(false)} onSignOut={signOut}
+        onReminders={() => { setAccountOpen(false); setAlertsOpen(true); }}/>}
       <Toast toast={toast} onDone={clearToast} />
     </div>
   );
@@ -437,7 +483,16 @@ export default function App() {
 function signedOutMessage(params: URLSearchParams): string | null {
   if (params.has("deleted")) return "Your Axiom data is deleted and Google access is cancelled.";
   const error = params.get("auth_error");
+  return error ? authErrorMessage(error) : null;
+}
+
+const SCHOOL_BLOCKED = "Your school's Google admin hasn't approved Axiom, so Google blocked it. "
+  + "That's the school's decision: please don't use a personal account or another way around it.";
+
+/** What to tell the student when Google sign-in comes back with an error. */
+function authErrorMessage(error: string | null): string {
   if (error === "not_invited") return "Axiom is in a small invite-only pilot, and this Google account isn't on the list yet.";
-  if (error) return "Google sign-in didn't finish. Try again when you're ready.";
-  return null;
+  if (error === "school_blocked") return SCHOOL_BLOCKED;
+  if (error === "access_denied") return "Google didn't give Axiom access, so nothing was saved. If your school blocks the app, that's expected.";
+  return "Google sign-in didn't finish. Try again when you're ready.";
 }

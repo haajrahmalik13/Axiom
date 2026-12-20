@@ -146,6 +146,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
         {shown.filter((v) => primary.includes(v.id)).map((v) => (
           <button
             key={v.id}
+            aria-current={view === v.id ? "page" : undefined}
             className={cx("tab", view === v.id && "is-active")}
             onClick={() => onNavigate(v.id)}
           >
