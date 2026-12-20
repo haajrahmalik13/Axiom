@@ -83,8 +83,14 @@ def minimize(item):
 
 
 def scrub(db, user_id):
-    """Shrink unneeded email saved before these rules existed. Returns how many."""
-    from backend.models import AnnouncementRecord
+    """Shrink unneeded email saved before these rules existed, and drop a
+    profile picture saved by an older Axiom. Returns how many emails changed."""
+    from backend.models import AnnouncementRecord, User
+
+    user = db.get(User, user_id)
+    if user is not None and user.picture:
+        user.picture = None
+        db.commit()
 
     changed = 0
     for record in db.query(AnnouncementRecord).filter(

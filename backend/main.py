@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from backend.database import engine, get_db, prepare
+from backend.database import engine, get_db, lock_down, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
@@ -21,6 +21,7 @@ from backend.sync import SOURCES as SYNC_SOURCES, sync_all, reanalyze
 from backend.ai_analysis import make_analyzer
 
 
+lock_down()
 prepare(engine)
 
 app = FastAPI(title="Axiom AI")
@@ -29,11 +30,11 @@ app = FastAPI(title="Axiom AI")
 # Pydantic validation models
 
 class Announcement(BaseModel):
-    id: str
-    title: str
-    content: str
-    source: str
-    date_posted: str
+    id: str = Field(min_length=1, max_length=200)
+    title: str = Field(max_length=500)
+    content: str = Field(max_length=20000)
+    source: str = Field(max_length=40)
+    date_posted: str = Field(max_length=40)
 
 
 class PriorityUpdate(BaseModel):

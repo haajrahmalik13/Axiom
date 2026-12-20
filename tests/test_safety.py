@@ -67,3 +67,17 @@ def test_school_block_at_sign_in_goes_back_with_a_clear_reason():
     from fastapi.testclient import TestClient
     response = TestClient(main.app).get("/auth/google/callback?error=admin_policy_enforced", follow_redirects=False)
     assert response.headers["location"].endswith("auth_error=school_blocked")
+
+
+def test_data_folder_is_readable_only_by_this_account(tmp_path):
+    from backend.database import lock_down
+
+    folder = tmp_path / "database"
+    folder.mkdir(mode=0o755)
+    (folder / "axiom.db").write_text("saved messages")
+    (folder / "axiom.db").chmod(0o644)
+
+    lock_down(folder)
+
+    assert folder.stat().st_mode & 0o777 == 0o700
+    assert (folder / "axiom.db").stat().st_mode & 0o777 == 0o600

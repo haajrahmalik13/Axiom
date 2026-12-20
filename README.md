@@ -167,6 +167,8 @@ items, statuses and Updates decisions. How it works:
   stores only its SHA-256 hash.
 - Each student's Google token is encrypted (Fernet) with a key from
   `AXIOM_SECRET_KEY` or `database/secret.key` (created on first run, gitignored).
+- On start, the backend makes `database/` readable only by your computer account,
+  because saved school messages are plain text.
 - **Sign out** is in the account dialog (your name at the bottom of the sidebar),
   under More on a phone, and in search (⌘K).
 

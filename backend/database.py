@@ -1,7 +1,26 @@
+from pathlib import Path
+
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 DATABASE_URL = "sqlite:///./database/axiom.db"
+DATA_DIR = Path("database")
+
+
+def lock_down(folder: Path = DATA_DIR):
+    """Only this computer account can open Axiom's data folder.
+
+    Saved school messages are plain text, so other accounts on the same
+    computer must not be able to read the database or the encryption key.
+    """
+    try:
+        folder.mkdir(exist_ok=True)
+        folder.chmod(0o700)
+        for path in folder.iterdir():
+            if path.is_file():
+                path.chmod(0o600)
+    except OSError:
+        pass  # a read-only or unusual disk: the app still runs
 
 engine = create_engine(
     DATABASE_URL,

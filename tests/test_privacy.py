@@ -119,3 +119,12 @@ def test_profile_picture_is_not_kept():
     accounts.sign_in(session, {"sub": "s1", "email": "ana@example.com", "name": "Ana",
                                "picture": "https://example.com/me.jpg"}, '{"token": "t"}')
     assert session.get(User, "s1").picture is None
+
+
+def test_a_picture_saved_by_an_older_axiom_is_dropped(db):
+    from backend.models import User
+
+    db.add(User(id="u1", email="ana@example.com", picture="https://example.com/me.jpg", created_at="2026-12-01"))
+    db.commit()
+    privacy.scrub(db, "u1")
+    assert db.get(User, "u1").picture is None
