@@ -1,134 +1,173 @@
-/* Opening animation and the school photos behind the app.
-   Timeline (3.6s): fade in 0–0.5s · move toward the doors 0–1.5s ·
-   doors swing open 1.3–2.4s · through the doors 2.2–3.4s · fade 3.1–3.6s. */
+/* Opening animation and the school behind the app.
+
+   Full timeline (3.8s):
+     0–0.4s     the school fades in at dusk, title shows
+     0–1.55s    camera moves toward the entrance (layers move at different
+                speeds, so the trees pass by in front)
+     1.45–2.45s the four doors swing open, warm light spills out
+     2.2–3.1s   through the doors
+     2.65–3.05s the hallway fills the screen
+     3.3–3.8s   fade into the app
+   Lite (low-power devices, 3s): stops at the open doors and fades.
+   Calm (reduced motion): the drawing, still, then a fade.
+   Only transform and opacity animate, and nothing flashes. */
 
 .intro {
   position: fixed; inset: 0; z-index: 1000;
   overflow: hidden; cursor: pointer;
   background: var(--obsidian);
+  animation: intro-out 0.5s ease-in 3.3s forwards;
 }
-.intro.is-ready { animation: intro-out 0.5s ease-in 3.1s forwards; }
+.intro.is-lite { animation-delay: 2.5s; }
+.intro.is-calm { animation: intro-out 0.35s ease-in 0.75s forwards; }
 .intro.is-leaving { animation: intro-out 0.25s ease-in forwards; }
 
-/* The photo, covering the screen at its own 3:2 shape. */
+/* The scene keeps its own 16:10 shape, covers the screen, sits on the
+   bottom edge and is centred on the doors, on phones and big screens. */
 .intro-stage {
-  position: absolute; left: 50%; top: 50%;
-  width: max(100vw, calc(100vh * 2000 / 1334));
-  aspect-ratio: 2000 / 1334;
-  translate: -50% -50%;
-  opacity: 0;
+  position: absolute; bottom: 0; left: 50%;
+  width: max(118vw, 160vh);
+  aspect-ratio: 1600 / 1000;
+  translate: calc(var(--focus-x) * -1) 0;
+  animation: intro-fade 0.4s ease-out both;
 }
-.intro.is-ready .intro-stage { animation: intro-fade 0.5s ease-out forwards; }
-
-.intro-camera {
+.intro-layer {
   position: absolute; inset: 0;
-  background-size: 100% 100%;
-  /* The middle of the doorway, so the camera goes straight through it. */
-  transform-origin: 56% 64.8%;
+  transform-origin: var(--focus-x) var(--focus-y);
 }
-.intro.is-ready .intro-camera { animation: intro-camera 3.4s forwards; }
+.intro-layer > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 
-.intro-inside, .intro-doors { position: absolute; }
-.intro-inside { overflow: hidden; background: #2A2118; }
-.intro-hall {
-  position: absolute; inset: -6%;
-  background-size: cover; background-position: 50% 92%; /* the corridor and floor; the banner with the school crest stays above the frame */
-  opacity: 0; filter: brightness(1.15) saturate(1.05);
-}
-.intro-inside::after {
-  /* Warm light from inside the school. */
-  content: ""; position: absolute; inset: 0;
-  background: radial-gradient(70% 90% at 50% 60%, rgba(255, 214, 160, 0.55), transparent 75%);
-  opacity: 0;
-}
-.intro.is-ready .intro-hall { animation: intro-fade 0.7s ease-out 1.3s forwards; }
-.intro.is-ready .intro-inside::after { animation: intro-glow 1.2s ease-out 1.3s forwards; }
+.intro.is-full .intro-layer.is-building { animation: intro-cam 3.1s forwards; }
+.intro.is-full .intro-layer.is-sky { animation: intro-cam-sky 3.1s ease-in-out forwards; }
+.intro.is-full .intro-layer.is-front { animation: intro-cam-front 3.1s forwards; }
+.intro.is-lite .intro-layer.is-building { animation: intro-cam-lite 1.55s cubic-bezier(0.45, 0, 0.3, 1) forwards; }
+.intro.is-lite .intro-layer.is-front { animation: intro-cam-front-lite 1.55s cubic-bezier(0.45, 0, 0.3, 1) forwards; }
 
-.intro-doors { perspective: 260px; transform-style: preserve-3d; }
-.intro-leaf, .intro-mullion { position: absolute; }
-.intro-leaf { backface-visibility: hidden; box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.25); }
+/* The doorway: hallway behind, then light, then the four doors in 3D. */
+.intro-doorway { position: absolute; perspective: 320px; }
+.intro-hall { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.intro-light {
+  position: absolute; inset: -40% -30%;
+  background: radial-gradient(closest-side, rgba(255, 214, 150, 0.85), rgba(255, 195, 122, 0.25) 60%, transparent);
+  opacity: 0; pointer-events: none;
+}
+.intro-leaf {
+  position: absolute; top: 0; height: 100%;
+  background: linear-gradient(to bottom, #9A93B2, #6E6888);
+  box-shadow: inset 0 0 0 1px rgba(28, 22, 42, 0.7);
+  backface-visibility: hidden;
+}
 .intro-leaf.is-left { transform-origin: left center; }
 .intro-leaf.is-right { transform-origin: right center; }
-.intro.is-ready .intro-leaf.is-left { animation: intro-open-left 1.1s cubic-bezier(0.55, 0, 0.25, 1) 1.3s forwards; }
-.intro.is-ready .intro-leaf.is-right { animation: intro-open-right 1.1s cubic-bezier(0.55, 0, 0.25, 1) 1.38s forwards; }
+.leaf-window {
+  position: absolute; left: 24%; right: 24%; top: 11%; height: 24%;
+  background: linear-gradient(#FFE3AE, #F4A86E);
+  box-shadow: inset 0 0 0 1px rgba(28, 22, 42, 0.6);
+}
+.leaf-bar { position: absolute; left: 12%; right: 12%; top: 52%; height: 3.5%; background: #D4CEE2; }
+.intro-leaf.is-right .leaf-bar { left: 12%; right: 12%; }
+.intro-mullion { position: absolute; top: 0; height: 100%; background: #2C2740; }
+/* The post between the door pairs fades once the doors are open, so the
+   camera goes cleanly into the hall with no dark stripe down the middle. */
+.intro:is(.is-full, .is-lite) .intro-mullion { animation: intro-out 0.35s ease-in 2.1s forwards; }
 
-/* A soft vignette, so the edges stay calm. */
+.intro:is(.is-full, .is-lite) .intro-leaf.is-left { animation: intro-open-left 1s cubic-bezier(0.55, 0, 0.25, 1) 1.45s forwards; }
+.intro:is(.is-full, .is-lite) .intro-leaf.is-right { animation: intro-open-right 1s cubic-bezier(0.55, 0, 0.25, 1) 1.52s forwards; }
+.intro:is(.is-full, .is-lite) .intro-light { animation: intro-glow 1.1s ease-out 1.5s forwards; }
+.intro .sc-spill { opacity: 0.35; }
+.intro:is(.is-full, .is-lite) .sc-spill { animation: intro-spill 1.1s ease-out 1.5s forwards; }
+
+/* The hallway, full screen, as the camera passes through the doors. */
+.intro-inside {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  opacity: 0; pointer-events: none;
+}
+.intro.is-full .intro-inside { animation: intro-inside 0.6s ease-out 2.45s forwards; }
+
 .intro-shade {
   position: absolute; inset: 0; pointer-events: none;
   background:
-    radial-gradient(120% 90% at 56% 64%, transparent 40%, rgba(19, 17, 28, 0.75)),
-    linear-gradient(to bottom, rgba(19, 17, 28, 0.35), transparent 30%);
+    radial-gradient(130% 100% at 50% 60%, transparent 45%, rgba(19, 17, 28, 0.7)),
+    linear-gradient(to bottom, rgba(19, 17, 28, 0.45), transparent 32%);
 }
+/* The shade is there for the title; once inside the hall the lights stay bright. */
+.intro.is-full .intro-shade { animation: intro-shade-lift 0.6s ease-out 2.45s forwards; }
+@keyframes intro-shade-lift { to { opacity: 0.3; } }
 
-.intro-mark, .intro-skip {
-  position: absolute; left: 0; right: 0; margin: 0; text-align: center;
-  opacity: 0;
+.intro-title {
+  position: absolute; top: clamp(28px, 7vh, 72px); left: 0; right: 0;
+  text-align: center; pointer-events: none;
+  animation: intro-fade 0.5s ease-out 0.2s both;
 }
+.intro.is-full .intro-title { animation: intro-fade 0.5s ease-out 0.2s both, intro-out 0.4s ease-in 2.3s forwards; }
 .intro-mark {
-  top: 34px; color: #fff; font: 800 15px/1 var(--sans); letter-spacing: 0.32em;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+  margin: 0; color: #FFFFFF;
+  font: 800 clamp(13px, 1.1vw, 16px)/1 var(--sans); letter-spacing: 0.34em;
+  text-shadow: 0 2px 18px rgba(19, 17, 28, 0.8);
 }
-.intro-skip { bottom: 26px; color: rgba(255, 255, 255, 0.7); font-size: 13px; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6); }
-.intro.is-ready .intro-mark { animation: intro-fade 0.6s ease-out 0.3s forwards; }
-.intro.is-ready .intro-skip { animation: intro-fade 0.6s ease-out 0.6s forwards; }
+.intro-hello {
+  margin: 14px 0 0; color: #FFFFFF;
+  font: 750 clamp(30px, 4.2vw, 56px)/1.05 var(--sans); letter-spacing: -0.02em;
+  text-shadow: 0 4px 30px rgba(19, 17, 28, 0.85);
+}
+.intro-skip {
+  position: absolute; bottom: 22px; left: 0; right: 0; margin: 0; text-align: center;
+  color: rgba(255, 255, 255, 0.85); font-size: 14px; font-weight: 600;
+  text-shadow: 0 1px 10px rgba(19, 17, 28, 0.9);
+  animation: intro-fade 0.5s ease-out 0.5s both;
+}
+.intro.is-calm .intro-skip { display: none; }
+.intro.is-calm :is(.intro-stage, .intro-title) { animation: none; }
 
 @keyframes intro-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes intro-out { to { opacity: 0; visibility: hidden; } }
 @keyframes intro-glow { to { opacity: 1; } }
-@keyframes intro-camera {
-  0%   { transform: scale(1);   animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
-  44%  { transform: scale(2.7); animation-timing-function: linear; }
-  64%  { transform: scale(3.1); animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5); }
-  100% { transform: scale(16); }
+@keyframes intro-spill { to { opacity: 1; } }
+@keyframes intro-cam {
+  0%   { transform: scale(1); }
+  8%   { transform: scale(1); animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  50%  { transform: scale(2.3); animation-timing-function: linear; }
+  70%  { transform: scale(2.45); animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45); }
+  100% { transform: scale(13); }
 }
-@keyframes intro-open-left {
-  to { transform: rotateY(105deg); filter: brightness(0.55); }
+@keyframes intro-cam-sky { to { transform: scale(1.5); } }
+@keyframes intro-cam-front {
+  0%   { transform: scale(1); opacity: 1; }
+  8%   { transform: scale(1); opacity: 1; animation-timing-function: cubic-bezier(0.45, 0, 0.3, 1); }
+  50%  { transform: scale(2.9); opacity: 1; animation-timing-function: linear; }
+  70%  { transform: scale(3.2); opacity: 1; animation-timing-function: ease-in; }
+  100% { transform: scale(18); opacity: 0; }
 }
-@keyframes intro-open-right {
-  to { transform: rotateY(-105deg); filter: brightness(0.55); }
+@keyframes intro-cam-lite { to { transform: scale(2.3); } }
+@keyframes intro-cam-front-lite { to { transform: scale(2.9); } }
+@keyframes intro-open-left { to { transform: rotateY(100deg); filter: brightness(0.6); } }
+@keyframes intro-open-right { to { transform: rotateY(-100deg); filter: brightness(0.6); } }
+@keyframes intro-inside {
+  from { opacity: 0; transform: scale(1.12); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
-/* Reduced motion: the photo, still, then a quick fade. */
-.intro.is-calm.is-ready { animation: intro-out 0.35s ease-in 0.75s forwards; }
-.intro.is-calm .intro-stage { opacity: 1; animation: none !important; }
-.intro.is-calm .intro-camera,
-.intro.is-calm .intro-leaf,
-.intro.is-calm .intro-hall,
-.intro.is-calm .intro-inside::after { animation: none !important; }
-.intro.is-calm .intro-mark { opacity: 1; animation: none; }
-.intro.is-calm .intro-skip { display: none; }
-
-/* ——— Photos of the school, faint, behind the app ———
-   Panels side by side, each with its own soft colour, like a school
-   website's banner, but dim enough that the app stays easy to read. */
+/* ——— The school behind the app ———
+   The same drawing, faint, along the bottom of the screen. No sky box and
+   no ground: it melts into the background, and it never moves. */
 
 .school-backdrop {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none;
-  display: grid; grid-template-columns: 1.25fr 1fr 1fr;
-  opacity: 0.2;
-  /* Fade toward the top, where headings and buttons sit. */
-  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), #000 55%);
-  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.35), #000 55%);
+  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 18%, rgba(0, 0, 0, 0.55) 52%, #000 85%);
+  mask-image: linear-gradient(to bottom, transparent 18%, rgba(0, 0, 0, 0.55) 52%, #000 85%);
 }
-.sb-panel {
-  position: relative;
-  background-size: cover; background-position: center;
-  filter: saturate(0.75);
+.sb-scene {
+  position: absolute; bottom: 0; left: 50%;
+  width: max(100vw, 150vh);
+  aspect-ratio: 1600 / 1000;
+  translate: calc(var(--focus-x) * -1) 22%;
+  opacity: 0.34;
 }
-.sb-panel + .sb-panel { box-shadow: -1px 0 0 rgba(0, 0, 0, 0.6); }
-.sb-panel::before {
-  /* The panel's colour: a band at the top that melts into the photo. */
-  content: ""; position: absolute; inset: 0;
-  background: linear-gradient(to bottom, var(--tint) 0%, var(--tint) 9%, transparent 45%),
-    linear-gradient(var(--tint-soft), var(--tint-soft));
-}
-.sb-panel.is-iris { --tint: rgba(169, 155, 255, 0.85); --tint-soft: rgba(169, 155, 255, 0.18); }
-.sb-panel.is-rose { --tint: rgba(255, 143, 163, 0.8); --tint-soft: rgba(255, 143, 163, 0.16); }
-.sb-panel.is-jade { --tint: rgba(139, 227, 181, 0.75); --tint-soft: rgba(139, 227, 181, 0.14); }
-
-@media (max-width: 860px) {
-  .school-backdrop { grid-template-columns: 1fr; }
-  .sb-panel:not(:first-child) { display: none; }
+.sb-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.school-backdrop::after {
+  /* A soft glow rising from the school, in the theme's colours. */
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60%;
+  background: radial-gradient(60% 70% at 55% 100%, rgba(169, 155, 255, 0.10), transparent 70%);
 }
 
 .app > .sidebar, .app > .workspace { position: relative; z-index: 1; }

@@ -14,5 +14,3 @@ database/secret.key
 database/ai-paused
 output/
 
-# Reference photos of the school from the web: not ours to publish, kept local only.
-frontend/public/school/

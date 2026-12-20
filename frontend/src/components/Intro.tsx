@@ -1,46 +1,19 @@
 import { useEffect, useState, type CSSProperties } from "react";
+import { Building, DOOR_FOCUS, DOORWAY, Foreground, Hallway, LEAVES, MULLION, SCENE, Sky } from "./SchoolScene";
 
-/* The opening: the real front of the school. The camera moves toward the
-   main entrance, the four doors swing open onto the front hallway, and the
-   view goes through them into the app. About 3.6 seconds, once per browser
-   session. A tap, click or key skips it. With reduced motion, the photo
-   shows for a moment and fades. */
+/* The opening: the school at dusk. The camera moves to the main entrance,
+   the four doors swing open with warm light spilling out, and the view goes
+   into the front hallway and on into the app. About 3.8 seconds, once per
+   browser session. A tap, click or key skips it.
+   - Reduced motion: the drawing, still, then a fade.
+   - Low-power devices (school Chromebooks, older phones): a shorter version
+     that stops at the open doors.
+   Nothing flashes, and screen readers skip it (it's decoration). */
 
 const KEY = "intro-played";
-const LENGTH_MS = 3600;
+const LENGTH_MS = 3800;
+const LITE_MS = 3000;
 const CALM_MS = 1100;
-const GIVE_UP_MS = 2500; // photos too slow to load: skip rather than wait
-
-export const FRONT = "/school/front.jpg";
-export const HALLWAY = "/school/hallway.jpg";
-const PHOTO = { w: 2000, h: 1334 };
-
-// Measured on the photo, in its pixels: two pairs of doors, four leaves.
-const DOORWAY = { x: 998, y: 809, w: 244, h: 111 };
-const LEAVES = [
-  { x: 998, w: 58, hinge: "left" },
-  { x: 1056, w: 56, hinge: "right" },
-  { x: 1128, w: 56, hinge: "left" },
-  { x: 1184, w: 58, hinge: "right" },
-] as const;
-const MULLION = { x: 1112, w: 16 };
-
-const pct = (n: number, of: number) => `${(n / of) * 100}%`;
-
-/** A box placed over the photo at these pixels. */
-function place(x: number, y: number, w: number, h: number): CSSProperties {
-  return { left: pct(x, PHOTO.w), top: pct(y, PHOTO.h), width: pct(w, PHOTO.w), height: pct(h, PHOTO.h) };
-}
-
-/** The same box, showing exactly that piece of the photo. */
-export function cutout(x: number, y: number, w: number, h: number): CSSProperties {
-  return {
-    ...place(x, y, w, h),
-    backgroundImage: `url(${FRONT})`,
-    backgroundSize: `${(PHOTO.w / w) * 100}% ${(PHOTO.h / h) * 100}%`,
-    backgroundPosition: `${(x / (PHOTO.w - w)) * 100}% ${(y / (PHOTO.h - h)) * 100}%`,
-  };
-}
 
 export function shouldPlayIntro(storage: Pick<Storage, "getItem"> | null, search = ""): boolean {
   if (new URLSearchParams(search).has("intro")) return true;
@@ -51,45 +24,44 @@ export function shouldPlayIntro(storage: Pick<Storage, "getItem"> | null, search
   }
 }
 
+/** Four cores or less, or 4 GB of memory or less: keep the intro light. */
+export function isLiteDevice(nav: { hardwareConcurrency?: number; deviceMemory?: number }): boolean {
+  return (nav.hardwareConcurrency ?? 8) <= 4 || (nav.deviceMemory ?? 8) <= 4;
+}
+
+export function greeting(hour: number): string {
+  if (hour < 5) return "Good evening";
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
 function reducedMotion(): boolean {
   return typeof window.matchMedia === "function"
     && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function load(src: string): Promise<void> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => resolve();
-    img.onerror = reject;
-    img.src = src;
-  });
-}
+const pct = (n: number, of: number) => `${(n / of) * 100}%`;
+
+/** Where the camera aims, for every layer of the scene. */
+const FOCUS = { "--focus-x": `${DOOR_FOCUS.x * 100}%`, "--focus-y": `${DOOR_FOCUS.y * 100}%` } as CSSProperties;
 
 export function Intro() {
   const [open, setOpen] = useState(() => shouldPlayIntro(sessionStorage, window.location.search));
-  const [ready, setReady] = useState(false);
   const [leaving, setLeaving] = useState(false);
-  const calm = reducedMotion();
+  const [mode] = useState<"calm" | "lite" | "full">(() =>
+    reducedMotion() ? "calm" : isLiteDevice(navigator as Navigator & { deviceMemory?: number }) ? "lite" : "full");
+  const [hello] = useState(() => greeting(new Date().getHours()));
 
-  // Wait for the photos, so the doors never open on an empty screen.
   useEffect(() => {
     if (!open) return;
     try { sessionStorage.setItem(KEY, "1"); } catch { /* private mode: it just plays again */ }
-    let live = true;
-    const giveUp = window.setTimeout(() => live && setOpen(false), GIVE_UP_MS);
-    Promise.all([load(FRONT), load(HALLWAY)])
-      .then(() => { if (live) { window.clearTimeout(giveUp); setReady(true); } })
-      .catch(() => live && setOpen(false));
-    return () => { live = false; window.clearTimeout(giveUp); };
-  }, [open]);
-
-  useEffect(() => {
-    if (!open || !ready) return;
     const skip = () => setLeaving(true);
-    const end = window.setTimeout(() => setOpen(false), calm ? CALM_MS : LENGTH_MS);
+    const end = window.setTimeout(() => setOpen(false),
+      mode === "calm" ? CALM_MS : mode === "lite" ? LITE_MS : LENGTH_MS);
     window.addEventListener("keydown", skip);
     return () => { window.clearTimeout(end); window.removeEventListener("keydown", skip); };
-  }, [open, ready, calm]);
+  }, [open, mode]);
 
   useEffect(() => {
     if (!leaving) return;
@@ -99,45 +71,52 @@ export function Intro() {
 
   if (!open) return null;
   return (
-    <div className={`intro${ready ? " is-ready" : ""}${calm ? " is-calm" : ""}${leaving ? " is-leaving" : ""}`}
+    <div className={`intro is-${mode}${leaving ? " is-leaving" : ""}`} style={FOCUS}
       onClick={() => setLeaving(true)} aria-hidden="true">
       <div className="intro-stage">
-        <div className="intro-camera" style={{ backgroundImage: `url(${FRONT})` }}>
-          <div className="intro-inside" style={place(DOORWAY.x, DOORWAY.y, DOORWAY.w, DOORWAY.h)}>
-            <div className="intro-hall" style={{ backgroundImage: `url(${HALLWAY})` }} />
-          </div>
-          <div className="intro-doors" style={place(DOORWAY.x, DOORWAY.y, DOORWAY.w, DOORWAY.h)}>
+        <div className="intro-layer is-sky"><Sky /></div>
+        <div className="intro-layer is-building">
+          <Building />
+          <div className="intro-doorway" style={{
+            left: pct(DOORWAY.x, SCENE.w), top: pct(DOORWAY.y, SCENE.h),
+            width: pct(DOORWAY.w, SCENE.w), height: pct(DOORWAY.h, SCENE.h),
+          }}>
+            <Hallway className="intro-hall" />
+            <div className="intro-light" />
             {LEAVES.map(leaf => (
-              <div key={leaf.x} className={`intro-leaf is-${leaf.hinge}`}
-                style={{
-                  ...cutout(leaf.x, DOORWAY.y, leaf.w, DOORWAY.h),
-                  left: pct(leaf.x - DOORWAY.x, DOORWAY.w), top: 0,
-                  width: pct(leaf.w, DOORWAY.w), height: "100%",
-                }} />
+              <div key={leaf.x} className={`intro-leaf is-${leaf.hinge}`} style={{
+                left: pct(leaf.x - DOORWAY.x, DOORWAY.w), width: pct(leaf.w, DOORWAY.w),
+              }}>
+                <span className="leaf-window" />
+                <span className="leaf-bar" />
+              </div>
             ))}
             <div className="intro-mullion" style={{
-              ...cutout(MULLION.x, DOORWAY.y, MULLION.w, DOORWAY.h),
-              left: pct(MULLION.x - DOORWAY.x, DOORWAY.w), top: 0,
-              width: pct(MULLION.w, DOORWAY.w), height: "100%",
+              left: pct(MULLION.x - DOORWAY.x, DOORWAY.w), width: pct(MULLION.w, DOORWAY.w),
             }} />
           </div>
         </div>
+        <div className="intro-layer is-front"><Foreground /></div>
       </div>
+      <Hallway className="intro-inside" />
       <div className="intro-shade" />
-      <p className="intro-mark">YR BULLETIN</p>
+      <div className="intro-title">
+        <p className="intro-mark">YR BULLETIN</p>
+        <p className="intro-hello">{hello}</p>
+      </div>
       <p className="intro-skip">Tap or press any key to skip</p>
     </div>
   );
 }
 
-/** Real photos of the school, side by side and faint, behind the app. */
+/** The school at dusk, faint, part of the app's background. */
 export function SchoolBackdrop() {
   return (
-    <div className="school-backdrop" aria-hidden="true">
-      <div className="sb-panel is-iris" style={{ backgroundImage: `url(${FRONT})`, backgroundPosition: "55% 62%" }} />
-      {/* Cropped low, so the banner with the school crest stays out of view. */}
-      <div className="sb-panel is-rose" style={{ backgroundImage: `url(${HALLWAY})`, backgroundSize: "auto 165%", backgroundPosition: "50% 100%" }} />
-      <div className="sb-panel is-jade" style={{ backgroundImage: "url(/school/winter.jpg)", backgroundPosition: "40% 50%" }} />
+    <div className="school-backdrop" aria-hidden="true" style={FOCUS}>
+      <div className="sb-scene">
+        <Building ground={false} />
+        <Foreground />
+      </div>
     </div>
   );
 }
