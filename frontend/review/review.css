@@ -1,0 +1,6 @@
+.staff-preview { max-width: 960px; margin: auto; padding: clamp(18px, 4vw, 52px); }
+.staff-preview header { display: flex; align-items: center; justify-content: space-between; color: var(--iris); font-weight: 650; }
+.staff-preview .wordmark { display: inline-flex; gap: 10px; align-items: center; color: var(--porcelain); letter-spacing: .22em; }
+.staff-preview h1 { margin: 26px 0 4px; font-size: clamp(32px, 5vw, 48px); letter-spacing: -.04em; }
+.staff-preview > p { color: var(--text-2); margin-bottom: 5px; }
+.staff-preview > p:last-of-type { color: var(--jade); font-size: 15px; margin-bottom: 24px; }

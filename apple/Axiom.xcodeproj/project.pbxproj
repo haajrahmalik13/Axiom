@@ -1,0 +1,459 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 46;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		096AF36C5E6C179E5CDEF841 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A9B1D89C0D0AA302A27C40FC /* Assets.xcassets */; };
+		3344926193523276CE8F712E /* AxiomApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F29F7578B4A8A1AABDC177 /* AxiomApp.swift */; };
+		4818593F59ACC40A70993E64 /* AxiomApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0F29F7578B4A8A1AABDC177 /* AxiomApp.swift */; };
+		4E032E57AF8C4B394D87F9E5 /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFF961F57FD87300A51F777A /* Workspace.swift */; };
+		4F8E840142A7376A85EFA654 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A9B1D89C0D0AA302A27C40FC /* Assets.xcassets */; };
+		51E87AE75F62A728A4E7D3C3 /* Workspace.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFF961F57FD87300A51F777A /* Workspace.swift */; };
+		5FD53B34B4B92AAD1E948BA3 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A5AEA0A6CB373647BC8FCAF5 /* Foundation.framework */; };
+		6C37DE14840B24A22A0EC88D /* Alerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70C65A8B4CD4C2990984BA1B /* Alerts.swift */; };
+		C5525C57FFD190B7965CFF15 /* Alerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70C65A8B4CD4C2990984BA1B /* Alerts.swift */; };
+		C91350BF68D6B564FE825AB6 /* Cocoa.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 594065996B6CC348BAF4D1A0 /* Cocoa.framework */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		039A03CE596ADB53647C9CF4 /* Info.plist */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		3A96CF69E9FBEBD3D62691B5 /* Axiom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Axiom.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		594065996B6CC348BAF4D1A0 /* Cocoa.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Cocoa.framework; path = System/Library/Frameworks/Cocoa.framework; sourceTree = SDKROOT; };
+		70C65A8B4CD4C2990984BA1B /* Alerts.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Alerts.swift; sourceTree = "<group>"; };
+		800F009860EFEEEEA9F7EB8E /* Mac.entitlements */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.plist.entitlements; path = Mac.entitlements; sourceTree = "<group>"; };
+		A5AEA0A6CB373647BC8FCAF5 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
+		A9B1D89C0D0AA302A27C40FC /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CFF961F57FD87300A51F777A /* Workspace.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Workspace.swift; sourceTree = "<group>"; };
+		D10DB4095DBF5354FAFEBABA /* Axiom.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Axiom.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0F29F7578B4A8A1AABDC177 /* AxiomApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = AxiomApp.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		97F62A3469843E205F0B67FD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C91350BF68D6B564FE825AB6 /* Cocoa.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CDBC4008D7E610D338BB0E24 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5FD53B34B4B92AAD1E948BA3 /* Foundation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		1DDCD33DB79F55FF7BD120CE /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				A5AEA0A6CB373647BC8FCAF5 /* Foundation.framework */,
+			);
+			name = iOS;
+			sourceTree = "<group>";
+		};
+		3B5D49F5DC1285A0A8511F0B /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				D10DB4095DBF5354FAFEBABA /* Axiom.app */,
+				3A96CF69E9FBEBD3D62691B5 /* Axiom.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		406DB9C2F6698F4E97943E1F = {
+			isa = PBXGroup;
+			children = (
+				3B5D49F5DC1285A0A8511F0B /* Products */,
+				8FC957B97159BA381FE4192C /* Frameworks */,
+				9C2CB3AEFAB6DDA691C967BA /* Axiom */,
+			);
+			sourceTree = "<group>";
+		};
+		8FC957B97159BA381FE4192C /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				DEBB59A00C4BDA45298687C0 /* OS X */,
+				1DDCD33DB79F55FF7BD120CE /* iOS */,
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		9C2CB3AEFAB6DDA691C967BA /* Axiom */ = {
+			isa = PBXGroup;
+			children = (
+				70C65A8B4CD4C2990984BA1B /* Alerts.swift */,
+				F0F29F7578B4A8A1AABDC177 /* AxiomApp.swift */,
+				CFF961F57FD87300A51F777A /* Workspace.swift */,
+				A9B1D89C0D0AA302A27C40FC /* Assets.xcassets */,
+				039A03CE596ADB53647C9CF4 /* Info.plist */,
+				800F009860EFEEEEA9F7EB8E /* Mac.entitlements */,
+			);
+			name = Axiom;
+			path = Axiom;
+			sourceTree = "<group>";
+		};
+		DEBB59A00C4BDA45298687C0 /* OS X */ = {
+			isa = PBXGroup;
+			children = (
+				594065996B6CC348BAF4D1A0 /* Cocoa.framework */,
+			);
+			name = "OS X";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1B185B3761A2FE129904ADE2 /* Axiom Mac */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A584CF58B3581A909BD35AF2 /* Build configuration list for PBXNativeTarget "Axiom Mac" */;
+			buildPhases = (
+				51197FC97B8B424CA059CFAE /* Sources */,
+				97F62A3469843E205F0B67FD /* Frameworks */,
+				8C1CCDC9005D490C89DC8E4C /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Axiom Mac";
+			productName = Axiom;
+			productReference = D10DB4095DBF5354FAFEBABA /* Axiom.app */;
+			productType = "com.apple.product-type.application";
+		};
+		DFBB9FEC9C60568ED5F15F03 /* Axiom iPhone */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D287A154BE06CDC392B71F08 /* Build configuration list for PBXNativeTarget "Axiom iPhone" */;
+			buildPhases = (
+				F072D9021188EBC777C69FA9 /* Sources */,
+				CDBC4008D7E610D338BB0E24 /* Frameworks */,
+				83A964A342AFE98352B36160 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "Axiom iPhone";
+			productName = Axiom;
+			productReference = 3A96CF69E9FBEBD3D62691B5 /* Axiom.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		2FBE743A5596BAB1147F6E77 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = F4A947055D79B7333407EA7F /* Build configuration list for PBXProject "Axiom" */;
+			compatibilityVersion = "Xcode 3.2";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 406DB9C2F6698F4E97943E1F;
+			minimizedProjectReferenceProxies = 0;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 3B5D49F5DC1285A0A8511F0B /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				1B185B3761A2FE129904ADE2 /* Axiom Mac */,
+				DFBB9FEC9C60568ED5F15F03 /* Axiom iPhone */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		83A964A342AFE98352B36160 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				096AF36C5E6C179E5CDEF841 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8C1CCDC9005D490C89DC8E4C /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				4F8E840142A7376A85EFA654 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		51197FC97B8B424CA059CFAE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C37DE14840B24A22A0EC88D /* Alerts.swift in Sources */,
+				3344926193523276CE8F712E /* AxiomApp.swift in Sources */,
+				4E032E57AF8C4B394D87F9E5 /* Workspace.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F072D9021188EBC777C69FA9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C5525C57FFD190B7965CFF15 /* Alerts.swift in Sources */,
+				4818593F59ACC40A70993E64 /* AxiomApp.swift in Sources */,
+				51E87AE75F62A728A4E7D3C3 /* Workspace.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		28821D5CC274A79D197BD485 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				AXIOM_ORIGIN = "https://replace-before-archive.invalid";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Axiom/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.axiom.studentplanner;
+				PRODUCT_NAME = Axiom;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		2A64F44D0C3B1ED9EB441448 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				AXIOM_ORIGIN = "http://localhost:5173";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Axiom/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				PRODUCT_BUNDLE_IDENTIFIER = app.axiom.studentplanner;
+				PRODUCT_NAME = Axiom;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		67397044AB58620B90208834 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				AXIOM_ORIGIN = "https://replace-before-archive.invalid";
+				CODE_SIGN_ENTITLEMENTS = Axiom/Mac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Axiom/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.axiom.studentplanner;
+				PRODUCT_NAME = Axiom;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		9FC2F3C6BEEA45B094284244 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				AXIOM_ORIGIN = "http://localhost:5173";
+				CODE_SIGN_ENTITLEMENTS = Axiom/Mac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Axiom/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = app.axiom.studentplanner;
+				PRODUCT_NAME = Axiom;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		A08175F121321E9FE7D97D08 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		C733167F317DBA4FCCC6CCFB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A584CF58B3581A909BD35AF2 /* Build configuration list for PBXNativeTarget "Axiom Mac" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				67397044AB58620B90208834 /* Release */,
+				9FC2F3C6BEEA45B094284244 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		D287A154BE06CDC392B71F08 /* Build configuration list for PBXNativeTarget "Axiom iPhone" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				28821D5CC274A79D197BD485 /* Release */,
+				2A64F44D0C3B1ED9EB441448 /* Debug */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F4A947055D79B7333407EA7F /* Build configuration list for PBXProject "Axiom" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A08175F121321E9FE7D97D08 /* Debug */,
+				C733167F317DBA4FCCC6CCFB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 2FBE743A5596BAB1147F6E77 /* Project object */;
+}
