@@ -98,7 +98,7 @@ export function Building({ className, ground = true }: { className?: string; gro
   const lit = () => rand() > 0.42;
 
   const pane = ([x, y, w, h]: Box, on: boolean, key: string) => (
-    <g key={key}>
+    <g key={key} className="sc-pane" data-on={on}>
       <rect x={x} y={y} width={w} height={h} fill={on ? u("lit") : u("glass")} />
       {on
         ? <rect x={x} y={y} width={w} height={h * 0.18} fill="#FFF4DC" opacity={0.35} />

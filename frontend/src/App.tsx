@@ -12,7 +12,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
 import { Landing } from "./views/Landing";
-import { SchoolBackdrop } from "./components/Intro";
+import { Intro, SchoolBackdrop } from "./components/Intro";
 import { AccountDialog } from "./components/AccountDialog";
 import { Reminders } from "./components/Reminders";
 import { clearReminders, isAppleApp } from "./lib/notificationDevice";
@@ -379,11 +379,16 @@ export default function App() {
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("landing")) return <Landing />;
   if (serverDown) return <ServerDown />;
   if (signedOut) return <><Landing native={isAppleApp()} /><Toast toast={toast} onDone={clearToast} /></>;
-  if (items === null || connected === null) return <Splash />;
+  // The welcome at the school doors plays only once signed in. It sits first
+  // in both returns below, so it keeps playing while the app finishes loading.
+  const doors = connected !== null && <Intro name={name || account?.name} />;
+  if (items === null || connected === null) return <>{doors}<Splash /></>;
 
   const shared = { items: all, today, selectedId, onOpen: openItem };
 
   return (
+    <>
+    {doors}
     <div className="app">
       <SchoolBackdrop />
       <Sidebar
@@ -478,6 +483,7 @@ export default function App() {
         onReminders={() => { setAccountOpen(false); setAlertsOpen(true); }}/>}
       <Toast toast={toast} onDone={clearToast} />
     </div>
+    </>
   );
 }
 

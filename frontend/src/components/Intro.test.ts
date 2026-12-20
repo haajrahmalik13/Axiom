@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { greeting, isLiteDevice, shouldPlayIntro } from "./Intro";
+import { firstName, greeting, isLiteDevice, shouldPlayIntro } from "./Intro";
 
 const store = (value: string | null) => ({ getItem: () => value });
 
@@ -31,5 +31,12 @@ describe("intro for every device", () => {
     expect(greeting(14)).toBe("Good afternoon");
     expect(greeting(20)).toBe("Good evening");
     expect(greeting(2)).toBe("Good evening");
+  });
+  it("greets by first name only, and never by email", () => {
+    expect(firstName("Haajrah Malik")).toBe("Haajrah");
+    expect(firstName("  Sam  ")).toBe("Sam");
+    expect(firstName("student@gapps.yrdsb.ca")).toBeNull();
+    expect(firstName("")).toBeNull();
+    expect(firstName(null)).toBeNull();
   });
 });
