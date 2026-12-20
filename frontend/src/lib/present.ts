@@ -75,6 +75,22 @@ export function cleanCourse(name: string): string {
   return clean.replace(/\s{2,}/g, " ").trim() || name;
 }
 
+export type KindTone = "test" | "due" | "event" | "club" | "mine" | "info";
+
+/** A one-word type for a row, so a list can be scanned by what each thing is. */
+export function kindOf(item: Item): { label: string; tone: KindTone } {
+  const category = item.category ?? "";
+  if (category === "test") return { label: "Test", tone: "test" };
+  if (item.source === "me") return { label: isISODate(item.event_date) ? "Your plan" : "Your task", tone: "mine" };
+  if (category === "assignment" || (item.source === "classroom" && !isISODate(item.event_date)))
+    return { label: "Assignment", tone: "due" };
+  if (category === "club" || item.club) return { label: "Club", tone: "club" };
+  if (category === "opportunity") return { label: "Opportunity", tone: "club" };
+  if (isISODate(item.event_date)) return { label: "Event", tone: "event" };
+  if (isISODate(item.deadline) || isISODate(item.registration_deadline)) return { label: "Deadline", tone: "due" };
+  return { label: "Info", tone: "info" };
+}
+
 export function isSchoolworkOrTask(item: Item) {
   return !item.registration_deadline && (item.source === "classroom" || item.source === "me"
     || item.category === "academic" || item.category === "assignment" || item.category === "test");

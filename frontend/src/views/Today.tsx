@@ -12,7 +12,7 @@ import { cx } from "../components/ui";
 import { api } from "../api";
 import { entriesByDay, loadHidden, type GoogleEvent, type Entry as CalendarEntry } from "../lib/gcal";
 import { addDays, daysBetween, formatTime, fromISO, longDate, shortDate } from "../lib/time";
-import { conciseCourse, endMinutes, isNoise, presentTitle } from "../lib/present";
+import { conciseCourse, endMinutes, isNoise, kindOf, presentTitle } from "../lib/present";
 import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { calendarBlocks, unfinishedWork, dayEntries, duration, ideasFor, schoolHours, type Gap, type Idea } from "../lib/dayview";
@@ -117,8 +117,11 @@ export function Today({
   const entries = dayEntries(day.slots, ideas, isToday ? now : null, schoolHours(selected, schoolDates),
     appointments, calendarBlocks(selected, appointments));
   const hasGaps = entries.some(e => e.kind === "free");
-  const visible = entries.filter(e => e.kind === "slot" || e.kind === "calendar" ||
-    (e.kind === "free" && showGaps && calendarState !== "loading"));
+  const shown = (e: (typeof entries)[number]) => e.kind === "slot" || e.kind === "calendar" ||
+    (e.kind === "free" && showGaps && calendarState !== "loading");
+  // The "now" line only helps between timed rows.
+  const timed = entries.some(e => (e.kind === "slot" && e.slot.minutes !== null) || (e.kind === "calendar" && e.entry.sort >= 0));
+  const visible = entries.filter(e => shown(e) || (e.kind === "now" && timed));
   const agendaIds = new Set(day.slots.map(s => s.item.id));
   for (const e of visible) if (e.kind === "free" && e.idea) agendaIds.add(e.idea.item.id);
   const nextRoom = todaySlots.filter(s => s.kind === "event" && !s.done && (s.minutes === null || s.minutes >= now))
@@ -224,7 +227,10 @@ export function Today({
 
             {visible.length ? <ol className="timeline">
               {visible.map((entry, i) => {
-                if (entry.kind === "now") return null;
+                if (entry.kind === "now") return <li key="now" className="tl-now" aria-label={`Now, ${formatTime(now)}`}>
+                  <span className="tl-time mono">{formatTime(now)}</span>
+                  <span className="tl-now-line"><b>Now</b></span>
+                </li>;
                 if (entry.kind === "calendar") {
                   const { key, event, title, when, color } = entry.entry;
                   return <li key={key} className="tl-row" style={{ "--c": color ?? "var(--iris)" } as React.CSSProperties}>
@@ -234,7 +240,11 @@ export function Today({
                       <button className="tl-open" onClick={() => onCalendar(selected)}>
                         <span className="tl-bar" aria-hidden="true"/>
                         <span className="tl-text"><span className="tl-title">{title}</span>
-                          <span className="tl-sub">{[event?.calendar || "Google Calendar", when?.includes(" – ") && "Until " + when.split(" – ")[1], event?.location].filter(Boolean).join(" · ")}</span>
+                          <span className="tl-sub">
+                            <span className="tl-tag tag-event">{event?.calendar || "Calendar"}</span>
+                            {when?.includes(" – ") && <span className="tl-fact"><Icon name="clock" size={13}/>Until {when.split(" – ")[1]}</span>}
+                            {event?.location && <span className="tl-fact"><Icon name="pin" size={13}/>{event.location}</span>}
+                          </span>
                         </span>
                         <Icon name="calendar" size={18}/>
                       </button>
@@ -349,7 +359,8 @@ function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
   const { title, context } = presentTitle(item);
   const end = kind === "event" ? endMinutes(item) : null;
   const label = sameAsAbove ? "" : slotLabel(slot);
-  const sub = [item.source === "classroom" ? conciseCourse(context) : context, end !== null && "Until " + formatTime(end), item.location].filter(Boolean).join(" · ");
+  const kind_ = kindOf(item);
+  const from = kind_.tone === "mine" ? "" : item.source === "classroom" ? conciseCourse(context) : context;
   return (
     <>
       <li className={cx("tl-row", done && "is-done", selected && "is-selected")} style={{ "--c": colorFor(item) } as React.CSSProperties}>
@@ -360,7 +371,12 @@ function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
             <span className="tl-bar" aria-hidden="true" />
             <span className="tl-text">
               <span className="tl-title">{title}</span>
-              <span className="tl-sub">{sub}</span>
+              <span className="tl-sub">
+                <span className={`tl-tag tag-${kind_.tone}`}>{kind_.label}</span>
+                {from && <span className="tl-fact">{from}</span>}
+                {end !== null && <span className="tl-fact"><Icon name="clock" size={13} />Until {formatTime(end)}</span>}
+                {item.location && <span className="tl-fact"><Icon name="pin" size={13} />{item.location}</span>}
+              </span>
             </span>
           </button>
           <button className="tl-check" aria-pressed={done} aria-label={done ? `Mark ${title} as not done` : `Mark ${title} as done`}

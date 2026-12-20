@@ -206,6 +206,24 @@
   .day-agenda .agenda-date { margin-bottom: 6px; }
   .day-agenda .week-strip button { font-size: 12px; }
 }
-@media (min-width: 621px) {
-  .day-agenda .tl-time { white-space: normal; line-height: 1.4; }
+@media (min-width: 681px) {
+  .day-agenda .tl-time { white-space: nowrap; width: 64px; left: -88px; font-size: 12px; letter-spacing: -0.01em; }
+}
+
+/* Schedule: a type tag first, then plain facts with small icons. */
+.day-agenda .tl-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 13.5px; }
+.tl-fact { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.tl-fact svg { flex: none; opacity: 0.75; }
+.tl-row.is-done .tl-tag { filter: saturate(0.3); }
+
+/* The "now" line across the schedule. */
+.tl-now { position: relative; display: flex; align-items: center; min-height: 22px; }
+.tl-now .tl-time { top: 50%; transform: translateY(-50%); color: #ff9fb0; }
+.tl-now-line { flex: 1; display: flex; align-items: center; gap: 8px; color: #ff9fb0; font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; }
+.tl-now-line::before { content: ""; width: 12px; height: 12px; margin-left: -21px; margin-right: 2px; border-radius: 50%; background: #ff8aa0; box-shadow: 0 0 0 4px var(--midnight); flex: none; }
+.tl-now-line::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #ff8aa0, #ff8aa000); }
+.tl-now-line b { font-weight: 800; }
+@media (max-width: 680px) {
+  .tl-now .tl-time { position: static; transform: none; margin: 0 8px 0 3px; }
+  .tl-now-line::before { margin-left: 0; }
 }

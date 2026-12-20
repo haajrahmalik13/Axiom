@@ -33,7 +33,7 @@
 .message-row {
   display: grid; width: 100%; text-align: left;
   grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-areas: "avatar from meta" "avatar subject meta" "avatar preview meta";
+  grid-template-areas: "avatar from meta" "avatar subject meta" "avatar facts meta" "avatar preview meta";
   align-items: center; column-gap: 17px;
   padding: 19px 22px; transition: background .16s;
 }
@@ -53,6 +53,22 @@
 .message-byline time { flex: none; color: #bcb7cf; font-weight: 450; }
 .message-subject { grid-area: subject; margin-top: 3px; font-size: 1.175rem; font-weight: 700; letter-spacing: -.015em; line-height: 1.4; }
 .message-preview { grid-area: preview; max-width: 82ch; font-size: .98rem; color: #c9c5d9; margin-top: 5px; line-height: 1.56; }
+/* Type tags shared by the schedule and the inbox. */
+.tl-tag {
+  display: inline-flex; align-items: center; height: 21px; padding: 0 8px; border-radius: 6px;
+  font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+  color: #ddd4ff; background: #ffffff14; border: 1px solid #ffffff1a;
+}
+.tag-test { color: #ffc2c8; background: #ff6b7a24; border-color: #ff8a9640; }
+.tag-due { color: #ffd9a8; background: #ffb35a1f; border-color: #ffc37a3d; }
+.tag-event { color: #b9e4ff; background: #5ab8ff1f; border-color: #8ccaff3d; }
+.tag-club { color: #c7f5df; background: #4fd6a01c; border-color: #7ee0b83a; }
+.tag-mine { color: #e2d7ff; background: #9b87ff26; border-color: #b8a8ff40; }
+.tag-info { color: #d7d1ea; }
+.message-byline .tl-tag { flex: none; margin-left: 4px; font-style: normal; height: 20px; font-size: .68rem; }
+.message-facts { grid-area: facts; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: .92rem; font-weight: 600; color: #e6e1f5; }
+.message-facts span { display: inline-flex; align-items: center; gap: 6px; }
+.message-facts svg { flex: none; color: #b5a8ff; }
 .message-meta { grid-area: meta; display: flex; align-items: center; gap: 15px; color: var(--muted); }
 .message-meta .chip { font-size: .8125rem; padding: 4px 10px; }
 .message-row:hover .message-meta svg { color: var(--iris); }
@@ -80,7 +96,7 @@
   .message-list { border-radius: 16px; }
   .message-row {
     padding: 16px; column-gap: 9px;
-    grid-template-areas: "avatar from meta" "subject subject subject" "preview preview preview";
+    grid-template-areas: "avatar from meta" "subject subject subject" "facts facts facts" "preview preview preview";
   }
   .message-meta svg { display: none; }
   .message-meta .chip { font-size: .75rem; padding: 3px 7px; }
@@ -98,3 +114,10 @@
   .message-byline time { display: none; }
   .message-meta .chip { max-width: 110px; white-space: normal; text-align: center; }
 }
+
+/* The open message: facts first and easy to read, then the full text at a comfortable size. */
+.inspector .fact-label { font-size: .875rem; }
+.inspector .fact-value { font-size: 1rem; font-weight: 600; }
+.inspector-summary { color: #e4def6; font-size: 1.03rem; }
+.todo-item { font-size: .95rem; }
+.inspector .source-text .inspector-content { font-size: 1rem; line-height: 1.7; max-width: 68ch; color: #d9d4e8; }

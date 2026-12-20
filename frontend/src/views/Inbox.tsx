@@ -1,8 +1,8 @@
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, SourceGlyph, WhenChip, cx } from "../components/ui";
-import { conciseCourse, SOURCE_LABEL, isClosed, isNoise, matchesMessage, noiseBucket, presentTitle, snippet } from "../lib/present";
-import { daysBetween, shortDate } from "../lib/time";
+import { conciseCourse, SOURCE_LABEL, deadlineOf, eventOf, isClosed, isNoise, kindOf, matchesMessage, noiseBucket, presentTitle, snippet, timeRange } from "../lib/present";
+import { daysBetween, fromISO, shortDate } from "../lib/time";
 
 export type InboxTab = "active" | "done" | "filtered";
 export type SourceFilter = "all" | "classroom" | "announcements" | "gmail";
@@ -145,6 +145,8 @@ function MessageRow({ item, today, selected, onOpen }: {
 }) {
   const { title, context } = presentTitle(item);
   const preview = snippet(item);
+  const noise = isNoise(item);
+  const kind = kindOf(item);
   const names = context.split(/[@(]/)[0].match(/[\p{L}\p{N}]+/gu) ?? [];
   const initials = names.slice(0, 2).map(word => Array.from(word)[0]).join("").toUpperCase();
   const hash = Array.from(context).reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -163,14 +165,36 @@ function MessageRow({ item, today, selected, onOpen }: {
       <span className="message-byline" style={{ color: colour }}>
         <span title={context}>{item.source === "classroom" ? conciseCourse(context) : context}</span>
         {daysBetween(item.date_posted, today) > 1 && <time dateTime={item.date_posted}> · {shortDate(item.date_posted)}</time>}
+        {!noise && <em className={`tl-tag tag-${kind.tone}`}>{kind.label}</em>}
       </span>
       <span className="message-subject">{title}</span>
+      {!noise && <Facts item={item} />}
       {preview && <span className="message-preview">{preview}</span>}
       <span className="message-meta">
-        {isNoise(item) ? <span className="chip tone-muted">{noiseBucket(item)}</span>
+        {noise ? <span className="chip tone-muted">{noiseBucket(item)}</span>
           : <WhenChip item={item} today={today} />}
         <Icon name="chevronRight" size={18} />
       </span>
     </button>
+  );
+}
+
+/** The when and where of a message on one line, so you don't have to read the whole preview. */
+function Facts({ item }: { item: Item }) {
+  const day = (iso: string) => fromISO(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+  const event = eventOf(item);
+  const deadline = deadlineOf(item);
+  const time = timeRange(item);
+  const facts: { icon: "calendar" | "clock" | "pin" | "flag"; text: string }[] = [];
+  if (event) facts.push({ icon: "calendar", text: day(event) });
+  if (event && time) facts.push({ icon: "clock", text: time });
+  if (item.location) facts.push({ icon: "pin", text: item.location });
+  if (deadline && deadline !== event)
+    facts.push({ icon: "flag", text: `${item.registration_deadline === deadline ? "Sign up by" : "Due"} ${day(deadline)}` });
+  if (!facts.length) return null;
+  return (
+    <span className="message-facts">
+      {facts.map(f => <span key={f.icon}><Icon name={f.icon} size={14} />{f.text}</span>)}
+    </span>
   );
 }
