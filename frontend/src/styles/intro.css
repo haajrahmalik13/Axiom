@@ -152,22 +152,33 @@
    no ground: it melts into the background, and it never moves. */
 
 .school-backdrop {
-  position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
-  -webkit-mask-image: linear-gradient(to bottom, transparent 18%, rgba(0, 0, 0, 0.55) 52%, #000 85%);
-  mask-image: linear-gradient(to bottom, transparent 18%, rgba(0, 0, 0, 0.55) 52%, #000 85%);
+  /* Only behind the main area, not under the sidebar, so it sits centred
+     under what you are reading. */
+  position: fixed; top: 0; right: 0; bottom: 0; left: clamp(268px, 22vw, 344px);
+  z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 22%, rgba(0, 0, 0, 0.5) 55%, #000 88%);
+  mask-image: linear-gradient(to bottom, transparent 22%, rgba(0, 0, 0, 0.5) 55%, #000 88%);
 }
+@media (max-width: 860px) { .school-backdrop { left: 0; } }
 .sb-scene {
+  /* The whole building, centred (it spans 40–1600 of the 1600-wide drawing,
+     so its middle is at 51.25%). The ground is tucked below the screen. */
   position: absolute; bottom: 0; left: 50%;
-  width: max(100vw, 150vh);
+  width: min(100%, 150vh);
+  min-width: 640px;
   aspect-ratio: 1600 / 1000;
-  translate: calc(var(--focus-x) * -1) 22%;
-  opacity: 0.34;
+  translate: -51.25% 22%;
+  opacity: 0.3;
+  /* Softer, cooler colours so it reads as part of the dark plum theme. */
+  filter: saturate(0.55) brightness(0.9);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
 }
 .sb-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .school-backdrop::after {
   /* A soft glow rising from the school, in the theme's colours. */
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60%;
-  background: radial-gradient(60% 70% at 55% 100%, rgba(169, 155, 255, 0.10), transparent 70%);
+  background: radial-gradient(60% 70% at 50% 100%, rgba(169, 155, 255, 0.10), transparent 70%);
 }
 
 .app > .sidebar, .app > .workspace { position: relative; z-index: 1; }
