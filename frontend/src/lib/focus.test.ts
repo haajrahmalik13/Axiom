@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, customPlan, finishEarly, fresh, lastCustom, load, pause, rememberCustom, remaining, save, start, tick } from "./focus";
+import { breakFor, clock, customPlan, fromDigits, spoken, finishEarly, fresh, lastCustom, load, pause, rememberCustom, remaining, save, start, tick } from "./focus";
 
 const T0 = 1_000_000;
 const MIN = 60_000;
@@ -61,7 +61,7 @@ describe("focus timer", () => {
   });
 
   it("formats time", () => {
-    expect([clock(1500), clock(245), clock(0)]).toEqual(["25:00", "4:05", "0:00"]);
+    expect([clock(1500), clock(245), clock(0), clock(5400), clock(86400)]).toEqual(["25:00", "4:05", "0:00", "1:30:00", "24:00:00"]);
   });
 });
 
@@ -83,10 +83,10 @@ describe("custom focus lengths", () => {
   });
 
   it("keeps lengths sensible", () => {
-    expect(customPlan(1, 0)).toMatchObject({ focus: 5, short: 1, long: 3 });
-    expect(customPlan(500, 99)).toMatchObject({ focus: 180, short: 60, long: 60 });
-    expect(customPlan(Number.NaN, 7.6)).toMatchObject({ focus: 5, short: 8, long: 24 });
-    expect(customPlan(45, 10).label).toBe("45 / 10");
+    expect(customPlan(0, 0)).toMatchObject({ focus: 1, short: 1, long: 3 });
+    expect(customPlan(5000, 99)).toMatchObject({ focus: 1440, short: 60, long: 60 });
+    expect(customPlan(Number.NaN, 7.6)).toMatchObject({ focus: 1, short: 8, long: 24 });
+    expect(customPlan(90)).toMatchObject({ label: "1 hr 30 min", short: 18 });
   });
 
   it("survives a reload, and drops a broken saved timer", () => {
@@ -98,6 +98,21 @@ describe("custom focus lengths", () => {
     store.set("axiom:focus", JSON.stringify({ ...fresh("classic"), preset: "custom" }));
     expect(load()).toBeNull();
     rememberCustom(customPlan(60, 12));
-    expect(lastCustom()).toMatchObject({ focus: 60, short: 12 });
+    expect(lastCustom()).toMatchObject({ focus: 60 });
+  });
+});
+
+describe("typing a time into the timer", () => {
+  it("fills digits in from the right, like a phone timer", () => {
+    expect(["5", "45", "130", "90", "1000", "2400"].map(fromDigits)).toEqual([5, 45, 90, 90, 600, 1440]);
+  });
+  it("refuses nothing, zero and more than a day", () => {
+    for (const bad of ["", "0", "000", "2401", "9999"]) expect(fromDigits(bad)).toBeNull();
+  });
+  it("says lengths the way people do", () => {
+    expect([spoken(15), spoken(60), spoken(90), spoken(1440)]).toEqual(["15 min", "1 hour", "1 hr 30 min", "24 hours"]);
+  });
+  it("matches the break to the focus length", () => {
+    expect([breakFor(10), breakFor(25), breakFor(50), breakFor(180)]).toEqual([3, 5, 10, 20]);
   });
 });

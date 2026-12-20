@@ -832,7 +832,7 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 @keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 .axi-body { transform-origin: 50% 100%; animation: axi-bob 4s ease-in-out infinite; }
 .axi-happy .axi-body { animation: axi-hop 0.7s var(--spring) 1, axi-bob 4s ease-in-out 0.7s infinite; }
-.axi-eyes { transform-origin: 59px 44px; animation: axi-blink 5s infinite; }
+.axi-eyes { transform-origin: 59px 45px; animation: axi-blink 5s infinite; }
 @keyframes axi-bob { 50% { transform: translateY(-3px); } }
 @keyframes axi-hop { 30% { transform: translateY(-10px) scaleY(1.04); } 60% { transform: translateY(0) scaleY(0.96); } }
 @keyframes axi-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }
@@ -954,11 +954,36 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
   transition: background 0.6s;
 }
 .focus-stage.phase-short, .focus-stage.phase-long { --phase: var(--jade); }
-.focus-ring { position: relative; width: min(340px, 78vw); aspect-ratio: 1; }
-.focus-ring svg { width: 100%; height: 100%; }
-.fr-track { fill: none; stroke: var(--raised); stroke-width: 14; }
-.fr-fill { fill: none; stroke: var(--phase); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset 0.5s linear, stroke 0.6s; filter: drop-shadow(0 0 14px color-mix(in srgb, var(--phase) 45%, transparent)); }
-.focus-center { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; }
+/* Study until the ice melts (IceMelt.tsx). */
+.focus-ice { width: min(360px, 80vw); aspect-ratio: 1; margin: -40px 0 -84px; pointer-events: none; }
+.focus-ice .ice { width: 100%; height: 100%; overflow: visible; }
+.ice-block { transition: opacity 0.6s; }
+.ice polygon, .ice ellipse, .ice path { transition: all 0.9s linear; }
+.ice .drop { opacity: 0; }
+.ice.is-dripping .drop { animation: ice-drip 2.6s ease-in infinite; }
+.ice.is-dripping .drop.d2 { animation-delay: 0.9s; animation-duration: 3.1s; }
+.ice.is-dripping .drop.d3 { animation-delay: 1.7s; animation-duration: 2.8s; }
+.ice.is-dripping .ice-ripple { animation: ice-ripple 2.6s ease-out infinite; }
+.ice-ripple { opacity: 0; transform-box: fill-box; transform-origin: center; }
+@keyframes ice-drip { 0% { opacity: 0; transform: translateY(-4px); } 15% { opacity: 0.95; } 70% { opacity: 0.9; transform: translateY(10px); } 100% { opacity: 0; transform: translateY(22px); } }
+@keyframes ice-ripple { 0% { opacity: 0.7; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.25); } }
+.focus-center { display: grid; justify-items: center; gap: 6px; position: relative; }
+.focus-clock-btn { border-radius: 16px; padding: 0 12px; cursor: text; transition: background 0.2s; }
+.focus-clock-btn:hover { background: var(--raised); }
+.focus-clock-btn:focus-visible { outline: 3px solid var(--iris); outline-offset: 2px; }
+.focus-type { display: grid; justify-items: center; gap: 6px; }
+.focus-entry { position: relative; display: inline-flex; align-items: baseline; gap: 0.02em; padding: 0 14px;
+  border-radius: 18px; background: var(--raised); box-shadow: inset 0 0 0 2px var(--iris); cursor: text; }
+.focus-entry span { color: var(--faint); }
+.focus-entry span.is-typed { color: var(--porcelain); }
+.focus-entry small { font-size: 0.34em; font-weight: 700; color: var(--muted); margin: 0 0.35em 0 0.08em; letter-spacing: 0; }
+.focus-entry.is-bad { box-shadow: inset 0 0 0 2px var(--rose); }
+.focus-entry input { position: absolute; inset: 0; width: 100%; opacity: 0; border: 0; font-size: 16px; cursor: text; }
+.focus-entry:focus-within::after { content: ""; width: 3px; height: 0.72em; margin-left: 2px; align-self: center;
+  background: var(--iris); border-radius: 2px; animation: caret 1s steps(1) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+.focus-type-hint { font-size: 13px; color: var(--faint); }
+.focus-type-hint.is-bad { color: var(--rose); }
 .focus-phase { font-size: 14px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--phase); }
 .focus-clock { font-size: clamp(56px, 9vw, 84px); font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
 .focus-rounds { display: flex; gap: 7px; margin-top: 6px; }
@@ -1015,7 +1040,7 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 @media (max-width: 1100px) {
   .focus-side { position: static; }
 }
-@media (prefers-reduced-motion: reduce) { .focus-stage.is-running .focus-clock { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .focus-stage.is-running .focus-clock, .ice .drop, .ice .ice-ripple { animation: none !important; } .ice polygon, .ice ellipse, .ice path { transition: none; } }
 
 .next-days { order: 6; display: grid; margin-top: 10px; }
 .next-days h3 { font-size: 18px; margin-bottom: 10px; }
@@ -1186,7 +1211,8 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 .week-nav span { min-width: 120px; text-align: center; font-size: 13px; color: var(--text-2); }
 .week-nav .icon-btn:disabled { opacity: 0.3; cursor: default; }
 .recap-buddy { margin-bottom: 26px; }
-.recap-buddy .bubble { max-width: 640px; }
+.bubble.recap-buddy { max-width: 640px; }
+.bubble.is-tip { flex: none; border-radius: 18px; }
 
 .recap-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .recap-stat { --c: var(--jade); display: grid; gap: 4px; padding: 18px 20px; border-radius: 22px;
@@ -1341,12 +1367,6 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 }
 
 /* Focus: custom lengths and your own music. */
-.custom-lengths { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
-.custom-lengths label { display: inline-flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-radius: 999px;
-  background: var(--midnight); font-size: 13px; font-weight: 700; color: var(--text-2); }
-.custom-lengths input { width: 58px; padding: 6px 8px; border-radius: 999px; border: 1px solid var(--line-2);
-  background: var(--cell); color: var(--porcelain); font: inherit; text-align: center; }
-.custom-lengths input:focus { outline: none; border-color: var(--iris-line); }
 .my-music { display: grid; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
 .my-music-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .my-music-head h4 { font-size: 13px; font-weight: 800; color: var(--porcelain); }

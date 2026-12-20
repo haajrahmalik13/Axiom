@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import type { FocusWeek, Item } from "../types";
 import { api } from "../api";
 import { Icon } from "../components/Icon";
-import { Axi } from "../components/Axi";
 import { ItemLine, cx } from "../components/ui";
 import { buildRecap, nextWeek, weekStart, type Recap as RecapData } from "../lib/recap";
 import { duration } from "../lib/dayview";
@@ -50,10 +49,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
         </div>
       </header>
 
-      <div className="buddy recap-buddy">
-        <Axi mood={recap.missed.length ? "curious" : recap.finished.length || recap.focusMinutes ? "happy" : "calm"} size={80} />
-        <p className="bubble" aria-live="polite">{axiLine(recap)}</p>
-      </div>
+      <p className="bubble is-tip recap-buddy" aria-live="polite">{axiLine(recap)}</p>
 
       <div className="recap-stats">
         <div className="recap-stat">

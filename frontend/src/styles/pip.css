@@ -1,0 +1,98 @@
+/* Pip, floating over the app. Drag, throw, tap. */
+
+.pip {
+  position: fixed; left: 0; top: 0; z-index: 45;
+  width: 92px; height: 92px;
+  will-change: transform;
+  touch-action: none;
+}
+.pip-hit {
+  display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none;
+  cursor: grab; border-radius: 50%; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.pip-hit:focus-visible { outline: 3px solid var(--iris); outline-offset: 2px; }
+.pip.is-held .pip-hit { cursor: grabbing; }
+.pip-art { display: block; transform-origin: 50% 90%; animation: pip-pop 0.5s var(--spring); }
+.pip .axi { display: block; filter: drop-shadow(0 6px 10px #0b071466); transition: transform 0.18s var(--spring); }
+.pip-hit:hover .axi { transform: translateY(-3px) scale(1.05); }
+.pip.is-held .axi { transform: scale(1.12) rotate(-6deg); }
+.pip.is-held .axi-shadow { opacity: 0.15; }
+.pip.squish-x .axi { transform: scale(0.82, 1.12); transition-duration: 0.06s; }
+.pip.squish-y .axi { transform: scale(1.16, 0.84); transition-duration: 0.06s; }
+.pip .axi-look { transform: translate(var(--look-x, 0px), var(--look-y, 0px)); transition: transform 0.12s ease-out; }
+.pip.is-open .axi-arm-r, .pip.is-wave .axi-arm-r { transform-origin: 75px 55px; animation: pip-wave 0.8s ease-in-out 2; }
+.pip-face { display: block; transition: transform 0.25s var(--spring); }
+.pip.face-left .pip-face { transform: scaleX(-1); }
+.pip.is-walk .axi-body { animation: pip-step 0.34s ease-in-out infinite alternate; }
+.pip.is-walk .axi-shadow { animation: pip-shadow 0.34s ease-in-out infinite alternate; }
+.pip.is-hop .pip-face .axi { animation: pip-hop 0.9s cubic-bezier(.3,.7,.4,1); }
+@keyframes pip-step { 0% { transform: rotate(-6deg); } 50% { transform: translateY(-7px) rotate(0deg); } 100% { transform: rotate(6deg); } }
+@keyframes pip-shadow { 50% { transform: scaleX(0.8); transform-origin: 59px 100px; } }
+@keyframes pip-hop {
+  0% { transform: scale(1.12, 0.86); transform-origin: 50% 100%; }
+  35% { transform: translateY(-48px) scale(0.94, 1.08) rotate(-8deg); }
+  55% { transform: translateY(-52px) rotate(8deg); }
+  78% { transform: translateY(0) scale(1.14, 0.84); }
+  90% { transform: scale(0.97, 1.04); }
+}
+@keyframes pip-pop { 0% { transform: scale(1); } 35% { transform: translateY(-8px) scale(1.06, 0.96); } 70% { transform: scale(0.97, 1.03); } }
+@keyframes pip-wave { 50% { transform: rotate(-38deg); } }
+
+.pip-badge {
+  position: absolute; left: 50%; top: 100%; transform: translate(-50%, -6px);
+  padding: 2px 8px; border-radius: 999px; white-space: nowrap; pointer-events: none;
+  font-size: 11.5px; font-weight: 800; color: #1b1530;
+  background: var(--iris); box-shadow: 0 4px 12px #0b071466;
+}
+.pip-badge.is-break { background: var(--jade); }
+
+.pip-panel {
+  position: fixed; z-index: 46; width: 300px;
+  padding: 16px 16px 12px; border-radius: 22px;
+  background: #221d33f2; color: var(--porcelain);
+  border: 1px solid #ffffff14;
+  box-shadow: 0 18px 50px #0b071499, inset 0 1px 0 #ffffff0d;
+  backdrop-filter: blur(14px);
+  animation: pip-panel-in 0.28s var(--spring) both;
+}
+.pip-panel.is-above { transform-origin: 50% 100%; }
+.pip-panel.is-below { transform-origin: 50% 0; }
+@keyframes pip-panel-in { from { opacity: 0; transform: translateY(8px) scale(0.94); } }
+.pip-say { font-size: 15px; font-weight: 650; line-height: 1.45; }
+.pip-link {
+  display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 0;
+  border: 0; background: none; color: var(--iris); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
+}
+.pip-link:hover { text-decoration: underline; }
+.pip-row { display: flex; gap: 8px; margin-top: 14px; }
+.pip-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 700;
+  color: var(--porcelain); background: var(--raised); border: 1px solid #ffffff12;
+}
+.pip-btn.is-main { flex: 1; color: #17122a; background: var(--iris); border-color: transparent; }
+.pip-btn:hover { filter: brightness(1.08); }
+.pip-btn:focus-visible, .pip-link:focus-visible, .pip-foot button:focus-visible { outline: 3px solid var(--iris); outline-offset: 2px; }
+.pip-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--faint); }
+.pip-foot button { border: 0; background: none; padding: 4px 2px; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pip-foot button:hover { color: var(--porcelain); }
+
+/* Tucked away: Pip peeks in from the right edge. */
+.pip-peek {
+  position: fixed; right: 0; bottom: 28%; z-index: 45;
+  padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
+  transform: translateX(46%) rotate(-24deg);
+  transition: transform 0.25s var(--spring);
+}
+.pip-peek:hover, .pip-peek:focus-visible { transform: translateX(18%) rotate(-10deg); outline: none; }
+.pip-peek .axi { display: block; filter: drop-shadow(0 4px 8px #0b071466); }
+.pip-peek .axi-shadow { display: none; }
+
+@media (max-width: 760px) { .pip-panel { width: min(300px, calc(100vw - 24px)); } }
+@media print { .pip, .pip-panel, .pip-peek { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .pip-art, .pip-panel, .pip.is-open .axi-arm-r, .pip .axi-body, .pip .axi { animation: none !important; }
+  .pip-peek { transition: none; }
+  .pip .axi, .pip .axi-look { transition: none; }
+}

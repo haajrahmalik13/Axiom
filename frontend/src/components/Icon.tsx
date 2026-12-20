@@ -86,16 +86,33 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
 }
 
 /** The PETHS Bulletin mark: a note pinned to the board, tilted a little, with a warm push pin. */
+/**
+ * The PETHS Bulletin mark: an iris tile with a note pinned to it. A white note
+ * with a folded corner, two lines of writing, and Pip's coral pin on top.
+ */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
-    <svg width={size} height={(size * 32) / 40} viewBox="0 0 40 32" aria-hidden="true" className="logo">
-      <g transform="rotate(-8 20 18)">
-        <path d="M11 7.5h18a2.5 2.5 0 0 1 2.5 2.5v13.5L25 30H11a2.5 2.5 0 0 1-2.5-2.5V10A2.5 2.5 0 0 1 11 7.5Z" fill="var(--iris)" />
-        <path d="M31.5 23.5H27a2 2 0 0 0-2 2V30Z" fill="#6F5FD6" />
-        <path d="M13.5 16.5h13M13.5 21.5h8" stroke="#2B2150" strokeWidth="2.4" strokeLinecap="round" opacity="0.55" />
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo">
+      <defs>
+        <linearGradient id="logo-tile" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#B9ADFF" />
+          <stop offset="1" stopColor="#6853E4" />
+        </linearGradient>
+        <linearGradient id="logo-pin" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFB6C4" />
+          <stop offset="1" stopColor="#EC5C80" />
+        </linearGradient>
+      </defs>
+      <rect width="40" height="40" rx="11" fill="url(#logo-tile)" />
+      <rect x="0.5" y="0.5" width="39" height="39" rx="10.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" />
+      <g transform="rotate(-7 20 23)">
+        <path d="M12.5 12h15a2.5 2.5 0 0 1 2.5 2.5v11L24.5 31h-12A2.5 2.5 0 0 1 10 28.5v-14A2.5 2.5 0 0 1 12.5 12Z" fill="#FFFFFF" />
+        <path d="M30 25.5h-3.6a1.9 1.9 0 0 0-1.9 1.9V31Z" fill="#D7CFFF" />
+        <path d="M14 19.5h10.5M14 24h6.5" stroke="#6853E4" strokeWidth="2.2" strokeLinecap="round" opacity="0.5" />
       </g>
-      <circle cx="19.5" cy="7" r="5" fill="#FF8FA3" />
-      <circle cx="18" cy="5.4" r="1.6" fill="#FFFFFF" opacity="0.85" />
+      <ellipse cx="21.2" cy="15" rx="3.6" ry="1.3" fill="#2B1F66" opacity="0.3" />
+      <circle cx="20" cy="12" r="4.3" fill="url(#logo-pin)" />
+      <circle cx="18.6" cy="10.6" r="1.35" fill="#FFFFFF" opacity="0.9" />
     </svg>
   );
 }

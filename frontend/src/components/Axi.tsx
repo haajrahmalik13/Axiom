@@ -1,43 +1,73 @@
 import type { Mood } from "../lib/buddy";
 
 /**
- * Pip, the PETHS Bulletin push pin: the pin that holds your day to the board.
+ * Pip, the PETHS Bulletin push pin: a slim iris pin with a round cap, a soft
+ * body, a wide rim and a short needle, in the app's own night colours.
  * Calm: open eyes. Happy: smiling closed eyes. Curious: one raised brow.
- * Drawn, not an image, so it stays sharp at any size. (The component keeps its
- * old name, Axi, so nothing that uses it has to change.)
+ * Surprised: wide eyes (when you pick Pip up).
+ * Drawn, not an image, so it stays sharp at any size. The eyes follow
+ * --look-x and --look-y when they're set. (The component keeps its old
+ * name, Axi, so nothing that uses it has to change.)
  */
 export function Axi({ mood = "calm", size = 96 }: { mood?: Mood; size?: number }) {
+  const ink = "#1B1433";
   return (
     <svg className={`axi axi-${mood}`} width={size} height={size * 0.88} viewBox="0 0 118 104" role="img"
-      aria-label={mood === "happy" ? "Pip, smiling" : mood === "curious" ? "Pip, curious" : "Pip"}>
+      aria-label={mood === "happy" ? "Pip, smiling" : mood === "curious" ? "Pip, curious" : mood === "surprised" ? "Pip, surprised" : "Pip"}>
       <defs>
-        <linearGradient id="pip-body" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFA6B7" />
-          <stop offset="1" stopColor="#F2708A" />
+        <linearGradient id="pip-body" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#CBC2FF" />
+          <stop offset="0.45" stopColor="#A493FF" />
+          <stop offset="1" stopColor="#6F5BE3" />
+        </linearGradient>
+        <linearGradient id="pip-cap" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#E4DEFF" />
+          <stop offset="1" stopColor="#9C8BFA" />
+        </linearGradient>
+        <linearGradient id="pip-needle" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#F4F1FF" />
+          <stop offset="1" stopColor="#9C95BE" />
         </linearGradient>
       </defs>
+      <ellipse className="axi-shadow" cx="59" cy="100" rx="17" ry="2.8" fill="#0B0714" opacity="0.4" />
       <g className="axi-body">
-        {/* The needle, then the pin itself: a round cap, a soft body and a wide base. */}
-        <path d="M56.5 80h5L59.6 101a.6.6 0 0 1-1.2 0Z" fill="#CFC8E6" />
-        <path d="M30 76c0-7 13-11 29-11s29 4 29 11-13 9-29 9-29-2-29-9Z" fill="#D95A76" />
-        <path d="M36 24c-1 18 2 33 6 44h34c4-11 7-26 6-44Z" fill="url(#pip-body)" />
-        <ellipse cx="59" cy="22" rx="28" ry="11" fill="#FF8FA3" />
-        <ellipse cx="59" cy="19.5" rx="22" ry="6.5" fill="#FFC4D0" />
-        <path d="M43 30c-1 12 0 22 3 32" fill="none" stroke="#FFFFFF" strokeWidth="4" strokeLinecap="round" opacity="0.45" />
+        <path className="axi-needle" d="M57.2 82h3.6l-1.3 16.2a.5.5 0 0 1-1 0Z" fill="url(#pip-needle)" />
+        <path className="axi-arm axi-arm-l" d="M43 55q-7 4-8.5 11" fill="none" stroke="#8C79F2" strokeWidth="5" strokeLinecap="round" />
+        <path className="axi-arm axi-arm-r" d="M75 55q7 4 8.5 11" fill="none" stroke="#7E6AEB" strokeWidth="5" strokeLinecap="round" />
+        {/* The rim, the body (a little narrower at the waist), then the cap. */}
+        <ellipse cx="59" cy="81" rx="21" ry="6" fill="#4D3CB4" />
+        <ellipse cx="59" cy="79.4" rx="19" ry="4.4" fill="#6A57DC" />
+        <path d="M42 27c-.6 17 1.4 33 5.6 50h22.8c4.2-17 6.2-33 5.6-50Z" fill="url(#pip-body)" />
+        <path d="M46.5 32c-.3 13 .8 26 3.6 39" fill="none" stroke="#FFFFFF" strokeWidth="3.2" strokeLinecap="round" opacity="0.38" />
+        <ellipse cx="59" cy="25.5" rx="24" ry="9" fill="#7C68EC" />
+        <ellipse cx="59" cy="22.5" rx="21.5" ry="7" fill="url(#pip-cap)" />
+        <ellipse cx="51" cy="20.5" rx="6" ry="2.2" fill="#FFFFFF" opacity="0.7" />
+
+        <ellipse cx="48.5" cy="55" rx="4" ry="2.4" fill="#FF8FA3" opacity="0.45" />
+        <ellipse cx="69.5" cy="55" rx="4" ry="2.4" fill="#FF8FA3" opacity="0.45" />
+
+        <g className="axi-look">
+          {mood === "happy" ? (
+            <path d="M48.5 46.5q3.5-4.5 7 0M62.5 46.5q3.5-4.5 7 0" fill="none" stroke={ink} strokeWidth="3" strokeLinecap="round" />
+          ) : (
+            <g className="axi-eyes">
+              {[52, 66].map((cx) => (
+                <g key={cx}>
+                  <ellipse cx={cx} cy="45" rx={mood === "surprised" ? 4.3 : 3.6} ry={mood === "surprised" ? 5.4 : 4.6} fill={ink} />
+                  <circle cx={cx + 1.3} cy="43.2" r="1.5" fill="#FFFFFF" />
+                </g>
+              ))}
+            </g>
+          )}
+        </g>
+        {mood === "curious" && <path d="M62.5 36.5q3.6-2.6 7.2-.6" fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />}
         {mood === "happy" ? (
-          <path d="M45 45q6-7 12 0M63 45q6-7 12 0" fill="none" stroke="#3A1426" strokeWidth="4" strokeLinecap="round" />
+          <path d="M55 53q4 5.5 8 0Z" fill={ink} />
+        ) : mood === "surprised" ? (
+          <ellipse cx="59" cy="55" rx="2.2" ry="2.8" fill={ink} />
         ) : (
-          <g className="axi-eyes">
-            <circle cx="51" cy="44" r="5.5" fill="#3A1426" />
-            <circle cx="69" cy="44" r="5.5" fill="#3A1426" />
-            <circle cx="53" cy="42" r="1.9" fill="#FFFFFF" />
-            <circle cx="71" cy="42" r="1.9" fill="#FFFFFF" />
-          </g>
+          <path d={mood === "curious" ? "M57 55q2 1 4 0" : "M56 53.5q3 3 6 0"} fill="none" stroke={ink} strokeWidth="2.5" strokeLinecap="round" />
         )}
-        {mood === "curious" && <path d="M63 33q6-4 12-1" fill="none" stroke="#3A1426" strokeWidth="3.2" strokeLinecap="round" />}
-        <path d={mood === "curious" ? "M55 56q4 2.5 8 0" : "M53 54q6 6.5 12 0"} fill="none" stroke="#3A1426" strokeWidth="3.6" strokeLinecap="round" />
-        <circle cx="44" cy="53" r="4.5" fill="#FFFFFF" opacity="0.35" />
-        <circle cx="74" cy="53" r="4.5" fill="#FFFFFF" opacity="0.35" />
       </g>
     </svg>
   );

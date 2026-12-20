@@ -8,27 +8,52 @@
  */
 
 export type Phase = "focus" | "short" | "long";
-export type PresetId = "classic" | "deep" | "quick" | "custom";
+export type PresetId = "quick" | "classic" | "deep" | "hour" | "custom";
 
 /** Minutes for each phase, and how many rounds come before a long break. */
 export interface Plan { label: string; focus: number; short: number; long: number; every: number }
 
 export const PRESETS: Record<Exclude<PresetId, "custom">, Plan> = {
-  quick: { label: "15 / 3", focus: 15, short: 3, long: 10, every: 4 },
-  classic: { label: "25 / 5", focus: 25, short: 5, long: 15, every: 4 },
-  deep: { label: "50 / 10", focus: 50, short: 10, long: 20, every: 3 },
+  quick: { label: "15 min", focus: 15, short: 3, long: 10, every: 4 },
+  classic: { label: "25 min", focus: 25, short: 5, long: 15, every: 4 },
+  deep: { label: "45 min", focus: 45, short: 10, long: 20, every: 3 },
+  hour: { label: "1 hour", focus: 60, short: 12, long: 25, every: 3 },
 };
 
-export const LIMITS = { focus: [5, 180], short: [1, 60] } as const;
+/** Any focus time from a minute to a whole day. */
+export const LIMITS = { focus: [1, 24 * 60], short: [1, 60] } as const;
 
 const clamp = (n: number, [lo, hi]: readonly [number, number]) =>
   Math.min(hi, Math.max(lo, Math.round(Number.isFinite(n) ? n : lo)));
 
-/** Your own lengths. The long break is three short ones, at most 30 minutes. */
-export function customPlan(focus: number, short: number): Plan {
+/** "45 min", "1 hour", "1 hr 30 min", "24 hours". */
+export function spoken(minutes: number): string {
+  const h = Math.floor(minutes / 60), m = minutes % 60;
+  if (!h) return `${m} min`;
+  if (!m) return h === 1 ? "1 hour" : `${h} hours`;
+  return `${h} hr ${m} min`;
+}
+
+/** A break that suits the focus length: about a fifth of it, 3 to 20 minutes. */
+export const breakFor = (focus: number) => Math.min(20, Math.max(3, Math.round(focus / 5)));
+
+/** Your own focus time, with a break that suits it. The long break is three short ones, at most 30 minutes. */
+export function customPlan(focus: number, short = breakFor(focus)): Plan {
   const f = clamp(focus, LIMITS.focus);
   const b = clamp(short, LIMITS.short);
-  return { label: `${f} / ${b}`, focus: f, short: b, long: Math.max(b, Math.min(30, b * 3)), every: 4 };
+  return { label: spoken(f), focus: f, short: b, long: Math.max(b, Math.min(30, b * 3)), every: 4 };
+}
+
+/**
+ * Digits typed into the clock, filled in from the right like a phone timer:
+ * "45" is 45 minutes, "130" is 1 hr 30 min, "2400" is 24 hours. Minutes past
+ * 59 carry over ("90" is 1 hr 30 min). Null if it's nothing, or more than a day.
+ */
+export function fromDigits(digits: string): number | null {
+  const d = digits.replace(/\D/g, "").slice(-4);
+  if (!d) return null;
+  const minutes = Number(d.slice(0, -2) || 0) * 60 + Number(d.slice(-2));
+  return minutes >= 1 && minutes <= LIMITS.focus[1] ? minutes : null;
 }
 
 export function planOf(t: Pick<Timer, "preset" | "custom">): Plan {
@@ -101,9 +126,10 @@ function toBreak(t: Timer, at: number, minutes: number): { timer: Timer; finishe
   };
 }
 
-/** "25:00", "4:05". */
+/** "25:00", "4:05", and "1:30:00" once it's an hour or more. */
 export function clock(seconds: number): string {
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  const h = Math.floor(seconds / 3600), m = Math.floor((seconds % 3600) / 60), s = String(seconds % 60).padStart(2, "0");
+  return h ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
 }
 
 const KEY = "axiom:focus";
@@ -131,9 +157,9 @@ const CUSTOM_KEY = "axiom:focus-custom";
 export function lastCustom(): Plan {
   try {
     const raw = JSON.parse(localStorage.getItem(CUSTOM_KEY) ?? "null");
-    if (raw && typeof raw.focus === "number" && typeof raw.short === "number") return customPlan(raw.focus, raw.short);
+    if (raw && typeof raw.focus === "number") return customPlan(raw.focus);
   } catch { /* fall through */ }
-  return customPlan(40, 8);
+  return customPlan(40);
 }
 
 export function rememberCustom(plan: Plan) {

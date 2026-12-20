@@ -6,9 +6,9 @@ import * as music from "../lib/music";
 import { byTask } from "../lib/focuslog";
 import { duration } from "../lib/dayview";
 import { Icon } from "../components/Icon";
-import { Axi } from "../components/Axi";
 import { cx } from "../components/ui";
-import { LIMITS, PRESETS, clock, customPlan, fresh, lastCustom, planOf, rememberCustom, remaining, running, type Timer } from "../lib/focus";
+import { PRESETS, clock, customPlan, fresh, fromDigits, planOf, rememberCustom, remaining, running, spoken, type Timer } from "../lib/focus";
+import { IceMelt } from "../components/IceMelt";
 import { daySlots } from "../lib/day";
 import { ideasFor } from "../lib/dayview";
 import { presentTitle } from "../lib/present";
@@ -28,7 +28,6 @@ interface Props {
 }
 
 const PHASE_LABEL = { focus: "Focus", short: "Short break", long: "Long break" } as const;
-const RING = 2 * Math.PI * 128;
 
 /** Brown noise, pink noise or rain made in the browser, or your own music. */
 function SoundsCard() {
@@ -116,33 +115,59 @@ function Wave() {
   return <span className="sound-wave" aria-hidden="true"><i /><i /><i /></span>;
 }
 
-/** Your own focus and break minutes. */
-function CustomLengths({ timer, onChange }: { timer: Timer; onChange: (timer: Timer) => void }) {
-  const plan = planOf(timer);
-  const [focusMin, setFocusMin] = useState(String(plan.focus));
-  const [breakMin, setBreakMin] = useState(String(plan.short));
-  useEffect(() => { setFocusMin(String(plan.focus)); setBreakMin(String(plan.short)); }, [plan.focus, plan.short]);
+/**
+ * The clock doubles as the time setting: when the timer is idle, tap it and
+ * type digits like a phone timer. They fill in from the right: 4 5 is 45 min,
+ * 1 3 0 is 1 hr 30 min, anything up to 24 hours. Enter sets it, Escape cancels.
+ */
+function TypedClock({ timer, left, idle, onChange }: {
+  timer: Timer; left: number; idle: boolean; onChange: (timer: Timer) => void;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [digits, setDigits] = useState("");
+  const minutes = fromDigits(digits);
+  const tooLong = digits !== "" && minutes === null && Number(digits) > 0;
 
-  const apply = (f: string, b: string) => {
-    const next = customPlan(Number(f), Number(b));
-    rememberCustom(next);
-    onChange(fresh("custom", timer.itemId, timer.rounds, next));
+  const open = () => { setDigits(""); setEditing(true); };
+  const apply = () => {
+    if (minutes !== null) {
+      const plan = customPlan(minutes);
+      rememberCustom(plan);
+      onChange(fresh("custom", timer.itemId, timer.rounds, plan));
+    }
+    setEditing(false);
   };
-  return (
-    <form className="custom-lengths" onSubmit={(e) => { e.preventDefault(); apply(focusMin, breakMin); }}>
-      <label>
-        <span>Focus</span>
-        <input type="number" inputMode="numeric" min={LIMITS.focus[0]} max={LIMITS.focus[1]} value={focusMin}
-          onChange={(e) => setFocusMin(e.target.value)} onBlur={() => apply(focusMin, breakMin)} aria-label="Focus minutes" />
-        <span className="muted">min</span>
-      </label>
-      <label>
-        <span>Break</span>
-        <input type="number" inputMode="numeric" min={LIMITS.short[0]} max={LIMITS.short[1]} value={breakMin}
-          onChange={(e) => setBreakMin(e.target.value)} onBlur={() => apply(focusMin, breakMin)} aria-label="Break minutes" />
-        <span className="muted">min</span>
-      </label>
-    </form>
+
+  if (editing) {
+    const shown = digits.padStart(4, "0");
+    const typed = digits.length; // the last `typed` of the 4 places are yours
+    const place = (i: number) => <span className={cx(4 - i <= typed ? "is-typed" : undefined)}>{shown[i]}</span>;
+    return (
+      <form className="focus-type" onSubmit={(e) => { e.preventDefault(); apply(); }}>
+        <label className={cx("focus-clock focus-entry mono", tooLong && "is-bad")}>
+          {place(0)}{place(1)}<small>h</small>{place(2)}{place(3)}<small>m</small>
+          <input autoFocus value={digits} inputMode="numeric" pattern="[0-9]*" autoComplete="off"
+            aria-label="Type a focus time: digits fill in from the right, so 1 3 0 is 1 hour 30 minutes"
+            aria-invalid={tooLong} aria-describedby="focus-type-hint"
+            onChange={(e) => setDigits(e.target.value.replace(/\D/g, "").replace(/^0+/, "").slice(0, 4))}
+            onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} onBlur={apply} />
+        </label>
+        <span id="focus-type-hint" className={cx("focus-type-hint", tooLong && "is-bad")} aria-live="polite">
+          {tooLong ? "Up to 24 hours" : minutes ? `${spoken(minutes)} · press Enter` : "Type the time, like 4 5 for 45 min"}
+        </span>
+      </form>
+    );
+  }
+  return idle ? (
+    <>
+      <button className="focus-clock focus-clock-btn mono" onClick={open}
+        aria-label={`${clock(left)}. Tap to type your own time`}>
+        {clock(left)}
+      </button>
+      <span className="focus-type-hint">Tap the time to set your own</span>
+    </>
+  ) : (
+    <b className="focus-clock mono" role="timer" aria-live="off">{clock(left)}</b>
   );
 }
 
@@ -197,12 +222,12 @@ function FocusLog({ items, today, stats, onOpen }: { items: Item[]; today: strin
   );
 }
 
-/** What Axi says, from the timer's real state. */
+/** What Pip says, from the timer's real state. */
 function axiLine(timer: Timer, isRunning: boolean, title: string | null): string {
   if (timer.phase !== "focus") return timer.phase === "long" ? "Long break! You earned it. Go stretch, get a snack." : "Break time. Stand up, drink some water, look away from the screen.";
-  if (isRunning) return title ? `I'll keep time. You focus on “${title}”.` : "You've got this. I'll tell you when it's break time.";
-  if (timer.rounds > 0) return `Nice, that's ${timer.rounds} ${timer.rounds === 1 ? "round" : "rounds"}. Ready for another?`;
-  return "Pick something to work on and press start. I'll keep time.";
+  if (isRunning) return title ? `The ice is melting. You focus on “${title}”.` : "The ice is melting. Keep going until it's gone.";
+  if (timer.rounds > 0) return `Nice, that's ${timer.rounds} ${timer.rounds === 1 ? "round" : "rounds"}. The ice is frozen again. Ready?`;
+  return "Study until the ice melts. Pick something to work on and press start.";
 }
 
 /** Focus: a calm Pomodoro timer, with what you studied and your streak. */
@@ -224,27 +249,25 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
 
   const best = Math.max(1, ...(stats?.days.map((d) => d.minutes) ?? [0]));
   const fill = 1 - left / timer.length;
+  // The ice melts through a focus round and freezes back over the break.
+  const melt = timer.phase === "focus" ? fill : 1 - fill;
 
   return (
     <div className="view focus-v">
       <div className="focus-layout">
         <div className="focus-left">
         <section className={cx("focus-stage", `phase-${timer.phase}`, isRunning && "is-running")}>
-          <div className="focus-ring">
-            <svg viewBox="0 0 300 300" aria-hidden="true">
-              <circle cx="150" cy="150" r="128" className="fr-track" />
-              <circle cx="150" cy="150" r="128" className="fr-fill" strokeDasharray={RING}
-                strokeDashoffset={RING * (1 - fill)} transform="rotate(-90 150 150)" />
-            </svg>
-            <div className="focus-center">
-              <span className="focus-phase">{PHASE_LABEL[timer.phase]}</span>
-              <b className="focus-clock mono" role="timer" aria-live="off">{clock(left)}</b>
-              <span className="focus-rounds" aria-label={`${timer.rounds % preset.every} of ${preset.every} rounds before a long break`}>
-                {Array.from({ length: preset.every }, (_, i) => (
-                  <i key={i} className={cx(i < timer.rounds % preset.every || (timer.phase === "long" && i < preset.every) ? "is-on" : undefined)} />
-                ))}
-              </span>
-            </div>
+          <div className="focus-ice">
+            <IceMelt melt={melt} dripping={isRunning && timer.phase === "focus"} />
+          </div>
+          <div className="focus-center">
+            <span className="focus-phase">{PHASE_LABEL[timer.phase]}</span>
+            <TypedClock timer={timer} left={left} idle={idle} onChange={onChange} />
+            <span className="focus-rounds" aria-label={`${timer.rounds % preset.every} of ${preset.every} rounds before a long break`}>
+              {Array.from({ length: preset.every }, (_, i) => (
+                <i key={i} className={cx(i < timer.rounds % preset.every || (timer.phase === "long" && i < preset.every) ? "is-on" : undefined)} />
+              ))}
+            </span>
           </div>
 
           <div className="focus-controls">
@@ -268,13 +291,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
                 {PRESETS[id].label}
               </button>
             ))}
-            <button role="radio" aria-checked={timer.preset === "custom"} disabled={!idle}
-              className={cx(timer.preset === "custom" && "is-on")}
-              onClick={() => timer.preset !== "custom" && onChange(fresh("custom", timer.itemId, timer.rounds, lastCustom()))}>
-              {timer.preset === "custom" ? preset.label : "Custom"}
-            </button>
           </div>
-          {timer.preset === "custom" && idle && <CustomLengths timer={timer} onChange={onChange} />}
         </section>
 
         <div className="focus-extras">
@@ -284,10 +301,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
         </div>
 
         <aside className="focus-side">
-          <div className="buddy">
-            <Axi mood={timer.phase === "focus" ? (isRunning ? "calm" : "curious") : "happy"} size={84} />
-            <p className="bubble" aria-live="polite">{axiLine(timer, isRunning, chosenTitle)}</p>
-          </div>
+          <p className="bubble is-tip" aria-live="polite">{axiLine(timer, isRunning, chosenTitle)}</p>
 
           <section className="focus-block">
             <h3 className="side-label">Working on</h3>

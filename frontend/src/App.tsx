@@ -8,6 +8,7 @@ import { VIEWS, pathFor, spaceFromPath, viewFromPath, type View } from "./lib/ro
 import { buildSpaces } from "./lib/spaces";
 import { Sidebar } from "./components/Sidebar";
 import { Inspector } from "./components/Inspector";
+import { PipPal } from "./components/PipPal";
 import { CommandPalette } from "./components/CommandPalette";
 import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
@@ -461,6 +462,10 @@ export default function App() {
         onDelete={deleteItem}
         onSpace={(id) => { setOpenId(null); openSpace(id); }}
       />
+      <PipPal items={all} today={today} timer={timer} now={nowMs} onOpen={openItem}
+        onStartFocus={() => { const at = Date.now(); setNowMs(at); setTimer((t) => focus.start(t, at)); }}
+        onPause={() => setTimer((t) => focus.pause(t, Date.now()))}
+        onFocusPage={() => navigate("focus")} />
       <CommandPalette
         onDirections={showMap}
         open={paletteOpen}

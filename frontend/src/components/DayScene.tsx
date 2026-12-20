@@ -1,10 +1,12 @@
-import { Axi } from "./Axi";
 import type { Mood } from "../lib/buddy";
 
-/** Axi's landscape sits behind the greeting. Only the right side carries detail. */
+/**
+ * The landscape behind the greeting. Only the right side carries detail.
+ * Pip floats over the whole app now, so the scene only takes on its mood.
+ */
 export function DayScene({ mood }: { mood: Mood }) {
   return (
-    <div className="day-scene" aria-hidden="true">
+    <div className="day-scene" data-mood={mood} aria-hidden="true">
       <svg viewBox="0 0 920 225" preserveAspectRatio="xMaxYMid slice">
         <defs>
           <linearGradient id="dusk" x2="0" y2="1">
@@ -46,7 +48,6 @@ export function DayScene({ mood }: { mood: Mood }) {
           <use href="#fir" transform="translate(471 128) scale(1.2)"/><use href="#fir" transform="translate(517 144) scale(1.1)"/>
         </g>
       </svg>
-      <Axi size={102} mood={mood}/>
     </div>
   );
 }

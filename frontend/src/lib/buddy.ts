@@ -10,7 +10,7 @@ import type { Item } from "../types";
 import { presentTitle } from "./present";
 import { dayName } from "./time";
 
-export type Mood = "happy" | "calm" | "curious";
+export type Mood = "happy" | "calm" | "curious" | "surprised";
 
 export interface BuddyInput {
   today: string;
