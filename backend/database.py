@@ -45,6 +45,8 @@ def get_db():
 # Tables that gained an owner when PETHS Bulletin went multi-user.
 OWNED_TABLES = ("announcements", "reconciliation_decisions")
 UNCLAIMED = ""  # owner of rows saved before sign-in existed
+# Columns added after a table first shipped: (table, column, SQL type and default).
+ADDED_COLUMNS = (("voice_posts", "audience", "VARCHAR NOT NULL DEFAULT 'everyone'"),)
 
 
 def prepare(bind):
@@ -62,6 +64,9 @@ def prepare(bind):
             conn.execute(text(f"ALTER TABLE {table} RENAME TO {table}_before_users"))
     Base.metadata.create_all(bind=bind)
     with bind.begin() as conn:
+        for table, column, kind in ADDED_COLUMNS:
+            if column not in {c["name"] for c in inspect(conn).get_columns(table)}:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN {column} {kind}"))
         for table in old:
             columns = [c["name"] for c in inspect(conn).get_columns(f"{table}_before_users")]
             names = ", ".join(columns)

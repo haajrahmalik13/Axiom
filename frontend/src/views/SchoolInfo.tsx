@@ -1,68 +1,192 @@
-import { Icon, type IconName } from "../components/Icon";
+import { useEffect, useState } from "react";
+import { Icon } from "../components/Icon";
+import { cx } from "../components/ui";
+import { daysBetween, formatTime, fromISO } from "../lib/time";
+import {
+  BELLS, BOOKING, COUNCIL, COUNSELLORS, DATES, LIBRARY, SCHOOL, SITE,
+  bellNow, counsellorFor, isSchoolDay, nextDayOff, nextSchoolDay, offOn, searchStaff,
+} from "../lib/schoolInfo";
 import "../styles/voice.css";
 
-// Facts copied from the school's public website, https://trudeau-hs.yrdsb.ca/ (checked Dec 2026).
-// Staff are linked, never copied: the school keeps its own directory up to date.
-const SITE = "https://trudeau-hs.yrdsb.ca";
-const LINKS: { icon: IconName; name: string; what: string; url: string }[] = [
-  { icon: "person", name: "Our staff", what: "The school’s own staff page, kept up to date by PETHS", url: `${SITE}/about-us/our-staff` },
-  { icon: "heart", name: "Guidance", what: "Course selection, post-secondary plans and someone to talk to", url: `${SITE}/guidance` },
-  { icon: "book", name: "Library", what: "Hours, research databases and borrowing", url: `${SITE}/library` },
-  { icon: "calendar", name: "School calendar", what: "PA days, events and the school’s Google Calendar", url: `${SITE}/calendar` },
-  { icon: "spaces", name: "School council", what: "Parents, students and staff working on school life", url: `${SITE}/school-council` },
-  { icon: "flag", name: "YRDSB school year", what: "Board-wide holidays, breaks and exam days", url: "https://www2.yrdsb.ca/school-year-calendar" },
-];
+const short = (iso: string) => fromISO(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+const range = (from: string, to?: string) => to ? `${short(from)} – ${short(to)}` : short(from);
+const tel = (phone: string, ext?: string) => `tel:+1${phone.replace(/\D/g, "")}${ext ? "," + ext : ""}`;
 
-export function SchoolInfo({ onMap }: { onMap: () => void }) {
+function useMinutes() {
+  const read = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const [now, setNow] = useState(read);
+  useEffect(() => { const t = window.setInterval(() => setNow(read()), 30_000); return () => window.clearInterval(t); }, []);
+  return now;
+}
+
+export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void }) {
+  const minutes = useMinutes();
+  const schoolToday = isSchoolDay(today);
+  const bell = bellNow(minutes);
+  const off = offOn(today);
+  const back = schoolToday ? null : nextSchoolDay(today);
+  const dayOff = nextDayOff(today);
+  const libraryOpen = schoolToday && minutes >= LIBRARY.open && minutes < LIBRARY.close;
+
+  let status: { big: string; small: string };
+  if (!schoolToday) {
+    status = { big: off ? off.name : "No school today", small: back ? `Back ${daysBetween(today, back) === 1 ? "tomorrow" : short(back)}` : "See you next school year" };
+  } else if (bell.now !== null) {
+    const b = BELLS[bell.now];
+    status = { big: b.name, small: `Ends at ${formatTime(b.end)}` };
+  } else if (bell.next !== null) {
+    const b = BELLS[bell.next];
+    status = { big: minutes < BELLS[0].start ? "Before school" : "Between classes", small: `${b.name} starts at ${formatTime(b.start)}` };
+  } else {
+    status = { big: "School’s out", small: "The day ended at 2:50 PM" };
+  }
+
   return (
     <div className="view school-info">
-      <header className="voice-head">
-        <div>
-          <span className="voice-eyebrow"><Icon name="building" size={15} />School info</span>
-          <h1 className="display">Pierre Elliott Trudeau High School</h1>
-          <p>The basics, in one place. Everything here comes from the school’s public website.</p>
+      <header className="si-head">
+        <span className="voice-eyebrow"><Icon name="building" size={15} />School info</span>
+        <h1 className="display">{SCHOOL.name}</h1>
+        <p>{SCHOOL.address} · {SCHOOL.grades}</p>
+        <div className="si-actions">
+          <button className="btn" onClick={onMap}><Icon name="map" size={15} />School map</button>
+          <a className="btn" href={tel(SCHOOL.phones[0])}><Icon name="bell" size={15} />Call the office</a>
         </div>
       </header>
 
-      <div className="si-grid">
-        <section className="si-card si-where">
-          <span className="si-label">Address</span>
-          <b>90 Bur Oak Ave.<br />Markham ON, L6C 2E6</b>
-          <div className="si-actions">
-            <button className="btn" onClick={onMap}><Icon name="map" size={15} />School map</button>
-            <a className="btn" href="https://www.google.com/maps/search/?api=1&query=90+Bur+Oak+Ave+Markham+ON+L6C+2E6" target="_blank" rel="noreferrer"><Icon name="locate" size={15} />Directions</a>
-          </div>
-        </section>
+      <div className="si-now">
+        <div><span>Right now</span><b>{status.big}</b><small>{status.small}</small></div>
+        <div><span>Library</span><b>{libraryOpen ? "Open" : "Closed"}</b><small>{LIBRARY.hours}</small></div>
+        <div>
+          <span>Next day off</span>
+          <b>{dayOff ? dayOff.name : "Summer"}</b>
+          <small>{dayOff ? range(dayOff.from, dayOff.to) : "After June 28"}</small>
+        </div>
+      </div>
+
+      <div className="si-cols">
         <section className="si-card">
-          <span className="si-label">Main office</span>
-          <a className="si-big" href="tel:+19058872216">905-887-2216</a>
-          <a className="si-alt" href="tel:+16477957555">or 647-795-7555</a>
+          <h2><Icon name="clock" size={17} />Bell schedule</h2>
+          <ol className="si-bells">
+            {BELLS.map((b, i) => (
+              <li key={b.name} className={cx(schoolToday && bell.now === i && "is-now")}>
+                <b>{b.name}</b>
+                <span className="mono">{formatTime(b.start)} – {formatTime(b.end)}</span>
+                {b.lunch && <small>{b.lunch}</small>}
+              </li>
+            ))}
+          </ol>
+          <p className="si-note">Bell times 8:10 AM to 2:50 PM. Lunch numbers are as listed on the school’s timetable.</p>
         </section>
-        <section className="si-card si-absent">
-          <span className="si-label">Away today?</span>
-          <a className="si-big" href="tel:+19058872216,190">905-887-2216 <small>ext. 190</small></a>
-          <p>The attendance line. For 3 or more days away, the Main Office has an Extended Absences Form.</p>
+
+        <section className="si-card">
+          <h2><Icon name="bell" size={17} />Contact</h2>
+          <dl className="si-facts">
+            <div><dt>Main office</dt><dd><a href={tel(SCHOOL.phones[0])}>{SCHOOL.phones[0]}</a> or <a href={tel(SCHOOL.phones[1])}>{SCHOOL.phones[1]}</a></dd></div>
+            <div><dt>Away today?</dt><dd><a href={tel(SCHOOL.attendance.phone, SCHOOL.attendance.ext)}>{SCHOOL.attendance.phone}, ext. {SCHOOL.attendance.ext}</a><small>The attendance line. Away 3 or more days? Ask the main office for an Extended Absences Form.</small></dd></div>
+            <div><dt>Email</dt><dd><a href={`mailto:${SCHOOL.email}`}>{SCHOOL.email}</a></dd></div>
+            <div><dt>Principal</dt><dd>{SCHOOL.principal}</dd></div>
+            <div><dt>Vice-principals</dt><dd>{SCHOOL.vicePrincipals.join(", ")}</dd></div>
+          </dl>
         </section>
-        <section className="si-card si-bell">
-          <span className="si-label">School day</span>
-          <div className="si-times"><b>8:10</b><span>AM</span><i /><b>2:50</b><span>PM</span></div>
-          <p>Bell times as listed on the school website.</p>
+
+        <Guidance />
+
+        <section className="si-card">
+          <h2><Icon name="book" size={17} />Library</h2>
+          <p className="si-lead">{LIBRARY.hours}</p>
+          <p className="si-people">{LIBRARY.staff.map(([n, r]) => <span key={n}><b>{n}</b> {r}</span>)}</p>
+          <ul className="si-list">{LIBRARY.facts.map((f) => <li key={f}>{f}</li>)}</ul>
+          <p className="si-note">Library Google Classroom code: <b className="mono">{LIBRARY.classroom}</b></p>
+        </section>
+
+        <section className="si-card">
+          <h2><Icon name="calendar" size={17} />School year 2026–27</h2>
+          <ol className="si-dates">
+            {DATES.map((d) => {
+              const past = (d.to ?? d.from) < today;
+              const now = today >= d.from && today <= (d.to ?? d.from);
+              return (
+                <li key={d.from} className={cx(past && "is-past", now && "is-now", !d.off && "is-school")}>
+                  <span>{range(d.from, d.to)}</span><b>{d.name}</b>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="si-note">From the YRDSB calendar for secondary schools. No school on PA days, holidays and breaks.</p>
+        </section>
+
+        <section className="si-card">
+          <h2><Icon name="spaces" size={17} />School council</h2>
+          <p>{COUNCIL.about}</p>
+          <ul className="si-chips">
+            {COUNCIL.meetings.map((m) => <li key={m} className={cx(m < today && "is-past")}>{short(m)}</li>)}
+          </ul>
+          <p className="si-note">Want to get involved? Email <a href={`mailto:${COUNCIL.email}`}>{COUNCIL.email}</a>.</p>
         </section>
       </div>
 
-      <h2 className="si-h2">Official pages</h2>
-      <ul className="si-links">
-        {LINKS.map((l) => (
-          <li key={l.url}>
-            <a href={l.url} target="_blank" rel="noopener noreferrer">
-              <span className="si-icon"><Icon name={l.icon} size={18} /></span>
-              <span><b>{l.name}</b><small>{l.what}</small></span>
-              <Icon name="external" size={15} />
-            </a>
-          </li>
-        ))}
-      </ul>
-      <p className="voice-fine">Something out of date? The school website is always the final word: <a href={SITE} target="_blank" rel="noreferrer">trudeau-hs.yrdsb.ca</a>. A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.</p>
+      <Staff />
+
+      <p className="voice-fine">
+        From the school’s website, <a href={SITE} target="_blank" rel="noreferrer">trudeau-hs.yrdsb.ca</a>, and the YRDSB school-year calendar, December 2026. If something here disagrees with the school, the school is right.
+        A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.
+      </p>
     </div>
+  );
+}
+
+function Guidance() {
+  const [last, setLast] = useState("");
+  const [first, setFirst] = useState("");
+  const found = counsellorFor(last, first);
+  return (
+    <section className="si-card si-guidance">
+      <h2><Icon name="heart" size={17} />Guidance</h2>
+      <p>Course selection, post-secondary and career plans, scholarships, study habits, and someone to talk to.</p>
+      <div className="si-find">
+        <label><span>Your last name</span><input value={last} onChange={(e) => setLast(e.target.value)} placeholder="e.g. Chen" autoComplete="off" /></label>
+        {found === "initial" && <label><span>First initial</span><input value={first} maxLength={1} onChange={(e) => setFirst(e.target.value)} placeholder="e.g. M" autoComplete="off" /></label>}
+      </div>
+      {found && found !== "initial" ? (
+        <p className="si-match" role="status">Your counsellor is <b>{found.name}</b> <small>(last names {found.range})</small></p>
+      ) : found === "initial" ? (
+        <p className="si-match is-wait" role="status">Students named {last.trim()} are split by first initial.</p>
+      ) : (
+        <ul className="si-ranges">{COUNSELLORS.map((c) => <li key={c.name}><b>{c.name}</b><span>{c.range}</span></li>)}</ul>
+      )}
+      <h3>Book an appointment</h3>
+      <ol className="si-steps">{BOOKING.map((s) => <li key={s}>{s}</li>)}</ol>
+    </section>
+  );
+}
+
+function Staff() {
+  const [query, setQuery] = useState("");
+  const results = searchStaff(query);
+  const total = results.reduce((n, d) => n + d.people.length, 0);
+  return (
+    <section className="si-staff">
+      <div className="si-staff-head">
+        <h2>Staff</h2>
+        <label className="si-search">
+          <Icon name="search" size={16} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search a name or subject" aria-label="Search staff" />
+        </label>
+      </div>
+      {query && <p className="si-note">{total ? `${total} ${total === 1 ? "match" : "matches"}` : "No one matches. Try a last name or a subject like “Math”."}</p>}
+      <div className="si-depts">
+        {results.map((d) => (
+          <div key={d.dept} className="si-dept">
+            <h3>{d.dept}</h3>
+            <ul>
+              {d.people.map(([name, role]) => (
+                <li key={name}><b>{name}</b>{role && <small>{role}</small>}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="si-note">As listed on each department’s page. Modern Languages and Literacy don’t list their teachers.</p>
+    </section>
   );
 }

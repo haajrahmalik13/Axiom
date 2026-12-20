@@ -194,3 +194,44 @@ def test_deleting_an_account_removes_its_posts_and_likes(as_user, db, monkeypatc
 def test_old_posts_leave_the_board():
     assert voice.SHOW_DAYS == 7
     assert date.fromisoformat(DAY)  # the feed shows the last week of the student's own dates
+
+
+def test_posts_say_who_they_are_for(as_user, db):
+    made = as_user(1).post("/voice", json={"text": "Could the library stay open until 4 on Fridays?",
+                                           "kind": "idea", "audience": "library", "day": DAY})
+    assert made.status_code == 201
+    seen = as_user(2).get("/voice", params={"today": DAY}).json()["posts"][0]
+    assert seen["audience"] == "library" and seen["kind"] == "idea" and seen["answers"] == []
+    assert as_user(1).post("/voice", json={"text": "Hello there everyone", "kind": "kind", "day": DAY}).status_code == 422
+
+
+def test_students_can_answer_questions(as_user, db):
+    send(as_user(1), "When do course selections open for next year?", kind="question")
+    question = db.query(VoicePost).one().id
+    reply = as_user(2).post(f"/voice/{question}/answers", json={"text": "Guidance said early January, check TeachAssist.", "day": DAY})
+    assert reply.status_code == 201
+    answers = as_user(1).get("/voice", params={"today": DAY}).json()["posts"][0]["answers"]
+    assert [a["text"] for a in answers] == ["Guidance said early January, check TeachAssist."]
+    assert answers[0]["mine"] is False  # never says who answered
+    assert as_user(2).get("/voice", params={"today": DAY}).json()["posts"][0]["answers"][0]["mine"] is True
+    # Answers are checked like posts.
+    as_user.claude.__init__(verdict="block", reason="unkind", tip="Try saying it kindly.")
+    blocked = as_user(3).post(f"/voice/{question}/answers", json={"text": "Obviously, everyone knows that already", "day": DAY})
+    assert blocked.status_code == 422 and blocked.json()["tip"] == "Try saying it kindly."
+    # Only questions take answers, and only the author can delete an answer.
+    as_user.claude.__init__()
+    send(as_user(4), "Could we get more benches outside the front doors?")
+    idea = [p.id for p in db.query(VoicePost) if p.kind == "idea"][0]
+    assert as_user(2).post(f"/voice/{idea}/answers", json={"text": "Agreed, that would help.", "day": DAY}).status_code == 400
+    answer_id = answers[0]["id"]
+    assert as_user(3).delete(f"/voice/answers/{answer_id}").status_code == 404
+    assert as_user(2).delete(f"/voice/answers/{answer_id}").json() == {"deleted": True}
+
+
+def test_three_reports_hide_an_answer(as_user, db):
+    send(as_user(1), "Is the cafeteria open during exams?", kind="question")
+    question = db.query(VoicePost).one().id
+    answer_id = as_user(2).post(f"/voice/{question}/answers", json={"text": "Yes, at lunch only.", "day": DAY}).json()["id"]
+    for n in (3, 4, 5):
+        as_user(n).post(f"/voice/answers/{answer_id}/report")
+    assert as_user(1).get("/voice", params={"today": DAY}).json()["posts"][0]["answers"] == []

@@ -109,7 +109,23 @@ class VoicePost(Base):
     id = Column(String, primary_key=True)
     user_id = Column(String, nullable=False, index=True)
     day = Column(String, nullable=False, index=True)   # the author's local date
-    kind = Column(String, nullable=False)              # idea | question | kind | app
+    kind = Column(String, nullable=False)              # idea | question | fix
+    audience = Column(String, nullable=False, default="everyone")  # who it's for (voice.AUDIENCES)
+    text = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)
+    reports = Column(Integer, nullable=False, default=0)
+    hidden = Column(Integer, nullable=False, default=0)
+
+
+class VoiceAnswer(Base):
+    """A student's answer to a question on the board. Checked like a post, and
+    anonymous the same way: user_id is never shown to other students."""
+    __tablename__ = "voice_answers"
+
+    id = Column(String, primary_key=True)
+    post_id = Column(String, nullable=False, index=True)
+    user_id = Column(String, nullable=False, index=True)
+    day = Column(String, nullable=False)
     text = Column(String, nullable=False)
     created_at = Column(String, nullable=False)
     reports = Column(Integer, nullable=False, default=0)

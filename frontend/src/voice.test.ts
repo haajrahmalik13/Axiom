@@ -22,7 +22,7 @@ describe("posting to Student Voice", () => {
 
   it("flags posts that need support resources", async () => {
     reply(422, { posted: false, reason: "distress", tip: "Kids Help Phone…", support: true });
-    const error = await api.voicePost("i can't do this anymore", "kind", "2026-12-20").catch((e) => e);
+    const error = await api.voicePost("i can't do this anymore", "question", "2026-12-20").catch((e) => e);
     expect(error.support).toBe(true);
   });
 
@@ -31,5 +31,14 @@ describe("posting to Student Voice", () => {
     await expect(api.voicePost("hello there", "idea", "2026-12-20")).rejects.toThrow("3 times a day");
     reply(503, { detail: "Posting is paused right now." });
     await expect(api.voicePost("hello there", "idea", "2026-12-20")).rejects.not.toBeInstanceOf(VoiceBlocked);
+  });
+
+  it("sends who a post is for, and checks answers the same way", async () => {
+    const sent = vi.fn(async (_url: string, _init: RequestInit) => new Response(JSON.stringify({ posted: true, id: "p" }), { status: 201 }));
+    vi.stubGlobal("fetch", sent);
+    await api.voicePost("A water fountain on floor 2 is broken", "fix", "2026-12-20", "office");
+    expect(JSON.parse(sent.mock.calls[0][1].body as string)).toMatchObject({ kind: "fix", audience: "office" });
+    reply(422, { posted: false, reason: "unkind", tip: "Try saying it kindly.", support: false });
+    await expect(api.voiceAnswer("p", "whatever", "2026-12-20")).rejects.toBeInstanceOf(VoiceBlocked);
   });
 });

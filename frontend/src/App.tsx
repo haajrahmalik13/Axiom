@@ -447,7 +447,7 @@ export default function App() {
           <Study key={studyCourse} {...shared} clock={{timer, now: nowMs, onChange: t => { setNowMs(Date.now()); setTimer(t); }}} initialCourse={studyCourse} onFocus={focusOn} onAddTasks={addTasks} />
         </Suspense>}
         {view === "voice" && <Voice today={today} />}
-        {view === "school" && <SchoolInfo onMap={() => navigate("map")} />}
+        {view === "school" && <SchoolInfo today={today} onMap={() => navigate("map")} />}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={showCalendar} onDirections={showMap} onAdd={setComposer} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}

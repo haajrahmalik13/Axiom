@@ -108,12 +108,20 @@ export const api = {
   voiceLike: (id: string) => request<{ liked: boolean }>(`/voice/${encodeURIComponent(id)}/like`, { method: "POST" }),
   voiceReport: (id: string) => request<{ reported: boolean }>(`/voice/${encodeURIComponent(id)}/report`, { method: "POST" }),
   voiceDelete: (id: string) => request<{ deleted: boolean }>(`/voice/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  voiceAnswer: (postId: string, text: string, day: string) => checkedPost(`/voice/${encodeURIComponent(postId)}/answers`, { text, day }),
+  voiceAnswerReport: (id: string) => request<{ reported: boolean }>(`/voice/answers/${encodeURIComponent(id)}/report`, { method: "POST" }),
+  voiceAnswerDelete: (id: string) => request<{ deleted: boolean }>(`/voice/answers/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 // Student Voice ------------------------------------------------------------------
 
-export type VoiceKind = "idea" | "question" | "kind" | "app";
-export interface VoicePost { id: string; kind: VoiceKind; text: string; day: string; created_at: string; likes: number; liked: boolean; mine: boolean }
+export type VoiceKind = "idea" | "fix" | "question";
+export type VoiceAudience = "everyone" | "teachers" | "office" | "guidance" | "library" | "clubs";
+export interface VoiceAnswer { id: string; text: string; day: string; mine: boolean }
+export interface VoicePost {
+  id: string; kind: VoiceKind; audience: VoiceAudience; text: string; day: string; created_at: string;
+  likes: number; liked: boolean; mine: boolean; answers: VoiceAnswer[];
+}
 export interface VoiceFeed { posts: VoicePost[]; left_today: number; per_day: number; max_chars: number }
 /** A post that wasn't allowed: a friendly tip, and whether to show support resources. */
 export class VoiceBlocked extends Error {
@@ -121,10 +129,14 @@ export class VoiceBlocked extends Error {
 }
 
 /** Every post is checked before it appears. A block is an answer (422), not a failure. */
-async function voicePost(text: string, kind: VoiceKind, day: string): Promise<{ id: string }> {
+function voicePost(text: string, kind: VoiceKind, day: string, audience: VoiceAudience = "everyone"): Promise<{ id: string }> {
+  return checkedPost("/voice", { text, kind, audience, day });
+}
+
+async function checkedPost(path: string, payload: object): Promise<{ id: string }> {
   let response: Response;
   try {
-    response = await fetch(BASE + "/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind, day }) });
+    response = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
   } catch {
     throw new ServerUnreachable("Can't reach the PETHS Bulletin server.");
   }

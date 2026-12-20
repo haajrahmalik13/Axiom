@@ -751,6 +751,52 @@ def _voice_post(db, post_id: str):
     return found
 
 
+@app.post("/voice/{post_id}/answers", status_code=201)
+def voice_answer(post_id: str, data: voice.AnswerIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    found = _voice_post(db, post_id)
+    if found.kind != "question":
+        raise HTTPException(400, "Only questions can be answered.")
+    try:
+        record, verdict = voice.answer(db, user.id, found, data)
+    except voice.TooMany as exc:
+        raise HTTPException(429, str(exc))
+    except voice.CheckUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    if record is None:
+        return JSONResponse({"posted": False, "reason": verdict.reason, "tip": verdict.tip,
+                             "support": verdict.support}, status_code=422)
+    return {"posted": True, "id": record.id}
+
+
+def _voice_answer(db, answer_id: str):
+    from backend.models import VoiceAnswer
+    found = db.get(VoiceAnswer, answer_id)
+    if not found or found.hidden:
+        raise HTTPException(404, "Answer not found")
+    return found
+
+
+@app.post("/voice/answers/{answer_id}/report")
+def voice_answer_report(answer_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    found = _voice_answer(db, answer_id)
+    if found.user_id == user.id:
+        raise HTTPException(400, "You can delete your own answer instead.")
+    voice.report(db, user.id, found)
+    return {"reported": True}
+
+
+@app.delete("/voice/answers/{answer_id}")
+def voice_answer_delete(answer_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.models import VoiceReport
+    found = _voice_answer(db, answer_id)
+    if found.user_id != user.id:
+        raise HTTPException(404, "Answer not found")
+    db.query(VoiceReport).filter(VoiceReport.post_id == answer_id).delete()
+    db.delete(found)
+    db.commit()
+    return {"deleted": True}
+
+
 @app.post("/voice/{post_id}/like")
 def voice_like(post_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
     _voice_post(db, post_id)
@@ -768,10 +814,11 @@ def voice_report(post_id: str, user: User = Depends(current_user), db: Session =
 
 @app.delete("/voice/{post_id}")
 def voice_delete(post_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    from backend.models import VoiceLike, VoicePost, VoiceReport
+    from backend.models import VoiceAnswer, VoiceLike, VoicePost, VoiceReport
     found = db.get(VoicePost, post_id)
     if not found or found.user_id != user.id:
         raise HTTPException(404, "Post not found")
+    db.query(VoiceAnswer).filter(VoiceAnswer.post_id == post_id).delete()
     db.query(VoiceLike).filter(VoiceLike.post_id == post_id).delete()
     db.query(VoiceReport).filter(VoiceReport.post_id == post_id).delete()
     db.delete(found)

@@ -12,7 +12,7 @@ export const VIEWS: { id: View; label: string; short?: string; icon: IconName; k
   { id: "reconcile", label: "Updates", icon: "merge", key: "8", blurb: "When two messages disagree", group: "Home" },
   { id: "spaces", label: "Classes & clubs", icon: "spaces", key: "3", blurb: "A page for each class, club and team", group: "School" },
   { id: "horizon", label: "At Trudeau", short: "Trudeau", icon: "horizon", key: "7", blurb: "Clubs, school events and opportunities", group: "School" },
-  { id: "voice", label: "Student Voice", short: "Voice", icon: "heart", key: "v", blurb: "Anonymous ideas, questions and kind words from students", group: "School" },
+  { id: "voice", label: "Student Voice", short: "Voice", icon: "heart", key: "v", blurb: "Anonymous suggestions for the school, and questions other students can answer", group: "School" },
   { id: "school", label: "School info", short: "Info", icon: "building", key: "i", blurb: "Address, phone, bell times, staff and office links", group: "School" },
   { id: "map", label: "School map", short: "Map", icon: "map", key: "9", blurb: "Find a room and get walking directions", group: "School" },
   { id: "study", label: "Study Hub", short: "Study", icon: "book", key: "0", blurb: "Flashcards, practice and a study plan for each class", group: "Study" },
