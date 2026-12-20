@@ -14,7 +14,7 @@ from backend.database import engine, get_db, lock_down, prepare
 from backend.models import AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
-from backend import accounts, ai_client, ai_usage, cards, focus, google_auth, privacy, school_feed, study, tasks
+from backend import accounts, ai_client, ai_usage, cards, focus, google_auth, privacy, school_feed, study, tasks, voice
 from backend import google_calendar as google_calendar_api
 from backend.accounts import current_user
 from backend.sync import SOURCES as SYNC_SOURCES, sync_all, reanalyze
@@ -223,6 +223,8 @@ def my_data(user: User = Depends(current_user), db: Session = Depends(get_db)):
             counts["sent_to_claude"] += 1
     counts["flashcards"] = db.query(StudyCard).filter(StudyCard.user_id == user.id).count()
     counts["focus_sessions"] = db.query(FocusSession).filter(FocusSession.user_id == user.id).count()
+    from backend.models import VoicePost
+    counts["voice_posts"] = db.query(VoicePost).filter(VoicePost.user_id == user.id).count()
     return {"profile": {"name": user.name, "email": user.email, "picture_saved": bool(user.picture)},
             **counts}
 
@@ -719,6 +721,63 @@ def focus_summary(day: date, user: User = Depends(current_user), db: Session = D
 
 
 # Public school information: TSAC's club list and the school calendar
+
+# Student Voice: the school bulletin board (backend/voice.py)
+
+@app.get("/voice")
+def voice_feed(today: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return voice.feed(db, user.id, today)
+
+
+@app.post("/voice", status_code=201)
+def voice_post(data: voice.PostIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    try:
+        record, verdict = voice.post(db, user.id, data)
+    except voice.TooMany as exc:
+        raise HTTPException(429, str(exc))
+    except voice.CheckUnavailable as exc:
+        raise HTTPException(503, str(exc))
+    if record is None:
+        return JSONResponse({"posted": False, "reason": verdict.reason, "tip": verdict.tip,
+                             "support": verdict.support}, status_code=422)
+    return {"posted": True, "id": record.id}
+
+
+def _voice_post(db, post_id: str):
+    from backend.models import VoicePost
+    found = db.get(VoicePost, post_id)
+    if not found or found.hidden:
+        raise HTTPException(404, "Post not found")
+    return found
+
+
+@app.post("/voice/{post_id}/like")
+def voice_like(post_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    _voice_post(db, post_id)
+    return {"liked": voice.toggle_like(db, user.id, post_id)}
+
+
+@app.post("/voice/{post_id}/report")
+def voice_report(post_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    found = _voice_post(db, post_id)
+    if found.user_id == user.id:
+        raise HTTPException(400, "You can delete your own post instead.")
+    voice.report(db, user.id, found)
+    return {"reported": True}
+
+
+@app.delete("/voice/{post_id}")
+def voice_delete(post_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    from backend.models import VoiceLike, VoicePost, VoiceReport
+    found = db.get(VoicePost, post_id)
+    if not found or found.user_id != user.id:
+        raise HTTPException(404, "Post not found")
+    db.query(VoiceLike).filter(VoiceLike.post_id == post_id).delete()
+    db.query(VoiceReport).filter(VoiceReport.post_id == post_id).delete()
+    db.delete(found)
+    db.commit()
+    return {"deleted": True}
+
 
 @app.get("/school/clubs")
 def school_clubs(user: User = Depends(current_user)):

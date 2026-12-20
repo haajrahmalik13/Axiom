@@ -139,6 +139,8 @@ def delete_account(db: Session, user: User) -> dict:
                         ("focus_sessions", FocusSession), ("study_cards", StudyCard), ("study_days", StudyDay),
                         ("sessions", SessionRecord)):
         counts[name] = db.query(table).filter(table.user_id == user.id).delete()
+    from backend import voice  # imported here: voice imports models, accounts is imported early
+    counts["voice_posts"] = voice.forget(db, user.id)
     db.delete(user)
     db.commit()
     counts["google_access_revoked"] = google_auth.revoke(token)

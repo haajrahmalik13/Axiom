@@ -98,3 +98,34 @@ class StudyDay(Base):
     day = Column(String, primary_key=True)              # the student's local date, YYYY-MM-DD
     reviews = Column(Integer, nullable=False, default=0)
     right = Column(Integer, nullable=False, default=0)
+
+
+class VoicePost(Base):
+    """A Student Voice post that passed the safety check (backend/voice.py).
+    user_id is kept so students can delete their own posts and so account
+    deletion removes them; it is never shown to other students."""
+    __tablename__ = "voice_posts"
+
+    id = Column(String, primary_key=True)
+    user_id = Column(String, nullable=False, index=True)
+    day = Column(String, nullable=False, index=True)   # the author's local date
+    kind = Column(String, nullable=False)              # idea | question | kind | app
+    text = Column(String, nullable=False)
+    created_at = Column(String, nullable=False)
+    reports = Column(Integer, nullable=False, default=0)
+    hidden = Column(Integer, nullable=False, default=0)
+
+
+class VoiceLike(Base):
+    __tablename__ = "voice_likes"
+
+    user_id = Column(String, primary_key=True)
+    post_id = Column(String, primary_key=True, index=True)
+
+
+class VoiceReport(Base):
+    __tablename__ = "voice_reports"
+
+    user_id = Column(String, primary_key=True)
+    post_id = Column(String, primary_key=True, index=True)
+    reported_at = Column(String, nullable=False)

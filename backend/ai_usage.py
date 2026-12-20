@@ -14,7 +14,7 @@ LEDGER = DIRECTORY / "ai-usage.db"
 LIMITS = {
     feature: max(0, int(os.getenv(f"AXIOM_MAX_{feature.upper()}_PER_DAY", default)))
     for feature, default in {"quiz": 10, "challenge": 1, "cards": 12, "resources": 2, "analysis": 50,
-                             "solve": 8, "explain": 20}.items()
+                             "solve": 8, "explain": 20, "voice": 60}.items()
 }
 
 
