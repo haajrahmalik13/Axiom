@@ -66,7 +66,7 @@ export function CommandPalette({ open, items, today, connected, onClose, onDirec
         icon: "plus", run: onAdd,
       },
       {
-        kind: "command", id: "sign-out", label: "Sign out", hint: "Leave YR Bulletin on this device",
+        kind: "command", id: "sign-out", label: "Sign out", hint: "Leave PETHS Bulletin on this device",
         icon: "person", run: onSignOut,
       },
     ];

@@ -30,7 +30,7 @@ def invited(email: str) -> bool:
 
     AXIOM_ALLOWED_EMAILS is a comma-separated list of addresses, or "@domain"
     entries for a whole domain. Unset means anyone may sign in on your own
-    computer, and nobody once YR Bulletin is hosted: a hosted copy must list exactly
+    computer, and nobody once PETHS Bulletin is hosted: a hosted copy must list exactly
     who is allowed in.
     """
     raw = os.getenv("AXIOM_ALLOWED_EMAILS", "").strip()
@@ -55,7 +55,7 @@ def sign_in(db: Session, identity: dict, token_json: str) -> str:
     """Create or update the student's account and start a session.
 
     Returns the cookie value. identity is Google's verified sub/email/name.
-    The profile picture isn't kept: YR Bulletin shows an initial instead.
+    The profile picture isn't kept: PETHS Bulletin shows an initial instead.
     """
     user = db.get(User, identity["sub"])
     now = _now().isoformat()
@@ -129,7 +129,7 @@ def pair_device(db: Session, code: str) -> str:
 
 
 def delete_account(db: Session, user: User) -> dict:
-    """Erase everything YR Bulletin keeps for this student and cancel Google access.
+    """Erase everything PETHS Bulletin keeps for this student and cancel Google access.
 
     Rows go first, so a failed call to Google never leaves data behind.
     """

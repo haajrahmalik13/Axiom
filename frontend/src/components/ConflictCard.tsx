@@ -51,10 +51,10 @@ function Side({ side, isNew, today, onOpen }: { side: ProposalSide; isNew: boole
   );
 }
 
-/** One plain sentence on why YR Bulletin suggests what it suggests. */
+/** One plain sentence on why PETHS Bulletin suggests what it suggests. */
 function verdict(p: Proposal): string {
   if (p.kind === "duplicate") return "Both messages give the same date, so they're probably one task.";
-  if (!p.recommended) return "Neither message says it's a correction, so YR Bulletin won't guess. Check with the sender if you're unsure.";
+  if (!p.recommended) return "Neither message says it's a correction, so PETHS Bulletin won't guess. Check with the sender if you're unsure.";
   const signal = p.reasons.find((r) => r.startsWith("Newer message says"));
   const word = signal?.match(/“(.+)”/)?.[1];
   return word ? `The newer message says it was ${word}.` : "The newer message says the details changed.";
@@ -134,7 +134,7 @@ export function ConflictCard({ proposal: p, today, busy, example, onDecide, onOp
 
       <button className="conflict-why-toggle" onClick={() => setWhyOpen(!whyOpen)} aria-expanded={whyOpen}>
         <Icon name="chevron" size={14} className={whyOpen ? "flip" : undefined} />
-        Why YR Bulletin matched these
+        Why PETHS Bulletin matched these
       </button>
       {whyOpen && (
         <div className="conflict-why">
@@ -145,7 +145,7 @@ export function ConflictCard({ proposal: p, today, busy, example, onDecide, onOp
             <Signal label="Same course or sender" value={p.signals.origin ? 1 : 0} weight="×0.2" />
           </div>
           <p className="muted small">
-            Match score {Math.round(p.score * 100)}%. YR Bulletin only pairs messages above 45%.
+            Match score {Math.round(p.score * 100)}%. PETHS Bulletin only pairs messages above 45%.
             Rare words count more than common ones, so “physics” says more than “report”.
           </p>
         </div>

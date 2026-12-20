@@ -26,7 +26,7 @@ REDIRECT_URI = os.getenv(
     "AXIOM_REDIRECT_URI", "http://localhost:8000/auth/google/callback"
 )
 
-# Who you are (openid, email, profile), plus read-only access: YR Bulletin never
+# Who you are (openid, email, profile), plus read-only access: PETHS Bulletin never
 # changes anything in Classroom or Gmail.
 SCOPES = [
     "openid",
@@ -53,7 +53,7 @@ _SCHOOL_BLOCK_SIGNS = ("admin_policy_enforced", "restricted by your administrato
 
 
 def blocked_by_school(message) -> bool:
-    """Is this Google error the school's admin blocking YR Bulletin?"""
+    """Is this Google error the school's admin blocking PETHS Bulletin?"""
     text = str(message or "").lower()
     return any(sign.lower() in text for sign in _SCHOOL_BLOCK_SIGNS)
 
@@ -134,7 +134,7 @@ def finish_authorization(authorization_response, state):
 
 
 def _with_granted_scopes(creds, granted):
-    """Keep what Google actually granted, not what YR Bulletin asked for.
+    """Keep what Google actually granted, not what PETHS Bulletin asked for.
 
     Refreshing a token asks for its scopes again, and asking for one the
     student unticked fails, which would sign them out of everything.
@@ -179,10 +179,10 @@ REVOKE_URL = "https://oauth2.googleapis.com/revoke"
 
 
 def revoke(token_json) -> bool:
-    """Ask Google to cancel YR Bulletin's access. Best effort: True if Google agreed.
+    """Ask Google to cancel PETHS Bulletin's access. Best effort: True if Google agreed.
 
     Revoking the refresh token also ends every access token made from it, and
-    removes YR Bulletin from the student's "Third-party apps" list in their Google account.
+    removes PETHS Bulletin from the student's "Third-party apps" list in their Google account.
     """
     if not token_json:
         return False

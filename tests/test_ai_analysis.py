@@ -144,7 +144,7 @@ def test_old_ai_error_is_cleared_on_success():
     assert "ai_error" not in merge({**ITEM, "ai_error": "old"}, _facts(), TODAY)
 
 
-# Priority (YR Bulletin's own rules)
+# Priority (PETHS Bulletin's own rules)
 
 def _score(**fields):
     base = {"relevance": "school", "category": "event", "effort": "none",

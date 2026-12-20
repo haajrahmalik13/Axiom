@@ -42,13 +42,13 @@ def calendars(service) -> list[dict]:
 
 
 def is_classroom_calendar(calendar: dict, course_names: set[str]) -> bool:
-    """Classroom makes a calendar per class; its due dates are already in YR Bulletin."""
+    """Classroom makes a calendar per class; its due dates are already in PETHS Bulletin."""
     name = (calendar.get("summaryOverride") or calendar.get("summary") or "").strip().lower()
     return bool(name) and name in course_names
 
 
 def normalize(event: dict, calendar: dict) -> dict | None:
-    """One event in YR Bulletin's shape, or None for cancelled and declined ones."""
+    """One event in PETHS Bulletin's shape, or None for cancelled and declined ones."""
     if event.get("status") == "cancelled":
         return None
     for person in event.get("attendees") or []:

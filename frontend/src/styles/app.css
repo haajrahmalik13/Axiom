@@ -1,9 +1,9 @@
 /* ==========================================================================
-   YR BULLETIN design system
+   PETHS BULLETIN design system
    Warm night surfaces, soft pastel colour per class, Iris as the accent.
    Amber means a deadline, Jade means done or free time, Rose means heavy.
    One rounded family (Plus Jakarta Sans): heavy weights for headings,
-   tabular numerals for dates and counts. Axi, the mountain, is the buddy.
+   tabular numerals for dates and counts. Pip, the push pin, is the buddy.
    ========================================================================== */
 
 :root {
@@ -146,7 +146,7 @@ kbd {
 .sidebar .nav-item { min-height: 44px; font-size: 16px; font-weight: 550; }
 .sidebar .nav-item svg { flex: none; }
 .sidebar .nav-label { font-size: 12px; font-weight: 700; letter-spacing: .11em; }
-.sidebar .wordmark { font-size: 16px; }
+.sidebar .wordmark { font-size: 15px; letter-spacing: 0.24em; white-space: nowrap; }
 .sidebar .search-trigger { font-size: 16px; padding-block: 12px; }
 .sidebar .nav-count { font-weight: 650; font-size: 13px; }
 .sidebar-brand { padding: 4px 10px 22px; }
@@ -832,7 +832,7 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 @keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(0.96); } }
 .axi-body { transform-origin: 50% 100%; animation: axi-bob 4s ease-in-out infinite; }
 .axi-happy .axi-body { animation: axi-hop 0.7s var(--spring) 1, axi-bob 4s ease-in-out 0.7s infinite; }
-.axi-eyes { transform-origin: 59px 59px; animation: axi-blink 5s infinite; }
+.axi-eyes { transform-origin: 59px 44px; animation: axi-blink 5s infinite; }
 @keyframes axi-bob { 50% { transform: translateY(-3px); } }
 @keyframes axi-hop { 30% { transform: translateY(-10px) scaleY(1.04); } 60% { transform: translateY(0) scaleY(0.96); } }
 @keyframes axi-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(0.1); } }

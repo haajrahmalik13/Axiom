@@ -8,7 +8,7 @@ import type { FocusSummary, Item, MyData, Proposal, ReconcileAction, Status, Syn
 const BASE = "/api";
 
 export const LOGIN_URL = `${BASE}/auth/google/login`;
-/** Sign in again and also allow YR Bulletin to read school email (off by default). */
+/** Sign in again and also allow PETHS Bulletin to read school email (off by default). */
 export const GMAIL_LOGIN_URL = `${LOGIN_URL}?gmail=1`;
 
 export class ServerUnreachable extends Error {}
@@ -30,11 +30,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       headers: { "Content-Type": "application/json", ...init?.headers },
     });
   } catch {
-    throw new ServerUnreachable("Can't reach the YR Bulletin server.");
+    throw new ServerUnreachable("Can't reach the PETHS Bulletin server.");
   }
   // Vite answers 502/504 itself when the backend is down.
   if (response.status === 502 || response.status === 504) {
-    throw new ServerUnreachable("Can't reach the YR Bulletin server.");
+    throw new ServerUnreachable("Can't reach the PETHS Bulletin server.");
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));

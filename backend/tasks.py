@@ -4,7 +4,7 @@ They are stored like any other item (source "me"), so the timeline, week,
 calendar, search and done/undo all work on them unchanged. Three things leave
 them alone: re-running analysis (the student typed the dates, nothing to
 extract), Updates matching (your own note can't disagree with a teacher),
-and the Inbox (which is what YR Bulletin read).
+and the Inbox (which is what PETHS Bulletin read).
 """
 
 import secrets

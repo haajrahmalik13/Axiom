@@ -1,4 +1,4 @@
-"""YR Bulletin keeps only what it needs, and Claude never learns who the student is."""
+"""PETHS Bulletin keeps only what it needs, and Claude never learns who the student is."""
 
 from types import SimpleNamespace
 

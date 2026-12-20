@@ -342,7 +342,7 @@ function ClubSheet({ club, onClose, today, onDirections, onAdd }: ClubActions & 
           {club.instagram && <a className="btn" href={`https://instagram.com/${club.instagram}`} target="_blank" rel="noopener noreferrer">@{club.instagram}</a>}
           {club.email && <a className="btn" href={`mailto:${club.email}`}>Email the club</a>}
         </div>
-        {club.open && club.classroom_code && <p className="tr-fine">Join at classroom.google.com with the + button. The club's posts then show up in YR Bulletin.</p>}
+        {club.open && club.classroom_code && <p className="tr-fine">Join at classroom.google.com with the + button. The club's posts then show up in PETHS Bulletin.</p>}
       </div>
     </div>,
     document.body,

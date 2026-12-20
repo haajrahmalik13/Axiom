@@ -114,7 +114,7 @@ def refresh(record, item, today=None):
     """Bring a stored record up to date with the source.
 
     Live fields (hand-in state, marks) are copied every sync. When a mark
-    appears or changes, mark_seen_on records the day YR Bulletin first saw it.
+    appears or changes, mark_seen_on records the day PETHS Bulletin first saw it.
 
     Connectors also gain new fields over time (e.g. Gmail labels for the
     junk filter). Rule-analyzed records are re-analyzed with them;

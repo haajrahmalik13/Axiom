@@ -1,7 +1,7 @@
 """AI analysis: Claude reads each item and extracts structured facts.
 
 Claude only extracts facts (is this school-related, what kind of item, which
-dates, times, places, to-dos). YR Bulletin's own code then decides priority from
+dates, times, places, to-dos). PETHS Bulletin's own code then decides priority from
 those facts, so ranking stays predictable and testable.
 
 The backend uses shared Claude credentials when message analysis is enabled.
@@ -33,7 +33,7 @@ Category = Literal[
 Effort = Literal["none", "quick", "moderate", "major"]
 
 SYSTEM_PROMPT = """\
-You are the analysis engine of YR Bulletin, an app that helps a high school student \
+You are the analysis engine of PETHS Bulletin, an app that helps a high school student \
 keep track of everything school sends them: Google Classroom posts, daily \
 announcement slides, and email. For each item, extract facts precisely.
 
@@ -262,7 +262,7 @@ def merge(item, facts, today):
     return merged
 
 
-# Priority: YR Bulletin's own algorithm (backend/priority.py) on the AI's facts.
+# Priority: PETHS Bulletin's own algorithm (backend/priority.py) on the AI's facts.
 
 def score_priority(item, today):
     return priority.score(

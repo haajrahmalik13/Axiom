@@ -1,6 +1,6 @@
 /**
  * Your own focus music: audio files you add, kept in this browser's IndexedDB.
- * They never go to YR Bulletin's server, so they stay private and cost no storage.
+ * They never go to PETHS Bulletin's server, so they stay private and cost no storage.
  */
 
 export interface Track { id: string; name: string; size: number; added: number }

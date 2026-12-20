@@ -94,7 +94,7 @@ export function ServerDown() {
     <div className="splash">
       <div className="server-down">
         <Logo size={40} />
-        <h2>YR Bulletin's server isn't running</h2>
+        <h2>PETHS Bulletin's server isn't running</h2>
         <p>Start it from the project folder, then reload this page.</p>
         <code>.venv/bin/uvicorn backend.main:app --reload</code>
         <button className="btn btn-primary" onClick={() => window.location.reload()}>Reload</button>

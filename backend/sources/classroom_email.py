@@ -1,7 +1,7 @@
 """Turn Google Classroom notification emails into Classroom items.
 
 Used when the school blocks direct Classroom API access: the school account
-forwards its Classroom notifications to a personal Gmail that YR Bulletin reads.
+forwards its Classroom notifications to a personal Gmail that PETHS Bulletin reads.
 Handles both auto-forwarded emails (original sender kept) and manual
 forwards ("---------- Forwarded message ---------" wrapper).
 """

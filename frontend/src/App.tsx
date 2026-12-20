@@ -262,8 +262,8 @@ export default function App() {
 
   useEffect(() => {
     document.title = focus.running(timer)
-      ? `${focus.clock(focus.remaining(timer, nowMs))} · ${timer.phase === "focus" ? "Focus" : "Break"} · YR Bulletin`
-      : "YR Bulletin";
+      ? `${focus.clock(focus.remaining(timer, nowMs))} · ${timer.phase === "focus" ? "Focus" : "Break"} · PETHS Bulletin`
+      : "PETHS Bulletin";
   }, [timer, nowMs]);
 
   const focusOn = useCallback((itemId: string) => {
@@ -489,18 +489,18 @@ export default function App() {
 
 /** Why the visitor is looking at the sign-in page, if there's something to say. */
 function signedOutMessage(params: URLSearchParams): string | null {
-  if (params.has("deleted")) return "Your YR Bulletin data is deleted and Google access is cancelled.";
+  if (params.has("deleted")) return "Your PETHS Bulletin data is deleted and Google access is cancelled.";
   const error = params.get("auth_error");
   return error ? authErrorMessage(error) : null;
 }
 
-const SCHOOL_BLOCKED = "Your school's Google admin hasn't approved YR Bulletin, so Google blocked it. "
+const SCHOOL_BLOCKED = "Your school's Google admin hasn't approved PETHS Bulletin, so Google blocked it. "
   + "That's the school's decision: please don't use a personal account or another way around it.";
 
 /** What to tell the student when Google sign-in comes back with an error. */
 function authErrorMessage(error: string | null): string {
-  if (error === "not_invited") return "YR Bulletin is in a small invite-only pilot, and this Google account isn't on the list yet.";
+  if (error === "not_invited") return "PETHS Bulletin is in a small invite-only pilot, and this Google account isn't on the list yet.";
   if (error === "school_blocked") return SCHOOL_BLOCKED;
-  if (error === "access_denied") return "Google didn't give YR Bulletin access, so nothing was saved. If your school blocks the app, that's expected.";
+  if (error === "access_denied") return "Google didn't give PETHS Bulletin access, so nothing was saved. If your school blocks the app, that's expected.";
   return "Google sign-in didn't finish. Try again when you're ready.";
 }

@@ -114,14 +114,14 @@ export function Inbox({ items, today, filters, selectedId, onFilters, onOpen }: 
       {filters.tab === "filtered" && list.length > 0 && (
         <p className="tab-note">
           <Icon name="shield" size={14} />
-          YR Bulletin keeps automated and promotional messages off Today. Open a message to see why.
+          PETHS Bulletin keeps automated and promotional messages off Today. Open a message to see why.
         </p>
       )}
 
       {filters.tab === "done" && list.length > 0 && <p className="tab-note">Messages you marked done or dismissed. Open one to restore it.</p>}
       {list.length === 0 ? (
         <Empty icon="inbox" title={filters.query || filters.source !== "all" ? "No matches" : "Nothing here"}>
-          {filters.query || filters.source !== "all" ? "Try fewer words, all sources or another tab." : filters.tab === "done" ? "Items you mark done or dismiss end up here." : "When YR Bulletin reads something new, it shows up here."}
+          {filters.query || filters.source !== "all" ? "Try fewer words, all sources or another tab." : filters.tab === "done" ? "Items you mark done or dismiss end up here." : "When PETHS Bulletin reads something new, it shows up here."}
         </Empty>
       ) : groups.map((group) => (
         <section key={group.label} className="inbox-group">

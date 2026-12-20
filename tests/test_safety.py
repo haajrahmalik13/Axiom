@@ -1,4 +1,4 @@
-"""Guarantees about what YR Bulletin can touch in a student's Google account."""
+"""Guarantees about what PETHS Bulletin can touch in a student's Google account."""
 
 from types import SimpleNamespace
 from urllib.parse import parse_qs, urlparse
@@ -10,7 +10,7 @@ IDENTITY = {"openid", "https://www.googleapis.com/auth/userinfo.email",
 
 
 def test_every_google_permission_is_read_only():
-    # YR Bulletin must never be able to send mail or change Classroom or Calendar.
+    # PETHS Bulletin must never be able to send mail or change Classroom or Calendar.
     for scope in google_auth.SCOPES:
         assert scope in IDENTITY or scope.endswith(".readonly"), scope
 

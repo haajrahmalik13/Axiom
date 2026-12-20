@@ -112,8 +112,8 @@ export function Reminders({ account, items, open, close, onSelect }: Props) {
       <header><Icon name="bell" size={25}/><h2 id="alerts-heading">Reminders</h2>
         <button className="icon-btn" onClick={close} aria-label="Close reminders"><Icon name="x" /></button>
       </header>
-      <p>{native ? "Your device can deliver the next 48 alerts even after you close YR Bulletin. Reopen and sync to pick up changes."
-        : "Get notifications on this computer while YR Bulletin is open. Use the Apple app for reminders after closing."}</p>
+      <p>{native ? "Your device can deliver the next 48 alerts even after you close PETHS Bulletin. Reopen and sync to pick up changes."
+        : "Get notifications on this computer while PETHS Bulletin is open. Use the Apple app for reminders after closing."}</p>
       <label>Timed events
         <select value={prefs.lead} onChange={e => update({ lead: Number(e.target.value) })}>
           {[0,5,10,15,30,60].map(n => <option key={n} value={n}>{n === 0 ? "At start" : n + " min before"}</option>)}

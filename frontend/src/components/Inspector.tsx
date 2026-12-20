@@ -175,7 +175,7 @@ function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onU
       {item.summary && <p className="inspector-summary"><Icon name="sparkle" size={14} />{item.summary}</p>}
       {item.skit && (
         <p className="inspector-note">
-          This slide was a skit by the announcers. YR Bulletin skipped the jokes and kept the part with a date or place.
+          This slide was a skit by the announcers. PETHS Bulletin skipped the jokes and kept the part with a date or place.
         </p>
       )}
 

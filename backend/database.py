@@ -8,7 +8,7 @@ DATA_DIR = Path("database")
 
 
 def lock_down(folder: Path = DATA_DIR):
-    """Only this computer account can open YR Bulletin's data folder.
+    """Only this computer account can open PETHS Bulletin's data folder.
 
     Saved school messages are plain text, so other accounts on the same
     computer must not be able to read the database or the encryption key.
@@ -42,13 +42,13 @@ def get_db():
         db.close()
 
 
-# Tables that gained an owner when YR Bulletin went multi-user.
+# Tables that gained an owner when PETHS Bulletin went multi-user.
 OWNED_TABLES = ("announcements", "reconciliation_decisions")
 UNCLAIMED = ""  # owner of rows saved before sign-in existed
 
 
 def prepare(bind):
-    """Create missing tables and upgrade ones saved by an older YR Bulletin.
+    """Create missing tables and upgrade ones saved by an older PETHS Bulletin.
 
     Older databases have no user_id column. SQLite can't change a primary
     key in place, so each such table is renamed, recreated with the new key,

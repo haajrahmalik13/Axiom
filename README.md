@@ -1,4 +1,4 @@
-# YR Bulletin
+# PETHS Bulletin
 
 All your school announcements, assignments and opportunities from Google
 Classroom and Gmail, in one place, sorted by what matters.
@@ -30,7 +30,7 @@ Open [the local workspace](http://localhost:5173). Run `npm test` and `npm run b
 
 ### Apple apps and reminders
 
-Use the bell in Calendar to enable notifications separately on each device. A desktop browser needs an open YR Bulletin tab. The Apple apps can deliver scheduled local alerts while closed. For the development Mac app, start both servers, run `./apple/build-mac.sh` from the repository root and open `output/Axiom.app`. See the [Apple setup and distribution guide](apple/README.md) for pairing, iPhone builds, testing and store requirements.
+Use the bell in Calendar to enable notifications separately on each device. A desktop browser needs an open PETHS Bulletin tab. The Apple apps can deliver scheduled local alerts while closed. For the development Mac app, start both servers, run `./apple/build-mac.sh` from the repository root and open `output/Axiom.app`. See the [Apple setup and distribution guide](apple/README.md) for pairing, iPhone builds, testing and store requirements.
 
 Pages:
 
@@ -43,20 +43,20 @@ Inbox, Calendar and Study, and everything else is under More.
 - **Today** groups your seven-day picker, schedule and progress together. Tap a circle to mark something done. Choose **Show free time** on a day with timed events to plan around them. Below the schedule, you'll see up to three upcoming items or recent messages. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
 - **School map** opens with the main entrance selected. Pick another starting point or destination by name, room number or by tapping the plan. You can also type a room number into the main search or choose Directions on an item with a recognized location.
 - **Inbox** groups messages by day. Filter by source or switch between Active, History (done and dismissed) and Filtered. Common email subjects are simplified locally for scanning. Search using either version and open a message to read its original subject and full synced text. Use **J** and **K** to move between messages.
-- **Calendar** opens in **Week** with a full agenda for the selected day. Use **Month** for the bigger picture or **Deadlines** for unfinished due dates, including an expandable past-due list. Checking an item updates its YR Bulletin status. It does not submit work to Classroom. The calendar filters control which sources appear.
-- **Today** keeps suggested study gaps outside the [published PETHS school day](https://trudeau-hs.yrdsb.ca/) on weekdays, except during breaks and days off identified on the public calendars. Gaps use YR Bulletin’s timed items and regular bells. Check Google Calendar and special schedules separately.
+- **Calendar** opens in **Week** with a full agenda for the selected day. Use **Month** for the bigger picture or **Deadlines** for unfinished due dates, including an expandable past-due list. Checking an item updates its PETHS Bulletin status. It does not submit work to Classroom. The calendar filters control which sources appear.
+- **Today** keeps suggested study gaps outside the [published PETHS school day](https://trudeau-hs.yrdsb.ca/) on weekdays, except during breaks and days off identified on the public calendars. Gaps use PETHS Bulletin’s timed items and regular bells. Check Google Calendar and special schedules separately.
 - **School map** lets you save room IDs in this browser per account and start a new route from the previous destination. The Grade 9 guide on Today has quick routes from the main entrance.
 - **At Trudeau** (`/horizon`) has three tabs. **From school** highlights sign-ups and tryouts from school posts, TSAC clubs and school dates. **Beyond school** includes other offers from email. **Saved** holds bookmarked opportunities. Beyond school is a curated directory of 29 official links (7 from TSAC's Externals page) checked on December 18–19, 2026, covering York Region, the GTA, Ontario and Canada. Filter by area and category, search by interest or sort by published deadlines. Check each provider for current openings, fees and eligibility. This directory has no live vacancy feed. Update entries and dates in `frontend/src/lib/discover.ts`.
-- **Saved** bookmarks are kept in this browser per account. Once you bookmark a listing, choose **Similar to saved** in Beyond school to rank other listings by category and area. This uses only your bookmarks. **Add a reminder** opens a dated YR Bulletin task for review before saving.
+- **Saved** bookmarks are kept in this browser per account. Once you bookmark a listing, choose **Similar to saved** in Beyond school to rank other listings by category and area. This uses only your bookmarks. **Add a reminder** opens a dated PETHS Bulletin task for review before saving.
 - **Classes & clubs** groups Classroom courses, teams, clubs and school news. Select a group in the sidebar to expand or collapse it. The existing `/spaces` links still work.
 - **Focus**: a study timer (15/3, 25/5, 50/10 or **Custom**: 5–180 minutes of focus and 1–60 of break) that can start on any item, with your focus minutes and day streak. Play brown noise, pink noise or rain, made in the browser, or **add your own music**: audio files are kept in this browser's IndexedDB (`frontend/src/lib/music.ts`), never uploaded, up to 30 tracks of 60 MB each, played in order on repeat. Delete my data clears them too.
-- **Marks**: on each class page, your marks as teachers return them in Classroom, your average (points earned over points available), and work that's handed in, late or missing. YR Bulletin reads only your own submissions, read-only, and updates them on every sync. A new mark also shows up as a win in that week's recap. If your school blocks this, assignments still sync without marks.
-- **Recap**: your week, Monday to Sunday: what you finished, focus time per day, deadlines met or missed, your focus streak and best streak, the most active classes and clubs, and a look at next week. Wins are only shown when they're true. YR Bulletin notes the day you mark something done; items finished before that was added aren't counted.
+- **Marks**: on each class page, your marks as teachers return them in Classroom, your average (points earned over points available), and work that's handed in, late or missing. PETHS Bulletin reads only your own submissions, read-only, and updates them on every sync. A new mark also shows up as a win in that week's recap. If your school blocks this, assignments still sync without marks.
+- **Recap**: your week, Monday to Sunday: what you finished, focus time per day, deadlines met or missed, your focus streak and best streak, the most active classes and clubs, and a look at next week. Wins are only shown when they're true. PETHS Bulletin notes the day you mark something done; items finished before that was added aren't counted.
 
 Offers ("shifts available, let me know if you're interested", "I need a sub for my shift") are listed under At Trudeau → Beyond school → Other offers in your inbox, not put on your timeline or calendar: they're options, not plans. Email dates and times are read only from the new message, never from the quoted thread underneath. Dates are understood month-first or day-first ("December 28", "Monday, 28 Dec").
 
-Announcement slides acted out as a skit ("A: So, Ziggy from Mars…") are read for the real event inside: YR Bulletin keeps the sentence with a date, place or link and drops the jokes. A skit with no event in it is filtered like junk mail.
-- **Updates**: when two messages give different details for the same thing (a deadline extended by email, say), YR Bulletin shows both and you choose. Nothing changes until you do, and every change can be undone.
+Announcement slides acted out as a skit ("A: So, Ziggy from Mars…") are read for the real event inside: PETHS Bulletin keeps the sentence with a date, place or link and drops the jokes. A skit with no event in it is filtered like junk mail.
+- **Updates**: when two messages give different details for the same thing (a deadline extended by email, say), PETHS Bulletin shows both and you choose. Nothing changes until you do, and every change can be undone.
 
 Today flags events on the same day whose explicit start and end times overlap.
 
@@ -100,8 +100,8 @@ The blue ring shows reported horizontal uncertainty. It cannot account for error
 
 ## Connect Google (one-time setup)
 
-YR Bulletin reads Classroom and Gmail through Google's APIs, which needs a Google
-Cloud project of your own. Access is read-only: YR Bulletin never changes anything.
+PETHS Bulletin reads Classroom and Gmail through Google's APIs, which needs a Google
+Cloud project of your own. Access is read-only: PETHS Bulletin never changes anything.
 `tests/test_safety.py` fails if a scope that can write, send or delete is ever added.
 
 Sign-in asks only for Classroom and Calendar. Gmail is off until the student
@@ -109,7 +109,7 @@ turns it on in the account dialog (**Turn on school email**), because Google's
 Gmail permission covers the whole inbox. Sync reads Gmail only for students who
 granted it.
 
-YR Bulletin keeps only what it needs (`backend/privacy.py`). Personal email, meaning a
+PETHS Bulletin keeps only what it needs (`backend/privacy.py`). Personal email, meaning a
 person writing directly about something that isn't school, is never saved or sent
 to Claude. Junk keeps no body. Both are stored only as a marker with a link to
 Gmail, and mail saved before this rule is cleaned up on the next sync. Before an
@@ -118,13 +118,13 @@ The profile picture isn't stored. **Your data** in the account dialog
 (`GET /me/data`) shows each student a live count of what's kept and what was
 sent to Claude.
 
-1. Go to https://console.cloud.google.com and create a project (e.g. "YR Bulletin").
+1. Go to https://console.cloud.google.com and create a project (e.g. "PETHS Bulletin").
 2. **APIs & Services → Library**: enable **Google Classroom API**, **Gmail API** and
    **Google Calendar API**.
 3. **APIs & Services → OAuth consent screen** (Google Auth Platform):
    - User type: **External**. Fill in app name and your email.
    - Under **Audience → Test users**, add the Google account of every student who
-     will use YR Bulletin (up to 100). Anyone not on the list is turned away by Google.
+     will use PETHS Bulletin (up to 100). Anyone not on the list is turned away by Google.
    - Leave the app in **Testing**. No verification is needed for test users.
 4. **Credentials → Create credentials → OAuth client ID**:
    - Application type: **Web application**
@@ -141,7 +141,7 @@ deadlines and their own plans, read-only (`calendar.calendarlist.readonly` and
 `calendar.events.readonly`). `GET /google-calendar?start=&end=&offset=` reads the
 six weeks on screen live from Google (`backend/google_calendar.py`). Nothing is
 stored. Cancelled and declined events are left out, and so are Classroom's
-per-class calendars, whose due dates YR Bulletin already has. Chips above the month
+per-class calendars, whose due dates PETHS Bulletin already has. Chips above the month
 switch each calendar on or off (kept in the browser).
 
 Calendar is part of the normal Google sign-in, so new students grant it on the
@@ -179,8 +179,8 @@ is deleted.
 ### Notes
 
 - **School accounts:** many school districts block third-party apps from
-  Classroom or Gmail. If Google says the app is blocked, YR Bulletin shows "Your school's
-  Google admin blocks YR Bulletin" at sign-in and on Sync. Don't work around it with a
+  Classroom or Gmail. If Google says the app is blocked, PETHS Bulletin shows "Your school's
+  Google admin blocks PETHS Bulletin" at sign-in and on Sync. Don't work around it with a
   personal account or another app: ask the school which approval steps apply
   before connecting any student accounts.
 - In Testing mode Google expires the sign-in after 7 days; sign in again when
@@ -201,31 +201,31 @@ Before inviting other students:
    else is turned away after Google sign-in, nothing of theirs is kept, and the
    access Google just granted is revoked. Taking someone off the list ends their
    sessions on their next request. Unset means anyone may sign in, but only
-   while YR Bulletin runs on localhost. On any other address an unset list lets nobody in. Also add each tester under **Audience → Test users** in
+   while PETHS Bulletin runs on localhost. On any other address an unset list lets nobody in. Also add each tester under **Audience → Test users** in
    Google Cloud: Google's list and this one must both include them.
-2. **Privacy page.** `/privacy` says what YR Bulletin reads, keeps and how to delete it.
+2. **Privacy page.** `/privacy` says what PETHS Bulletin reads, keeps and how to delete it.
    It's readable signed out, and Google's consent screen asks for its address.
    Keep it true: when the code starts reading or keeping something new, update
-   `frontend/src/views/Privacy.tsx`. It promises that whoever runs YR Bulletin doesn't
+   `frontend/src/views/Privacy.tsx`. It promises that whoever runs PETHS Bulletin doesn't
    read students' messages, so don't browse the database.
 3. **Delete my data.** In the account dialog (your name at the bottom of the
    sidebar, or More → Account & privacy on a phone). `DELETE /account` erases the
    student's items, tasks, statuses, focus sessions, Updates decisions and
-   sign-ins, then revokes YR Bulletin's Google access. Data goes first, so if Google
+   sign-ins, then revokes PETHS Bulletin's Google access. Data goes first, so if Google
    can't be reached the data is still gone.
 4. **Contact and feedback** (frontend, in `frontend/.env.local`):
    `VITE_CONTACT_EMAIL` adds a Questions section to the privacy page, and
    `VITE_FEEDBACK_URL` (a form link or `mailto:`) adds **Send feedback** to the
    account dialog. Without them, neither appears.
 
-In Testing mode Google ends each tester's sign-in after 7 days. YR Bulletin then shows
+In Testing mode Google ends each tester's sign-in after 7 days. PETHS Bulletin then shows
 **Reconnect** in the sidebar, and their data stays.
 
 ## AI analysis (Claude)
 
 With message analysis enabled and budget remaining, Claude reads eligible new items and extracts whether each matters (school,
 opportunity, personal, or noise), its type, real dates ("tomorrow" resolved),
-times, place, organization and to-dos. YR Bulletin's own rules then set the priority
+times, place, organization and to-dos. PETHS Bulletin's own rules then set the priority
 (`score_priority` in `backend/ai_analysis.py`).
 
 On a Mac, double-click **Set up Axiom AI.command**. Choose **1** for Study Hub
@@ -235,7 +235,7 @@ using it with student data. API use can incur charges for every account on the
 server. Set a workspace spending limit before sharing access.
 
 Create a workspace Developer API key in the [Claude Console](https://platform.claude.com/keys/api-keys).
-Paste it only into the hidden Terminal prompt. YR Bulletin checks model access before
+Paste it only into the hidden Terminal prompt. PETHS Bulletin checks model access before
 saving the key in your login Keychain. This check does not generate a quiz or
 verify billing. Open **Account & privacy → Claude AI** to see the configured
 features. Run the shortcut again to replace the key, change modes or remove it
@@ -243,7 +243,7 @@ with option **3**. New requests read the updated settings. Removing the local
 copy does not revoke the key in the Claude Console.
 
 Choose **4** to pause Claude across this server and **5** to resume with your saved
-settings. Refresh YR Bulletin after changing modes. The pause flag in `database/ai-paused`
+settings. Refresh PETHS Bulletin after changing modes. The pause flag in `database/ai-paused`
 survives restarts. While paused, the app skips the Claude credential lookup and
 hides generation controls. Pausing does not cancel requests already in flight.
 
@@ -257,11 +257,11 @@ brew install anthropics/tap/ant
 ant auth login        # or set ANTHROPIC_API_KEY
 ```
 
-Without credentials YR Bulletin still works, using rule-based analysis only.
+Without credentials PETHS Bulletin still works, using rule-based analysis only.
 `POST /reanalyze` upgrades stored items to AI analysis
 (`?everything=true` redoes all of them).
 
-By default YR Bulletin uses Sonnet for quizzes and resource searches, Haiku for card
+By default PETHS Bulletin uses Sonnet for quizzes and resource searches, Haiku for card
 drafts and optional message analysis, and Opus only for Challenge mode. Setting
 `AXIOM_MODEL` overrides all three defaults. Set `AXIOM_QUICK_MODEL` or
 `AXIOM_CHALLENGE_MODEL` for a separate model in those roles. Message extraction
@@ -277,7 +277,7 @@ two model turns. These limits do not guarantee a dollar amount.
 
 ### School life on Today
 
-Today shows what's happening at school, worked out from posts YR Bulletin already
+Today shows what's happening at school, worked out from posts PETHS Bulletin already
 has (`frontend/src/lib/schoolLife.ts`), with AI analysis or without it:
 
 - **Applications open** sits at the top of Today: TSAC, executive, president,
@@ -295,7 +295,7 @@ has (`frontend/src/lib/schoolLife.ts`), with AI analysis or without it:
 
 ### At Trudeau
 
-**From school** shows current invitations from synced school announcements, Classroom and school email. Undated invitations drop off after two weeks. Routine club posts remain in **Classes & clubs**. YR Bulletin uses two public sources through the server (`backend/school_feed.py`). Private Pethsapp and Edsby accounts are separate.
+**From school** shows current invitations from synced school announcements, Classroom and school email. Undated invitations drop off after two weeks. Routine club posts remain in **Classes & clubs**. PETHS Bulletin uses two public sources through the server (`backend/school_feed.py`). Private Pethsapp and Edsby accounts are separate.
 
 - **TSAC's club list** (the JSON behind https://www.tsac.ca/clubs): all clubs
   for this school year with meeting day, room, the club's Classroom join code,
@@ -415,7 +415,7 @@ The shared limits under **AI analysis** apply alongside the per-student limits.
 All the Claude tools require live AI; their buttons only appear when it's set up.
 Photos and PDFs are sent to Claude once for that answer and are never stored.
 A study-together mode (focus rooms with friends) needs hosting and a privacy
-review first, so it waits until YR Bulletin is online. The practice sets, notes and saved
+review first, so it waits until PETHS Bulletin is online. The practice sets, notes and saved
 flashcards work while AI is paused.
 
 The 48 topic destinations and Ontario curriculum page responded in a browser check on December 19, 2026. Availability on school devices and course alignment need staff review. The built-in examples and explanations are original practice material.

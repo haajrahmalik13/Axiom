@@ -12,7 +12,7 @@ final class Workspace: NSObject, ObservableObject, WKNavigationDelegate, WKScrip
         #if DEBUG
         if url.scheme == "http" && host == "localhost" { return url }
         #endif
-        precondition(url.scheme == "https", "A hosted YR Bulletin workspace must use HTTPS")
+        precondition(url.scheme == "https", "A hosted PETHS Bulletin workspace must use HTTPS")
         return url
     }()
 

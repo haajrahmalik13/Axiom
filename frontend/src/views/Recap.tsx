@@ -181,7 +181,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
             ) : <p className="recap-quiet">No posts from your classes or clubs this week.</p>}
             {recap.posts + recap.filtered > 0 && (
               <p className="recap-note">
-                YR Bulletin read {recap.posts + recap.filtered} new {recap.posts + recap.filtered === 1 ? "message" : "messages"} this week
+                PETHS Bulletin read {recap.posts + recap.filtered} new {recap.posts + recap.filtered === 1 ? "message" : "messages"} this week
                 {recap.filtered ? ` and filtered out ${recap.filtered}` : ""}.
               </p>
             )}

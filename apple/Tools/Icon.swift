@@ -1,6 +1,6 @@
 import AppKit
 
-// Draw the YR Bulletin mountain at each target size, in the same colours as the web app.
+// Draw the PETHS Bulletin pinned note at each target size, in the same colours as the web app.
 func draw(_ size: Int, mac: Bool, target: String) throws {
     let cs = CGColorSpaceCreateDeviceRGB()
     let format = mac ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast
@@ -19,14 +19,28 @@ func draw(_ size: Int, mac: Bool, target: String) throws {
                          options: [.drawsBeforeStartLocation,.drawsAfterEndLocation])
     g.translateBy(x: 132, y: 830)
     g.scaleBy(x: 19, y: -19)
-    func polygon(_ points: [(CGFloat, CGFloat)], _ color: CGColor) {
-        g.addLines(between: points.map { CGPoint(x:$0.0, y:$0.1) })
-        g.closePath()
-        g.setFillColor(color)
-        g.fillPath()
-    }
-    polygon([(20,2),(38,30),(27.5,30),(20,18.5),(12.5,30),(2,30)], CGColor(red:0.66,green:0.59,blue:1,alpha:1))
-    polygon([(20,2),(23.4,7.3),(13.5,21.4),(11,16)],CGColor(gray:0.99,alpha:1))
+    // The mark from the web app (Icon.tsx Logo): a tilted note with a push pin.
+    g.saveGState()
+    g.translateBy(x: 20, y: 18); g.rotate(by: -8 * .pi / 180); g.translateBy(x: -20, y: -18)
+    let note = CGMutablePath()
+    note.move(to: CGPoint(x: 11, y: 7.5)); note.addLine(to: CGPoint(x: 29, y: 7.5))
+    note.addQuadCurve(to: CGPoint(x: 31.5, y: 10), control: CGPoint(x: 31.5, y: 7.5))
+    note.addLine(to: CGPoint(x: 31.5, y: 23.5)); note.addLine(to: CGPoint(x: 25, y: 30))
+    note.addLine(to: CGPoint(x: 11, y: 30))
+    note.addQuadCurve(to: CGPoint(x: 8.5, y: 27.5), control: CGPoint(x: 8.5, y: 30))
+    note.addLine(to: CGPoint(x: 8.5, y: 10))
+    note.addQuadCurve(to: CGPoint(x: 11, y: 7.5), control: CGPoint(x: 8.5, y: 7.5))
+    note.closeSubpath()
+    g.addPath(note); g.setFillColor(CGColor(red: 0.66, green: 0.61, blue: 1, alpha: 1)); g.fillPath()
+    g.addLines(between: [CGPoint(x: 31.5, y: 23.5), CGPoint(x: 27, y: 23.5), CGPoint(x: 25, y: 25.5), CGPoint(x: 25, y: 30)])
+    g.closePath(); g.setFillColor(CGColor(red: 0.44, green: 0.37, blue: 0.84, alpha: 1)); g.fillPath()
+    g.setStrokeColor(CGColor(red: 0.17, green: 0.13, blue: 0.31, alpha: 0.55)); g.setLineWidth(2.4); g.setLineCap(.round)
+    g.strokeLineSegments(between: [CGPoint(x: 13.5, y: 16.5), CGPoint(x: 26.5, y: 16.5), CGPoint(x: 13.5, y: 21.5), CGPoint(x: 21.5, y: 21.5)])
+    g.restoreGState()
+    g.setFillColor(CGColor(red: 1, green: 0.56, blue: 0.64, alpha: 1))
+    g.fillEllipse(in: CGRect(x: 14.5, y: 2, width: 10, height: 10))
+    g.setFillColor(CGColor(gray: 1, alpha: 0.85))
+    g.fillEllipse(in: CGRect(x: 16.4, y: 3.8, width: 3.2, height: 3.2))
     let result = NSBitmapImageRep(cgImage: g.makeImage()!)
     try result.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: target))
 }

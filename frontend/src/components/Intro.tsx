@@ -144,7 +144,7 @@ export function Intro({ name }: { name?: string | null }) {
   if (!shown) return null;
   return (
     <div className={`intro is-${mode} is-${phase}${leaving ? " is-leaving" : ""}`} style={FOCUS}
-      role="dialog" aria-modal="true" aria-label="Welcome to YR Bulletin">
+      role="dialog" aria-modal="true" aria-label="Welcome to PETHS Bulletin">
       <div className="intro-stage" aria-hidden="true">
         <div className="intro-layer is-sky"><Sky /></div>
         <div className="intro-layer is-building">
@@ -159,7 +159,7 @@ export function Intro({ name }: { name?: string | null }) {
       <Hallway className="intro-inside" />
       <div className="intro-shade" aria-hidden="true" />
       <div className="intro-title">
-        <p className="intro-mark">YR BULLETIN</p>
+        <p className="intro-mark">PETHS BULLETIN</p>
         <h1 className="intro-hello">{hello}{who ? `, ${who}` : ""}</h1>
         <p className="intro-sub">Your school day is ready inside.</p>
       </div>

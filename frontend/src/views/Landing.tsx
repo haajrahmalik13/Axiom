@@ -210,7 +210,7 @@ export function Landing({ native = false }: { native?: boolean }) {
         </div>
 
         <header className="lp-header">
-          <div className="lp-brand"><Logo size={32}/>YR BULLETIN</div>
+          <div className="lp-brand"><Logo size={32}/>PETHS BULLETIN</div>
           <a href="/privacy"><Icon name="shield" size={17}/>Privacy</a>
         </header>
 
@@ -230,7 +230,7 @@ export function Landing({ native = false }: { native?: boolean }) {
           <Icon name="sparkle" size={14}/>Psst… click a window, or the sky
         </p>
         <div className="lp-bottom">
-          {!native && <small className="lp-fine">Read-only access to Classroom and Calendar. Email stays off unless you turn it on. <a href="/privacy">See what YR Bulletin saves</a></small>}
+          {!native && <small className="lp-fine">Read-only access to Classroom and Calendar. Email stays off unless you turn it on. <a href="/privacy">See what PETHS Bulletin saves</a></small>}
           <p className="lp-unofficial">A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.</p>
           {walk.moving && <p className="lp-scroll" aria-hidden="true"><span />Scroll to walk in</p>}
         </div>
@@ -273,7 +273,7 @@ export function Landing({ native = false }: { native?: boolean }) {
     </section>}
 
     <footer className="lp-footer">
-      <span><Logo size={20}/>YR BULLETIN</span>
+      <span><Logo size={20}/>PETHS BULLETIN</span>
       <a href="/privacy">Privacy</a>
       <span>A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.</span>
     </footer>

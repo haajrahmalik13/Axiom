@@ -55,7 +55,7 @@ def grade_of(code: str | None) -> int | None:
 
 
 SYSTEM_PROMPT = """\
-You write practice quizzes for YR Bulletin, a study app for Ontario high school \
+You write practice quizzes for PETHS Bulletin, a study app for Ontario high school \
 students. Each quiz helps one student practise for one of their classes.
 
 Write multiple-choice questions that:
@@ -210,7 +210,7 @@ class DailyLimit:
 # Flashcards drafted from class material -------------------------------------------
 
 CARDS_PROMPT = """\
-You turn a high school student's class material into flashcards for YR Bulletin, a \
+You turn a high school student's class material into flashcards for PETHS Bulletin, a \
 study app for Ontario students. The student reviews every card and keeps only \
 the ones they want, so each card must be worth keeping.
 
@@ -348,7 +348,7 @@ class Attachment(BaseModel):
 # Stuck on a problem ---------------------------------------------------------------
 
 SOLVE_PROMPT = """\
-You are the "Stuck on a problem" helper in YR Bulletin, a study app for Ontario high \
+You are the "Stuck on a problem" helper in PETHS Bulletin, a study app for Ontario high \
 school students. A student shows you one problem they're stuck on, typed or as \
 a photo. Your job is that they can do the next one alone.
 
@@ -456,7 +456,7 @@ def solve_problem(course: str | None, text: str | None, image: Attachment | None
 # Explain a card the student missed ---------------------------------------------------
 
 EXPLAIN_PROMPT = """\
-A high school student using YR Bulletin, an Ontario study app, just got a flashcard \
+A high school student using PETHS Bulletin, an Ontario study app, just got a flashcard \
 wrong. Help it stick. Be brief and friendly, at the level of the course given:
 - explanation: why the answer is what it is, in two or three sentences;
 - tip: one memory hook or way to tell it apart from what they confused it with;
@@ -524,7 +524,7 @@ KINDS = {"Lesson", "Practice", "Video", "Tool"}
 
 RESOURCES_PROMPT = """\
 You find study resources for one piece of work in a student's Ontario high \
-school class, for YR Bulletin, a study app. The student is shown only what you \
+school class, for PETHS Bulletin, a study app. The student is shown only what you \
 return, so every resource must fit this exact work, not just the subject.
 
 Steps:

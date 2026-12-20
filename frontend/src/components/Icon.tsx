@@ -85,12 +85,17 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
   );
 }
 
-/** The YR Bulletin mark: a mountain shaped like an A, with a light ridge on its left face. */
+/** The PETHS Bulletin mark: a note pinned to the board, tilted a little, with a warm push pin. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={(size * 32) / 40} viewBox="0 0 40 32" aria-hidden="true" className="logo">
-      <path d="M20 2 38 30H27.5L20 18.5 12.5 30H2Z" fill="var(--iris)" />
-      <path d="M20 2l3.4 5.3-9 14.1L11 16Z" fill="var(--porcelain)" />
+      <g transform="rotate(-8 20 18)">
+        <path d="M11 7.5h18a2.5 2.5 0 0 1 2.5 2.5v13.5L25 30H11a2.5 2.5 0 0 1-2.5-2.5V10A2.5 2.5 0 0 1 11 7.5Z" fill="var(--iris)" />
+        <path d="M31.5 23.5H27a2 2 0 0 0-2 2V30Z" fill="#6F5FD6" />
+        <path d="M13.5 16.5h13M13.5 21.5h8" stroke="#2B2150" strokeWidth="2.4" strokeLinecap="round" opacity="0.55" />
+      </g>
+      <circle cx="19.5" cy="7" r="5" fill="#FF8FA3" />
+      <circle cx="18" cy="5.4" r="1.6" fill="#FFFFFF" opacity="0.85" />
     </svg>
   );
 }
@@ -99,7 +104,7 @@ export function Wordmark({ size = 28 }: { size?: number }) {
   return (
     <span className="wordmark">
       <Logo size={size} />
-      <span>YR BULLETIN</span>
+      <span>PETHS BULLETIN</span>
     </span>
   );
 }

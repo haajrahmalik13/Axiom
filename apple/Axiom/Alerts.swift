@@ -58,7 +58,7 @@ final class Alerts: NSObject, ObservableObject, UNUserNotificationCenterDelegate
     private func post(id: String, title: String, at date: Date, info: [String: String] = [:]) async throws {
         guard date > Date() else { return }
         let content = UNMutableNotificationContent()
-        content.title = "YR Bulletin"
+        content.title = "PETHS Bulletin"
         content.body = String(title.prefix(180))
         content.sound = .default
         content.userInfo = info
@@ -149,7 +149,7 @@ enum AlertError: LocalizedError {
     case denied, past, unsupported
     var errorDescription: String? {
         switch self {
-        case .denied: return "Allow notifications for YR Bulletin in System Settings."
+        case .denied: return "Allow notifications for PETHS Bulletin in System Settings."
         case .past: return "Choose a time in the future."
         case .unsupported: return "Unknown reminder action."
         }

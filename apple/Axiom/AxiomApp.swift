@@ -6,7 +6,7 @@ struct AxiomApp: App {
 
     var body: some Scene {
         #if os(macOS)
-        Window("YR Bulletin", id: "main") {
+        Window("PETHS Bulletin", id: "main") {
             Home(alerts: alerts).frame(minWidth: 520, minHeight: 570)
         }
         .defaultSize(width: 1350, height: 870)
@@ -45,7 +45,7 @@ struct Home: View {
                     ink
                     VStack(spacing: 18) {
                         Image(systemName: "mountain.2.fill").font(.system(size: 52)).foregroundColor(iris)
-                        Text("YR BULLETIN").font(.headline).tracking(6)
+                        Text("PETHS BULLETIN").font(.headline).tracking(6)
                         if space.offline {
                             Text("Workspace unavailable").font(.title2.bold())
                             Text("You can still set reminders on this device. Reconnect to update your calendar.")

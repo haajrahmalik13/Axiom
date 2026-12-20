@@ -32,7 +32,7 @@ export interface Opportunity {
   kind: Kind;
   label: string;
   icon: IconName;
-  /** Words found in the messages that made YR Bulletin treat this as an opportunity. */
+  /** Words found in the messages that made PETHS Bulletin treat this as an opportunity. */
   evidence: string[];
   messages: Item[]; // newest first
   deadline: string | null;

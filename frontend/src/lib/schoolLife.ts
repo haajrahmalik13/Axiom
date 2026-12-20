@@ -2,7 +2,7 @@
  * School life: what's happening at PETHS (spirit days, food sales, shows,
  * games) and leadership applications (TSAC, executives, president).
  *
- * Everything comes from posts YR Bulletin already has: morning announcement slides,
+ * Everything comes from posts PETHS Bulletin already has: morning announcement slides,
  * TSAC posts and school mail. It works with the rule-based analysis too, so
  * it reads the text itself rather than trusting a category.
  *

@@ -1,7 +1,7 @@
-"""YR BULLETIN Reconciliation: notice when two messages describe the same thing.
+"""PETHS BULLETIN Reconciliation: notice when two messages describe the same thing.
 
 A teacher posts "Lab report due Friday, December 18" on Classroom, then
-emails "the deadline has been extended to Monday, December 21". YR Bulletin
+emails "the deadline has been extended to Monday, December 21". PETHS Bulletin
 should not show two deadlines, and it should not quietly pick one either.
 
 How it works, step by step:
@@ -14,8 +14,8 @@ How it works, step by step:
 2. Compare the facts each item extracted (deadline, date, time, place).
      - Facts disagree -> a "conflict".
      - Facts agree, same date -> a "duplicate" (told twice).
-3. Decide whether YR Bulletin can recommend an answer. The newest message is NOT
-   assumed correct: YR Bulletin only recommends the newer value when the newer
+3. Decide whether PETHS Bulletin can recommend an answer. The newest message is NOT
+   assumed correct: PETHS Bulletin only recommends the newer value when the newer
    message itself says something changed ("extended", "moved to" ...).
    Otherwise it shows both and asks.
 4. Nothing changes until the student decides. A decision is stored, can be
@@ -319,12 +319,12 @@ def _compare(older, newer, on, titles, texts, title_idf, text_idf):
         if signal:
             reasons.append(f"Newer message says “{signal.group(0).lower()}”")
             recommended = "newer"
-            rule = ("The newer message says the information changed, so YR Bulletin suggests "
+            rule = ("The newer message says the information changed, so PETHS Bulletin suggests "
                     "its version. Nothing changes until you confirm.")
         else:
             recommended = None
             rule = ("The two messages disagree and neither says it is a correction. "
-                    "YR Bulletin won't guess: newer is not always right. Check with the sender.")
+                    "PETHS Bulletin won't guess: newer is not always right. Check with the sender.")
         kind = "conflict"
     else:
         if not _shared_date(older, newer):

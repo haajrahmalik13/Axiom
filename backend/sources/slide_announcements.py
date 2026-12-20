@@ -2,7 +2,7 @@
 
 Schools often email the day's announcements as a Google Slides deck
 exported to PDF. Each slide is one announcement, so each slide becomes one
-YR Bulletin item. Ids come from the slide text, so a slide repeated every day
+PETHS Bulletin item. Ids come from the slide text, so a slide repeated every day
 (e.g. a standing "suggestion box" slide) is stored only once.
 """
 

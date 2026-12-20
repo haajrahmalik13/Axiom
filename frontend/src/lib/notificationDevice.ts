@@ -28,7 +28,7 @@ export async function clearReminders() {
 export async function testAlert() {
   const native = bridge();
   if (native) return native.postMessage({ action: "test" });
-  new Notification("YR Bulletin", { body: "Reminders are working on this device.", tag: "axiom-test" });
+  new Notification("PETHS Bulletin", { body: "Reminders are working on this device.", tag: "axiom-test" });
 }
 
 export function notifyBrowser(reminder: Reminder, key: string, open: (r: Reminder) => void) {
@@ -38,7 +38,7 @@ export function notifyBrowser(reminder: Reminder, key: string, open: (r: Reminde
     const recent = JSON.parse(localStorage.getItem(key) ?? "{}") as Record<string, number>;
     for (const id of Object.keys(recent)) if (recent[id] < now - 120_000) delete recent[id];
     if (recent[reminder.id] === reminder.at) return;
-    const notice = new Notification("YR Bulletin", { body: reminder.message, tag: "axiom-" + reminder.id });
+    const notice = new Notification("PETHS Bulletin", { body: reminder.message, tag: "axiom-" + reminder.id });
     notice.onclick = () => { notice.close(); window.focus(); open(reminder); };
     recent[reminder.id] = reminder.at;
     localStorage.setItem(key, JSON.stringify(recent));

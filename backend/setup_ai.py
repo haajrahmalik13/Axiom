@@ -30,17 +30,17 @@ def save(key: str, sync: bool) -> None:
 
 
 def main():
-    print("YR Bulletin · Claude setup\n")
+    print("PETHS Bulletin · Claude setup\n")
     if not sys.stdin.isatty() or sys.platform != "darwin":
         raise ai_client.Unavailable("Run this shortcut in Terminal on your Mac.")
     if os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"):
         raise ai_client.Unavailable("This shell already sets a Claude credential. Remove that override to use Keychain.")
-    print("This Mac runs YR Bulletin for everyone signed in to this server.")
+    print("This Mac runs PETHS Bulletin for everyone signed in to this server.")
     print("Claude API usage can incur charges on your account. Set a spending limit first.")
     print("1  Study Hub only • Send selected posts or topics for quizzes, cards and resource searches.")
     print("2  Study Hub + sync • Also send eligible new emails, class posts and announcements")
     print("   to Claude for dates and categories. Only enable with permission to share that data.")
-    print("3  Remove YR Bulletin’s saved key from Mac Keychain")
+    print("3  Remove PETHS Bulletin’s saved key from Mac Keychain")
     print("4  Pause live AI and keep the saved key")
     print("5  Resume live AI using the saved settings")
     choice = input("\nChoose 1 to 5, or press Return to cancel > ").strip()
@@ -50,7 +50,7 @@ def main():
         return
     if choice == "5":
         ai_usage.PAUSE_FILE.unlink(missing_ok=True)
-        print("Live AI resumed with your previous settings. Refresh YR Bulletin.")
+        print("Live AI resumed with your previous settings. Refresh PETHS Bulletin.")
         return
     if choice == "3":
         if input("Type REMOVE to disconnect Claude > ").strip() == "REMOVE":
@@ -78,7 +78,7 @@ def main():
         return
     print("Study Hub is configured." + (" Message analysis will start on the next sync." if choice == "2"
                                      else " Message analysis stays off."))
-    print("Open Study Hub in YR Bulletin. Try a typed topic first.")
+    print("Open Study Hub in PETHS Bulletin. Try a typed topic first.")
 
 
 if __name__ == "__main__":

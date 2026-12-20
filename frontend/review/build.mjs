@@ -21,7 +21,7 @@ const html = `<!doctype html>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>YR Bulletin Study Hub | Offline staff preview</title>
+<title>PETHS Bulletin Study Hub | Offline staff preview</title>
 <style>${style.source}</style>
 </head><body><div id="root"></div><script>${script.code.replaceAll("</script", "<\\/script")}</script></body></html>`;
 const dir = resolve(root, "../output");

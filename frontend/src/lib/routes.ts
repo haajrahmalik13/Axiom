@@ -7,7 +7,7 @@ export type NavGroup = "Home" | "School" | "Study";
 /** In sidebar order: three short groups, so nothing feels like a wall of links. */
 export const VIEWS: { id: View; label: string; short?: string; icon: IconName; key: string; blurb: string; group: NavGroup }[] = [
   { id: "today", label: "Today", icon: "today", key: "1", blurb: "What needs you now", group: "Home" },
-  { id: "inbox", label: "Inbox", icon: "inbox", key: "2", blurb: "Everything YR Bulletin read", group: "Home" },
+  { id: "inbox", label: "Inbox", icon: "inbox", key: "2", blurb: "Everything PETHS Bulletin read", group: "Home" },
   { id: "calendar", label: "Calendar", icon: "calendar", key: "4", blurb: "Every date in one place: classes, school days off, exams and Google Calendar", group: "Home" },
   { id: "reconcile", label: "Updates", icon: "merge", key: "8", blurb: "When two messages disagree", group: "Home" },
   { id: "spaces", label: "Classes & clubs", icon: "spaces", key: "3", blurb: "A page for each class, club and team", group: "School" },
