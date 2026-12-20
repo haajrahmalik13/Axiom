@@ -39,15 +39,15 @@ function ExampleDay() {
 export function Landing({ native = false }: { native?: boolean }) {
   return <div className="landing">
     <header>
-      <div><Logo size={36}/>AXIOM</div>
+      <div><Logo size={36}/>YR BULLETIN</div>
       <a href="/privacy"><Icon name="shield" size={17}/>Privacy</a>
     </header>
     <main>
       {native ? <PairDevice/> : <section className="landing-copy">
         <h1>Your school day,<br/><em>in one place.</em></h1>
-        <p>See what’s due, find your next classroom and make time to study. Axiom brings your classes, email and calendar together.</p>
+        <p>See what’s due, find your next classroom and make time to study. YR Bulletin brings your classes, email and calendar together.</p>
         <a className="google-btn" href={LOGIN_URL}><GoogleMark />Continue with Google</a>
-        <small>Google will ask for read-only access to Classroom and Calendar. Email stays off unless you turn it on. <a href="/privacy">See what Axiom saves</a></small>
+        <small>Google will ask for read-only access to Classroom and Calendar. Email stays off unless you turn it on. <a href="/privacy">See what YR Bulletin saves</a></small>
         <small className="landing-unofficial">A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.</small>
       </section>}
       <ExampleDay />

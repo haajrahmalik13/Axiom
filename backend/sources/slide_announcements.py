@@ -2,7 +2,7 @@
 
 Schools often email the day's announcements as a Google Slides deck
 exported to PDF. Each slide is one announcement, so each slide becomes one
-Axiom item. Ids come from the slide text, so a slide repeated every day
+YR Bulletin item. Ids come from the slide text, so a slide repeated every day
 (e.g. a standing "suggestion box" slide) is stored only once.
 """
 

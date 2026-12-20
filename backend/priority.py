@@ -1,4 +1,4 @@
-"""Axiom's priority algorithm, shared by rule-based and AI analysis.
+"""YR Bulletin's priority algorithm, shared by rule-based and AI analysis.
 
 Both analyzers only gather facts (dates, whether action is needed, how big
 the task is). This module turns those facts into one ranking:

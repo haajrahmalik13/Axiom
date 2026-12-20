@@ -24,7 +24,7 @@ from backend.ai_analysis import make_analyzer
 lock_down()
 prepare(engine)
 
-app = FastAPI(title="Axiom AI")
+app = FastAPI(title="YR Bulletin AI")
 
 
 # Pydantic validation models
@@ -57,7 +57,7 @@ class ReconcileDecision(BaseModel):
 
 @app.get("/")
 def home():
-    return {"message": "Welcome to Axiom AI"}
+    return {"message": "Welcome to YR Bulletin AI"}
 
 
 # Retrieve and filter announcements
@@ -194,14 +194,14 @@ def pair_device(data: PairDevice, x_axiom_device: Literal["pair"] = Header(),
 def delete_account(user: User = Depends(accounts.current_user), db: Session = Depends(get_db)):
     """Delete my data: every item, task, focus session, decision and sign-in."""
     counts = accounts.delete_account(db, user)
-    response = JSONResponse({"message": "Your Axiom data is deleted.", **counts})
+    response = JSONResponse({"message": "Your YR Bulletin data is deleted.", **counts})
     response.delete_cookie(accounts.COOKIE)
     return response
 
 
 @app.get("/me/data")
 def my_data(user: User = Depends(current_user), db: Session = Depends(get_db)):
-    """What Axiom keeps for this student, counted, so the app can show it."""
+    """What YR Bulletin keeps for this student, counted, so the app can show it."""
     from backend.models import FocusSession, StudyCard
 
     privacy.scrub(db, user.id)
@@ -240,7 +240,7 @@ def sync(user: User = Depends(current_user), db: Session = Depends(get_db)):
                        hide=privacy.private_words(user))
     for result in summary.values():
         if isinstance(result, dict) and google_auth.blocked_by_school(result.get("error")):
-            result.update(error="Your school's Google admin blocks Axiom from this.", blocked=True)
+            result.update(error="Your school's Google admin blocks YR Bulletin from this.", blocked=True)
     summary["ai"] = "on" if analyzer else ai_off_reason
     return summary
 
@@ -560,7 +560,7 @@ def _material(db, user, item_id: str | None, course: str | None) -> tuple[str | 
         return None, course
     record = db.get(AnnouncementRecord, (user.id, item_id))
     if record is None:
-        raise HTTPException(status_code=404, detail="That item isn't in your Axiom")
+        raise HTTPException(status_code=404, detail="That item isn't in your account")
     return f"{record.title}\n\n{record.content}", course or (record.analysis or {}).get("course")
 
 

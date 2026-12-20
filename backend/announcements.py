@@ -307,7 +307,7 @@ _BIG_TASK = re.compile(
 
 
 def calculate_priority(data):
-    """Rank the item with Axiom's shared priority algorithm.
+    """Rank the item with YR Bulletin's shared priority algorithm.
 
     Deadlines include a registration deadline and a Classroom due date.
     Tests, assignments and projects count as big tasks.
@@ -346,7 +346,7 @@ def process_announcement(data):
 
 if __name__ == "__main__":
     result = process_announcement(announcement)
-    print("\nAXIOM ANNOUNCEMENT ANALYSIS")
+    print("\nYR BULLETIN ANNOUNCEMENT ANALYSIS")
     print("-" * 35)
     for key, value in result.items():
         print(f"{key}: {value}")

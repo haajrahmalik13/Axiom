@@ -347,13 +347,13 @@ function GoogleStatus({ status }: { status: GoogleCalendarResult["status"] | und
     return (
       // This is only needed for an account that was connected before Calendar
       // was added, or that declined the Calendar permission once.
-      <a className="cal-connect" href={LOGIN_URL} title="Allow Calendar once to connect it to Axiom">
+      <a className="cal-connect" href={LOGIN_URL} title="Allow Calendar once to connect it to YR Bulletin">
         <Icon name="calendar" size={14} />Connect Google Calendar
       </a>
     );
   }
   if (status === "api_disabled") {
-    return <span className="cal-note">Google Calendar is switched off for this Axiom. Whoever runs it needs to enable the Calendar API.</span>;
+    return <span className="cal-note">Google Calendar is switched off for this copy of YR Bulletin. Whoever runs it needs to enable the Calendar API.</span>;
   }
   return null;
 }

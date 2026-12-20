@@ -2,7 +2,7 @@
  * The weekly recap: what happened Monday to Sunday, and what's next.
  *
  * Every number comes from real items and real focus sessions. "Finished"
- * counts items marked done that week (Axiom notes the day you tick
+ * counts items marked done that week (YR Bulletin notes the day you tick
  * something off). Deadlines that fell in the week are met (done), missed
  * (open and past) or still ahead. Wins are only claimed when they're true.
  */
@@ -40,7 +40,7 @@ export interface Recap {
   filtered: number;
   spaces: { id: string; name: string; count: number }[];
   doneStreak: number;
-  /** Marks Axiom first saw come back this week. */
+  /** Marks YR Bulletin first saw come back this week. */
   newMarks: Item[];
   wins: Win[];
 }

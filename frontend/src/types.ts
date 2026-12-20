@@ -50,7 +50,7 @@ export interface Item {
   submission_state?: "NEW" | "CREATED" | "TURNED_IN" | "RETURNED" | "RECLAIMED_BY_STUDENT" | string | null;
   late?: boolean;
   assigned_grade?: number | null;
-  /** The day Axiom first saw this mark come back. */
+  /** The day YR Bulletin first saw this mark come back. */
   mark_seen_on?: string;
   url?: string | null;
   gmail_url?: string | null;
@@ -142,7 +142,7 @@ export interface HistoryEntry {
 
 export type SourceResult = { added: number; skipped: number; updated?: number; not_saved?: number } | { error: string; blocked?: boolean };
 
-/** GET /me/data: what Axiom keeps for this student, counted. */
+/** GET /me/data: what YR Bulletin keeps for this student, counted. */
 export interface MyData {
   profile: { name: string | null; email: string; picture_saved: boolean };
   class_posts: number;

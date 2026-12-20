@@ -2,7 +2,7 @@
  * Marks and hand-in status, from the student's own Classroom submissions.
  *
  * Classroom says whether work is handed in, whether it's late, and the mark
- * once the teacher returns it. Axiom only reads this; it never changes it.
+ * once the teacher returns it. YR Bulletin only reads this; it never changes it.
  * An average is the student's points over the points available, counting
  * only marked work that has a "out of" value.
  */

@@ -1,9 +1,9 @@
 """Google Classroom connector: announcements, assignments, and your own marks.
 
-For each assignment Axiom also reads the student's own submission: whether
+For each assignment YR Bulletin also reads the student's own submission: whether
 it's handed in, whether Classroom flags it late, and the mark once the
 teacher returns it. That needs only the read-only "your coursework" access
-Axiom already asks for. A school can still refuse it; then assignments
+YR Bulletin already asks for. A school can still refuse it; then assignments
 come without marks rather than the sync failing.
 """
 

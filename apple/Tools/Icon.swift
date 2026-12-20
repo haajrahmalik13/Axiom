@@ -1,6 +1,6 @@
 import AppKit
 
-// Draw the Axiom mountain at each target size, in the same colours as the web app.
+// Draw the YR Bulletin mountain at each target size, in the same colours as the web app.
 func draw(_ size: Int, mac: Bool, target: String) throws {
     let cs = CGColorSpaceCreateDeviceRGB()
     let format = mac ? CGImageAlphaInfo.premultipliedLast : .noneSkipLast

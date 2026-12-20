@@ -23,7 +23,7 @@ describe("weekly recap", () => {
     const r = buildRecap([
       item({ id: "a", status: "done", done_on: "2026-12-15" }),
       item({ id: "b", status: "done", done_on: "2026-12-12" }),  // last week
-      item({ id: "c", status: "done" }),                         // before Axiom noted days
+      item({ id: "c", status: "done" }),                         // before YR Bulletin noted days
       item({ id: "d", status: "open" }),
     ], null, start, today);
     expect(r.finished.map((i) => i.id)).toEqual(["a"]);

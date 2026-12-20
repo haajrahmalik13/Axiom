@@ -3,7 +3,7 @@
  * flashcards with spaced review, quizzes made from those cards, a study plan
  * for each test, and learning resources by subject.
  *
- * Nothing here uses AI. Classes come from Classroom items Axiom already has;
+ * Nothing here uses AI. Classes come from Classroom items YR Bulletin already has;
  * cards are written, pasted or saved by the student and stored on the server.
  */
 import type { Item } from "../types";

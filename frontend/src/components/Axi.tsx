@@ -1,7 +1,7 @@
 import type { Mood } from "../lib/buddy";
 
 /**
- * Axi, the Axiom mountain. Calm: open eyes. Happy: smiling closed eyes.
+ * Axi, the YR Bulletin mountain. Calm: open eyes. Happy: smiling closed eyes.
  * Curious: one raised brow. Drawn, not an image, so it stays sharp at any size.
  */
 export function Axi({ mood = "calm", size = 96 }: { mood?: Mood; size?: number }) {

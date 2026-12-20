@@ -14,8 +14,8 @@ interface Props {
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "search", title: "Pair", text: "Every message is compared with every other. Shared rare words, similar wording and the same course or sender make a match score." },
-  { icon: "filter", title: "Compare", text: "For a matching pair, Axiom lines up the facts it found: deadline, date, time and place. Different facts are a conflict; the same date twice is a duplicate." },
-  { icon: "flag", title: "Recommend, carefully", text: "Newer isn't always right. Axiom only suggests the newer version when that message itself says something changed, like “extended” or “moved to”." },
+  { icon: "filter", title: "Compare", text: "For a matching pair, YR Bulletin lines up the facts it found: deadline, date, time and place. Different facts are a conflict; the same date twice is a duplicate." },
+  { icon: "flag", title: "Recommend, carefully", text: "Newer isn't always right. YR Bulletin only suggests the newer version when that message itself says something changed, like “extended” or “moved to”." },
   { icon: "shield", title: "You decide", text: "Nothing changes until you choose. Every change is written into the item's history, and you can undo it from there." },
 ];
 

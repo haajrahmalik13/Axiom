@@ -1,9 +1,9 @@
-"""Keep only what Axiom needs, and keep the student out of what Claude sees.
+"""Keep only what YR Bulletin needs, and keep the student out of what Claude sees.
 
 Three rules:
 - Personal email (a person writing to the student directly, not school, not
   a mailing list, nothing school-related in the subject) is never sent to
-  Claude and never saved. Axiom keeps a marker so it isn't fetched again.
+  Claude and never saved. YR Bulletin keeps a marker so it isn't fetched again.
 - Junk email (receipts, codes, promotions) keeps only its subject, unless the
   subject itself is about an account or a purchase, and never its body.
 - Before anything goes to Claude, the student's name and email address are
@@ -30,10 +30,10 @@ PRIVATE_SUBJECT = re.compile(
     re.IGNORECASE,
 )
 
-PERSONAL_REASON = "a personal email, not school: Axiom didn't save it"
+PERSONAL_REASON = "a personal email, not school: YR Bulletin didn't save it"
 STUDENT = "[student]"
 
-# What a record keeps of an email Axiom doesn't need.
+# What a record keeps of an email YR Bulletin doesn't need.
 STUB_FIELDS = ("id", "source", "date_posted", "url", "relevance", "noise_reasons",
                "analyzed_by", "status")
 
@@ -53,13 +53,13 @@ def is_personal(item):
 
 
 def unneeded(item):
-    """Email Axiom doesn't need to keep: personal mail and junk."""
+    """Email YR Bulletin doesn't need to keep: personal mail and junk."""
     return item.get("source") == "gmail" and (
         item.get("relevance") in ("personal", "noise") or item.get("priority") == "ignore")
 
 
 def minimize(item):
-    """The item as Axiom saves it: unneeded email shrinks to a marker."""
+    """The item as YR Bulletin saves it: unneeded email shrinks to a marker."""
     if item.get("stripped") or not unneeded(item):
         return item
     if item.get("relevance") == "personal":
@@ -84,7 +84,7 @@ def minimize(item):
 
 def scrub(db, user_id):
     """Shrink unneeded email saved before these rules existed, and drop a
-    profile picture saved by an older Axiom. Returns how many emails changed."""
+    profile picture saved by an older YR Bulletin. Returns how many emails changed."""
     from backend.models import AnnouncementRecord, User
 
     user = db.get(User, user_id)

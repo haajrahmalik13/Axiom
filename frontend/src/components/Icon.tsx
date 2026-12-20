@@ -85,7 +85,7 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
   );
 }
 
-/** The Axiom mark: a mountain shaped like an A, with a light ridge on its left face. */
+/** The YR Bulletin mark: a mountain shaped like an A, with a light ridge on its left face. */
 export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg width={size} height={(size * 32) / 40} viewBox="0 0 40 32" aria-hidden="true" className="logo">
@@ -99,7 +99,7 @@ export function Wordmark({ size = 28 }: { size?: number }) {
   return (
     <span className="wordmark">
       <Logo size={size} />
-      <span>AXIOM</span>
+      <span>YR BULLETIN</span>
     </span>
   );
 }

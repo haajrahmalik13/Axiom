@@ -27,21 +27,21 @@ fi
 for attempt in {1..45}; do
   if curl -fsS --max-time 2 http://localhost:5173/api/auth/status 2>/dev/null | grep -q '"signed_in"'; then
     if [[ ${1:-} == --chrome ]]; then
-      echo "Opening Axiom in Chrome at http://localhost:5173"
+      echo "Opening YR Bulletin in Chrome at http://localhost:5173"
       open -a "Google Chrome" "http://localhost:5173/"
       if [[ -n "$web_pid" || -n "$api_pid" ]]; then
-        echo "Leave this window open while using Axiom. Press Control-C to stop."
+        echo "Leave this window open while using YR Bulletin. Press Control-C to stop."
         wait
       else
-        echo "Axiom is already running. Keep the original server window open."
+        echo "YR Bulletin is already running. Keep the original server window open."
       fi
     else
-      echo "Opening Axiom. Leave this window open while using the app."
+      echo "Opening YR Bulletin. Leave this window open while using the app."
       open -W output/Axiom.app
     fi
     exit 0
   fi
   sleep 1
 done
-echo "Axiom could not reach its local server. Check the messages above and ports 5173 and 8000."
+echo "YR Bulletin could not reach its local server. Check the messages above and ports 5173 and 8000."
 exit 1

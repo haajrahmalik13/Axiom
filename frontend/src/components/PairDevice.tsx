@@ -13,11 +13,11 @@ export function DeviceCode() {
 
   return <details className="pair-code">
     <summary>Connect the Mac or iPhone app</summary>
-    <p>This code gives full access to your Axiom account. Only enter it in your own Axiom app. Never send it to anyone.</p>
+    <p>This code gives full access to your YR Bulletin account. Only enter it in your own YR Bulletin app. Never send it to anyone.</p>
     {code ? <>
       <input aria-label="One-time code" readOnly value={code} onFocus={e => e.target.select()} />
       <button className="btn" onClick={async () => {
-        try { await navigator.clipboard.writeText(code); setNote("Copied. Paste it in Axiom within two minutes."); }
+        try { await navigator.clipboard.writeText(code); setNote("Copied. Paste it in YR Bulletin within two minutes."); }
         catch { setNote("Select the code and copy it manually."); }
       }}>Copy code</button>
     </> : <button className="btn" onClick={async () => {

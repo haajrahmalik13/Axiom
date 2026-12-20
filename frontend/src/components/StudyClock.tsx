@@ -34,7 +34,7 @@ export function StudyClock({ timer, now, onChange }: StudyClockProps) {
       <div className="study-pop-title"><h2>How long do you have?</h2>
         <button className="icon-btn" aria-label="Close timer" onClick={() => picker.current?.close()}><Icon name="x" size={19}/></button>
       </div>
-      <p>Your timer stays with you across Axiom. A break starts when the session ends.</p>
+      <p>Your timer stays with you across YR Bulletin. A break starts when the session ends.</p>
       {(Object.keys(focus.PRESETS) as (keyof typeof focus.PRESETS)[]).map(key => {
         const plan = focus.PRESETS[key];
         const rest = (timer.rounds + 1) % plan.every ? plan.short : plan.long;

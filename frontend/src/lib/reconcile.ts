@@ -28,7 +28,7 @@ export function headline(p: Proposal): string {
 
 /** What a decision will do, in words, before the student commits to it. */
 export function outcome(p: Proposal, action: ReconcileAction): string {
-  if (action === "separate") return "Both stay as they are, and Axiom won't pair them again.";
+  if (action === "separate") return "Both stay as they are, and YR Bulletin won't pair them again.";
   const fold = `“${p.newer.title}” is folded into “${p.older.title}”.`;
   if (action === "apply") {
     const moves = p.changes.map((c) => `${FIELD_LABEL[c.field].toLowerCase()} becomes ${formatValue(c.field, c.newer)}`);
@@ -48,7 +48,7 @@ export function savedMessage(p: Proposal, action: ReconcileAction): string {
 }
 
 /**
- * The example from Axiom's spec, shown only when there's nothing real to
+ * The example from YR Bulletin's spec, shown only when there's nothing real to
  * reconcile, and always labelled as an example. Its buttons save nothing.
  */
 export const EXAMPLE: Proposal = {
@@ -80,5 +80,5 @@ export const EXAMPLE: Proposal = {
   changes: [{ field: "deadline", older: "2026-12-18", newer: "2026-12-21" }],
   recommended: "newer",
   reasons: ["Titles share: lab, physics, report", "Posted 6 days apart", "Newer message says “extended”"],
-  rule: "The newer message says the information changed, so Axiom suggests its version. Nothing changes until you confirm.",
+  rule: "The newer message says the information changed, so YR Bulletin suggests its version. Nothing changes until you confirm.",
 };

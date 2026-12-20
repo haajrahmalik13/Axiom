@@ -6,7 +6,7 @@
   (PA days, holidays), linked from https://trudeau-hs.yrdsb.ca/calendar.
 
 Nothing here is private: anyone can open these pages without signing in. We
-keep a copy for a few hours so Axiom asks each site at most a few times a day,
+keep a copy for a few hours so YR Bulletin asks each site at most a few times a day,
 and we leave out student club leaders' names (the club's own email and
 Instagram are enough to get in touch).
 """
@@ -31,7 +31,7 @@ CALENDAR_PAGE = "https://trudeau-hs.yrdsb.ca/calendar"
 FRESH_SECONDS = 6 * 3600
 MAX_DAYS = 200
 TORONTO = ZoneInfo("America/Toronto")
-HEADERS = {"User-Agent": "Axiom student planner"}
+HEADERS = {"User-Agent": "YR Bulletin student planner"}
 
 
 class SchoolFeedDown(Exception):

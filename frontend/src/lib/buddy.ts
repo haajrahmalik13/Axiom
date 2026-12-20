@@ -1,7 +1,7 @@
 /**
  * What Axi, the mountain buddy, says on Today.
  *
- * Axi only says what the data shows: counts, titles and dates Axiom read.
+ * Axi only says what the data shows: counts, titles and dates YR Bulletin read.
  * It never invents a task, and it never guilt-trips (no streaks, no "you
  * missed..."). Research on apps students keep using points the same way:
  * warm, short and low-pressure.

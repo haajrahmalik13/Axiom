@@ -1,10 +1,10 @@
 **To**  pierre.elliott.trudeau.hs@yrdsb.ca  
-**Subject**  Could I show a teacher my Axiom Study Hub project?  
+**Subject**  Could I show a teacher my YR Bulletin Study Hub project?  
 **Attachment**  Axiom-Study-Hub-Request.pdf
 
 Dear Principal Borrell,
 
-I’m [your name], a Grade [your grade] student at Pierre Elliott Trudeau High School. I built Axiom because I often know a test is coming up but still have to figure out what to practise. In Study Hub, someone preparing for a quadratics quiz can try a factoring question and check each step of the solution.
+I’m [your name], a Grade [your grade] student at Pierre Elliott Trudeau High School. I built YR Bulletin because I often know a test is coming up but still have to figure out what to practise. In Study Hub, someone preparing for a quadratics quiz can try a factoring question and check each step of the solution.
 
 Could I have ten minutes to show you or a teacher an offline preview? I’ve attached a one-page overview. I can start with screenshots and use whichever review method the school permits. This preview uses sample material and has no sign-in or connection to school accounts.
 
