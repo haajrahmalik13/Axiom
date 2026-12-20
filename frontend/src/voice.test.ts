@@ -42,3 +42,12 @@ describe("posting to Student Voice", () => {
     await expect(api.voiceAnswer("p", "whatever", "2026-12-20")).rejects.toBeInstanceOf(VoiceBlocked);
   });
 });
+
+describe("sign-in reminder", () => {
+  it("shows when the server says to sign in", async () => {
+    const { needsSignIn } = await import("./views/Voice");
+    expect(needsSignIn("Sign in with Google first.")).toBe(true);
+    expect(needsSignIn("Not Found")).toBe(false);
+    expect(needsSignIn("")).toBe(false);
+  });
+});

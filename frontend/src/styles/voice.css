@@ -235,3 +235,18 @@
 @media (prefers-reduced-motion: reduce) {
   .voice-post.is-fresh { animation: none; }
 }
+
+/* Shown instead of the board until the student signs in. */
+.voice-signin {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 18px;
+  padding: 22px 24px; border-radius: 22px; border: 1px solid color-mix(in srgb, var(--iris) 40%, transparent);
+  background: linear-gradient(135deg, var(--iris-soft), transparent 70%), var(--midnight);
+}
+.voice-signin-icon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; background: var(--iris-soft); color: var(--iris); }
+.voice-signin h2 { margin: 0 0 4px; font-size: 18px; letter-spacing: -.01em; }
+.voice-signin p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.55; }
+.voice-signin .btn { white-space: nowrap; }
+@media (max-width: 720px) {
+  .voice-signin { grid-template-columns: auto minmax(0, 1fr); }
+  .voice-signin .btn { grid-column: 1 / -1; justify-self: start; }
+}

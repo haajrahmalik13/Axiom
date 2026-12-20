@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, VoiceBlocked, type VoiceAnswer, type VoiceAudience, type VoiceFeed, type VoiceKind, type VoicePost } from "../api";
+import { api, LOGIN_URL, VoiceBlocked, type VoiceAnswer, type VoiceAudience, type VoiceFeed, type VoiceKind, type VoicePost } from "../api";
 import { Icon, type IconName } from "../components/Icon";
 import { cx } from "../components/ui";
 import { postedAgo } from "../lib/time";
@@ -39,6 +39,8 @@ export function Voice({ today }: { today: string }) {
   function load() {
     return api.voiceFeed(today).then((f) => { setFeed(f); setError(""); }).catch((e: Error) => setError(e.message));
   }
+  /** The server answers "Sign in with Google first." when there's no session, or it ran out. */
+  const signedOut = needsSignIn(error) || needsSignIn(notice);
   useEffect(() => { void load(); }, [today]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const max = feed?.max_chars ?? 280;
@@ -96,6 +98,7 @@ export function Voice({ today }: { today: string }) {
         <p>Help make Trudeau better. Suggest a change, flag something that needs fixing, or ask a question other students can answer. Nobody sees who posted.</p>
       </header>
 
+      {signedOut ? <SignInReminder /> : <>
       <form className="voice-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
         <div className="vc-row">
           <span className="vc-label" id="vc-kind">What is it?</span>
@@ -143,7 +146,7 @@ export function Voice({ today }: { today: string }) {
         </div>
       </div>
 
-      {error && (
+      {error && !signedOut && (
         <div className="voice-empty is-error" role="alert">
           <b>The board couldn’t load.</b>
           <span>{error === "Not Found" ? "The PETHS Bulletin server needs a restart to pick up the suggestion box." : error}</span>
@@ -165,12 +168,33 @@ export function Voice({ today }: { today: string }) {
             onAnswers={(answers) => update(p, { answers })} />
         ))}
       </ul>
+      </>}
 
       <p className="voice-fine">
         Posts are anonymous: nobody can see who wrote them. Everything is checked before it goes up, so keep it respectful and about things, not people.
         Three reports take a post down. If something is really wrong, talk to a teacher or Guidance, or reach Kids Help Phone any time: 1-800-668-6868 or text CONNECT to 686868.
       </p>
     </div>
+  );
+}
+
+export function needsSignIn(message: string): boolean {
+  return /sign in/i.test(message);
+}
+
+function SignInReminder() {
+  return (
+    <section className="voice-signin" aria-labelledby="voice-signin-title">
+      <span className="voice-signin-icon" aria-hidden="true"><Icon name="shield" size={22} /></span>
+      <div>
+        <h2 id="voice-signin-title">Sign in to use the suggestion box</h2>
+        <p>
+          The board is only for Trudeau students, so sign in with your school Google account to read posts, agree with
+          them, post your own and answer questions. Signing in never puts your name on anything: every post stays anonymous.
+        </p>
+      </div>
+      <a className="btn btn-primary" href={LOGIN_URL}>Sign in with Google<Icon name="arrow" size={15} /></a>
+    </section>
   );
 }
 
