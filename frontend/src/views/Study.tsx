@@ -24,6 +24,7 @@ import {
 import { eventKind, nextExams, type SchoolEvent } from "../lib/trudeau";
 import "../styles/study.css";
 import "../styles/studysession.css";
+import "../styles/study-tabs.css";
 
 interface Props {
   initialCourse?: string;
@@ -261,20 +262,22 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
                   onAdded={(made) => setCards((list) => [...(list ?? []), ...made])}
                   onChanged={(card) => setCards((list) => list?.map((c) => (c.id === card.id ? card : c)) ?? null)}
                   onDeleted={(id) => setCards((list) => list?.filter((c) => c.id !== id) ?? null)}
+                  onPractise={(queue) => start({ mode: "flip", queue })}
                 />
               )}
-              {tab === "plan" && <PlanTab onResources={id => { setResourceItem(id); setTab("resources"); workspaceTop(); }} cls={cls} deck={deck} items={items} today={today} cardCount={inDeck.length} exams={nextExams(events, today)} onOpen={onOpen} onFocus={onFocus} onAddTasks={onAddTasks} />}
+              {tab === "plan" && <PlanTab onResources={id => { setResourceItem(id); setTab("resources"); workspaceTop(); }} cls={cls} deck={deck} items={items} today={today} cardCount={inDeck.length} ready={inDeck.length ? readiness(inDeck) : null} exams={nextExams(events, today)} onOpen={onOpen} onFocus={onFocus} onAddTasks={onAddTasks} />}
               {tab === "posts" && cls && <PostsTab course={cls.name} items={items} today={today} onOpen={onOpen} />}
               {tab === "resources" && <>
                 {live && <ClaudeResources key={`${deck}:${resourceItem ?? ""}`} course={deck} isClass={!!cls} items={items} today={today} prefer={resourceItem} />}
                 <ResourceLibrary key={deck} subject={subject} course={deck}
                   upcoming={upcoming ? shortName(upcoming.title, deck) : ""}
                   saved={saved} onSave={cards ? saveQuestion : undefined} />
-                <details className="study-card rl-tips"><summary>Study tips</summary>
-                  <ul className="study-tips">
-                    {STUDY_TIPS.map(t => <li key={t.name}><b>{t.name}</b><span>{t.how}</span></li>)}
+                <section className="tip-notes" aria-label="Study tips">
+                  <h3><Icon name="sparkle" size={16} />Tricks that actually work</h3>
+                  <ul>
+                    {STUDY_TIPS.map((t, i) => <li key={t.name} style={{ rotate: `${[-1.2, 0.8, -0.4, 1.1, -0.9, 0.5][i % 6]}deg` }}><b>{t.name}</b><span>{t.how}</span></li>)}
                   </ul>
-                </details>
+                </section>
               </>}
             </>
           )}
@@ -710,9 +713,19 @@ function Match({ deck, cards, pool, onAgain, onDone }: {
 
 // ---------- Cards ----------
 
-function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted }: {
+/** Where each card is on its way to memory, from its Leitner box. */
+const STAGES = [
+  { name: "New", tone: "muted", has: (box: number) => box === 0 },
+  { name: "Learning", tone: "iris", has: (box: number) => box === 1 || box === 2 },
+  { name: "Almost", tone: "amber", has: (box: number) => box === 3 },
+  { name: "Mastered", tone: "jade", has: (box: number) => box >= 4 },
+] as const;
+type CardFilter = "all" | "due" | "new" | "mastered";
+
+function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted, onPractise }: {
   deck: string; list: Card[]; today: string;
   onAdded: (cards: Card[]) => void; onChanged: (card: Card) => void; onDeleted: (id: string) => void;
+  onPractise: (queue: Card[]) => void;
 }) {
   const [front, setFront] = useState("");
   const [back, setBack] = useState("");
@@ -720,7 +733,25 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted }: {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<CardFilter>("all");
+  const [flipped, setFlipped] = useState<Set<string>>(new Set());
   const parsed = useMemo(() => parseCards(paste), [paste]);
+
+  const due = dueCards(list, today);
+  const counts = STAGES.map((stage) => list.filter((c) => stage.has(c.box)).length);
+  const sample = list.length ? list[list.length - 1] : null;
+  const needle = query.trim().toLowerCase();
+  const shown = list.filter((c) =>
+    (filter === "all" || (filter === "due" && c.due <= today) || (filter === "new" && c.box === 0) || (filter === "mastered" && c.box >= 4))
+    && (!needle || c.front.toLowerCase().includes(needle) || c.back.toLowerCase().includes(needle)))
+    .slice().reverse();
+  const filters: [CardFilter, string, number][] = [
+    ["all", "All", list.length], ["due", "Due", due.length], ["new", "New", counts[0]], ["mastered", "Mastered", counts[3]],
+  ];
+  function flip(id: string) {
+    setFlipped((set) => { const next = new Set(set); if (next.has(id)) next.delete(id); else next.add(id); return next; });
+  }
 
   async function add(newCards: { front: string; back: string }[], done: () => void) {
     setBusy(true);
@@ -728,7 +759,7 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted }: {
     try {
       onAdded(await api.addCards(deck, today, newCards));
       done();
-      setMessage(newCards.length === 1 ? "Card added." : `${newCards.length} cards added.`);
+      setMessage(newCards.length === 1 ? "Card added. It’s on the top of the pile." : `${newCards.length} cards added.`);
     } catch (e) {
       setMessage((e as Error).message);
     } finally {
@@ -738,10 +769,41 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted }: {
 
   return (
     <>
-      <form className="study-card study-add" onSubmit={(e) => { e.preventDefault(); void add([{ front, back }], () => { setFront(""); setBack(""); }); }}>
+      <section className="deck-shelf" aria-label="This deck">
+        <div className="shelf-stack" aria-hidden="true">
+          <span className="ic ic-3" /><span className="ic ic-2" />
+          <span className="ic ic-1">
+            <small>{sample ? "Newest card" : "Your first card"}</small>
+            <b>{sample?.front ?? "Write a term on the front…"}</b>
+          </span>
+        </div>
+        <div className="shelf-info">
+          <span className="st-label">{deckLabel(deck)}</span>
+          <h3>{list.length ? `${list.length} ${list.length === 1 ? "card" : "cards"} in this deck` : "An empty deck, ready to go"}</h3>
+          {list.length > 0 ? <>
+            <div className="shelf-bar" role="img" aria-label={STAGES.map((s, i) => `${counts[i]} ${s.name.toLowerCase()}`).join(", ")}>
+              {STAGES.map((s, i) => counts[i] > 0 && <span key={s.name} className={`tone-${s.tone}`} style={{ flexGrow: counts[i] }} />)}
+            </div>
+            <ul className="shelf-legend">
+              {STAGES.map((s, i) => <li key={s.name} className={`tone-${s.tone}`}><i />{s.name}<b>{counts[i]}</b></li>)}
+            </ul>
+            <div className="shelf-go">
+              {due.length > 0
+                ? <button className="btn btn-primary" onClick={() => onPractise(due.slice(0, SESSION))}><Icon name="play" size={15} />Practise {Math.min(due.length, SESSION)} due</button>
+                : <p className="study-fine">Nothing due today{nextDueText(list, today)}.</p>}
+            </div>
+          </> : <p className="study-fine">Cards you make here come back right before you’d forget them. Start with five words from this week’s notes.</p>}
+        </div>
+      </section>
+
+      <form className="study-card study-add index-card" onSubmit={(e) => { e.preventDefault(); void add([{ front, back }], () => { setFront(""); setBack(""); }); }}>
         <h3><Icon name="plus" size={16} />New card</h3>
-        <input value={front} onChange={(e) => setFront(e.target.value)} maxLength={1000} placeholder="Front: a term, question or date" aria-label="Front" disabled={busy} />
-        <textarea value={back} onChange={(e) => setBack(e.target.value)} maxLength={2000} rows={2} placeholder="Back: the answer" aria-label="Back" disabled={busy} />
+        <label className="ic-line"><span>Front</span>
+          <input value={front} onChange={(e) => setFront(e.target.value)} maxLength={1000} placeholder="A term, question or date" disabled={busy} />
+        </label>
+        <label className="ic-line"><span>Back</span>
+          <textarea value={back} onChange={(e) => setBack(e.target.value)} maxLength={2000} rows={2} placeholder="The answer, in your own words" disabled={busy} />
+        </label>
         <div className="study-actions">
           <button className="btn btn-primary" disabled={busy || !front.trim() || !back.trim()}>Add card</button>
         </div>
@@ -765,28 +827,43 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted }: {
         {message && <p className="study-fine" role="status">{message}</p>}
       </form>
 
-      {list.length > 0 && (
-        <ul className="study-card study-list">
-          {list.map((card) => editing === card.id ? (
-            <CardEditor key={card.id} card={card} onSaved={(c) => { onChanged(c); setEditing(null); }} onCancel={() => setEditing(null)} />
-          ) : (
-            <li key={card.id}>
-              <div className="study-list-text">
-                <b>{card.front}</b>
-                <span>{card.back}</span>
-              </div>
-              <span className="study-boxes" title={card.box ? `Box ${card.box} of 5 · next ${dayName(card.due, today)}` : "New"}>
-                {[1, 2, 3, 4, 5].map((n) => <i key={n} className={cx(n <= card.box && "is-on")} />)}
-              </span>
-              <button className="icon-btn" title="Edit" onClick={() => setEditing(card.id)}><Icon name="pencil" size={15} /></button>
-              <button className="icon-btn" title="Delete" onClick={() => {
-                if (!window.confirm(`Delete the card "${card.front}"?`)) return;
-                api.deleteCard(card.id).then(() => onDeleted(card.id)).catch(() => setMessage("Couldn’t delete that card."));
-              }}><Icon name="trash" size={15} /></button>
-            </li>
-          ))}
-        </ul>
-      )}
+      {list.length > 0 && <>
+        <div className="card-tools">
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search your cards" aria-label="Search your cards" />
+          <div className="rl-filters" role="group" aria-label="Show cards">
+            {filters.map(([id, label, n]) => (
+              <button key={id} aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<small>{n}</small></button>
+            ))}
+          </div>
+        </div>
+        <p className="study-fine card-hint">Tap a card to flip it.</p>
+        {shown.length ? (
+          <ul className="card-grid">
+            {shown.map((card) => editing === card.id ? (
+              <CardEditor key={card.id} card={card} onSaved={(c) => { onChanged(c); setEditing(null); }} onCancel={() => setEditing(null)} />
+            ) : (
+              <li key={card.id} className={cx("mini-card", flipped.has(card.id) && "is-flipped", card.due <= today && "is-due")}>
+                <button className="mini-flip" onClick={() => flip(card.id)} aria-pressed={flipped.has(card.id)}
+                  aria-label={`${card.front}. ${flipped.has(card.id) ? card.back : "Flip to see the answer"}`}>
+                  <span className="mini-face mini-front"><b>{card.front}</b></span>
+                  <span className="mini-face mini-back"><span>{card.back}</span></span>
+                </button>
+                <div className="mini-foot">
+                  <span className="study-boxes" title={card.box ? `Box ${card.box} of 5 · next ${dayName(card.due, today)}` : "New"}>
+                    {[1, 2, 3, 4, 5].map((n) => <i key={n} className={cx(n <= card.box && "is-on")} />)}
+                  </span>
+                  <small>{card.box === 0 ? "New" : card.due <= today ? "Due" : dayName(card.due, today)}</small>
+                  <button className="icon-btn" title="Edit" aria-label={`Edit ${card.front}`} onClick={() => setEditing(card.id)}><Icon name="pencil" size={15} /></button>
+                  <button className="icon-btn" title="Delete" aria-label={`Delete ${card.front}`} onClick={() => {
+                    if (!window.confirm(`Delete the card "${card.front}"?`)) return;
+                    api.deleteCard(card.id).then(() => onDeleted(card.id)).catch(() => setMessage("Couldn’t delete that card."));
+                  }}><Icon name="trash" size={15} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="study-fine">No cards match. Try another search.</p>}
+      </>}
     </>
   );
 }
@@ -811,9 +888,9 @@ function CardEditor({ card, onSaved, onCancel }: { card: Card; onSaved: (card: C
 
 // ---------- Test plan ----------
 
-function PlanTab({ onResources, cls, deck, items, today, cardCount, exams, onOpen, onFocus, onAddTasks }: {
+function PlanTab({ onResources, cls, deck, items, today, cardCount, ready, exams, onOpen, onFocus, onAddTasks }: {
   onResources: (id: string) => void;
-  cls?: StudyClass; deck: string; items: Item[]; today: string; cardCount: number; exams: SchoolEvent | null;
+  cls?: StudyClass; deck: string; items: Item[]; today: string; cardCount: number; ready: number | null; exams: SchoolEvent | null;
   onOpen: (id: string) => void; onFocus: (id: string) => void; onAddTasks: (tasks: TaskInput[]) => Promise<void>;
 }) {
   const [custom, setCustom] = useState({ name: "", date: "" });
@@ -825,6 +902,7 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, exams, onOpe
     tests.push({ key: "exams", name: `${deckLabel(deck)} exam`, date: exams.start, label: `Exams ${shortDate(exams.start)} – ${shortDate(exams.end)} · school calendar` });
   }
   if (custom.name.trim() && custom.date >= today) tests.push({ key: "custom", name: custom.name.trim(), date: custom.date });
+  tests.sort((a, b) => a.date.localeCompare(b.date));
 
   const titleFor = (name: string) => `Study: ${name}`;
   const already = (name: string, day: string) =>
@@ -836,44 +914,69 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, exams, onOpe
     await onAddTasks(days.filter((d) => !already(name, d)).map((d) => ({ title: titleFor(name), date: d, kind: "task", note })));
     setAdding(null);
   }
+  const weekday = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { weekday: "short" });
 
   return (
     <>
       {tests.length ? tests.map((t) => {
         const days = studyPlan(t.date, today);
         const missing = days.filter((d) => !already(t.name, d));
+        const left = daysBetween(today, t.date);
+        const span = Math.max(1, left);
+        const at = (d: string) => d <= today ? 0 : 8 + (Math.min(span, daysBetween(today, d)) / span) * 84;
+        const tone = left <= 2 ? "tone-rose" : left <= 7 ? "tone-amber" : "tone-iris";
         return (
-          <div key={t.key} className="study-card study-plan">
-            <div className="study-plan-head">
-              <div>
-                <b>{t.name}</b>
-                <small>{t.label ?? `${t.item ? (t.item.category === "test" ? "Test" : "Assignment") : "Your date"} · ${dayName(t.date, today)}`}</small>
+          <article key={t.key} className={cx("ticket", tone)}>
+            <div className="ticket-stub">
+              {left <= 0 ? <b className="is-word">Today</b> : <><b>{left}</b><small>{left === 1 ? "day left" : "days left"}</small></>}
+              <span>{weekday(t.date)} {shortDate(t.date)}</span>
+            </div>
+            <div className="ticket-body">
+              <div className="study-plan-head">
+                <div>
+                  <span className="st-label">{t.item ? (t.item.category === "test" ? "Test" : "Assignment") : t.key === "exams" ? "Exam" : "Your date"}</span>
+                  <b>{t.name}</b>
+                  {t.label && <small>{t.label}</small>}
+                </div>
+                {t.item && <button className="text-btn" onClick={() => onOpen(t.item!.id)}>Open post <Icon name="arrow" size={13} /></button>}
               </div>
-              {t.item && <button className="text-btn" onClick={() => onOpen(t.item!.id)}>Open post <Icon name="arrow" size={13} /></button>}
+              <div className="plan-track" role="list" aria-label="Suggested study days">
+                <span className="track-line" />
+                {!days.includes(today) && <span className="track-end is-today" style={{ left: "0%" }}>Today</span>}
+                {days.map((d) => (
+                  <span key={d} role="listitem" className={cx("track-dot", already(t.name, d) && "is-set")} style={{ left: `${at(d)}%` }}
+                    title={`${dayName(d, today)}${already(t.name, d) ? " · on your schedule" : ""}`}>
+                    <i>{already(t.name, d) && <Icon name="check" size={10} />}</i>{d === today ? "Today" : weekday(d)}
+                  </span>
+                ))}
+                <span className="track-end is-test" style={{ left: "100%" }}><Icon name="flag" size={14} /></span>
+              </div>
+              <p className="study-fine">
+                {days.length === 1 ? "One short session" : `${days.length} short sessions`}, spaced out. Spacing beats one long night of cramming.
+                {ready !== null && <> You know <b>{ready}%</b> of this deck so far.</>}
+              </p>
+              <div className="study-actions">
+                {t.item && <button className="btn" onClick={() => onResources(t.item!.id)}><Icon name="book" size={15} />Find resources</button>}
+                {t.item && <button className="btn" onClick={() => onFocus(t.item!.id)}><Icon name="timer" size={15} />Focus on it now</button>}
+                <button className="btn btn-primary" disabled={!missing.length || adding === t.name} onClick={() => void add(t.name, t.date, days)}>
+                  {missing.length ? `Add ${missing.length} study ${missing.length === 1 ? "session" : "sessions"} to my schedule` : <><Icon name="check" size={15} />On your schedule</>}
+                </button>
+              </div>
             </div>
-            <p className="study-fine">{days.length === 1 ? "Suggested study day" : "Suggested study days"}</p>
-            <div className="study-days">
-              {days.map((d) => (
-                <span key={d} className={cx("chip", already(t.name, d) ? "tone-jade" : "tone-iris")}>
-                  {already(t.name, d) && <Icon name="check" size={12} />}{dayName(d, today)}
-                </span>
-              ))}
-            </div>
-            <div className="study-actions">
-              {t.item && <button className="btn" onClick={() => onResources(t.item!.id)}><Icon name="book" size={15} />Find resources</button>}
-              {t.item && <button className="btn" onClick={() => onFocus(t.item!.id)}><Icon name="timer" size={15} />Focus on it now</button>}
-              <button className="btn btn-primary" disabled={!missing.length || adding === t.name} onClick={() => void add(t.name, t.date, days)}>
-                {missing.length ? `Add ${missing.length} study ${missing.length === 1 ? "session" : "sessions"} to my schedule` : "On your schedule"}
-              </button>
-            </div>
-          </div>
+          </article>
         );
       }) : (
-        <div className="study-card">
-          <h3><Icon name="flag" size={16} />No tests found</h3>
-          <p className="study-fine">
-            {cls ? "Nothing with a date is coming up in this class on Classroom. " : ""}Know a test date? Add it below to get a study plan.
-          </p>
+        <div className="study-card plan-empty">
+          <div className="cal-page" aria-hidden="true">
+            <span>{new Date(today + "T12:00:00").toLocaleDateString("en-US", { month: "short" })}</span>
+            <b>{Number(today.slice(8))}</b>
+          </div>
+          <div>
+            <h3>No tests on the radar</h3>
+            <p className="study-fine">
+              {cls ? "Nothing with a date is coming up in this class on Classroom. " : ""}Heard about a quiz in class? Add it below and you’ll get study days counted back from it.
+            </p>
+          </div>
         </div>
       )}
       <form className="study-card study-custom" onSubmit={(e) => e.preventDefault()}>
@@ -882,7 +985,7 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, exams, onOpe
           <input value={custom.name} onChange={(e) => setCustom({ ...custom, name: e.target.value })} maxLength={120} placeholder="e.g. Unit 3 test" aria-label="Test name" />
           <input type="date" value={custom.date} min={today} onChange={(e) => setCustom({ ...custom, date: e.target.value })} aria-label="Test date" />
         </div>
-        {custom.name.trim() && custom.date >= today && <p className="study-fine">Your plan appears above.</p>}
+        {custom.name.trim() && custom.date >= today && <p className="study-fine">Your plan is in the list above.</p>}
       </form>
     </>
   );
@@ -890,26 +993,72 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, exams, onOpe
 
 // ---------- Class posts ----------
 
+type PostKind = "all" | "test" | "assignment" | "post";
+const postKind = (p: Item): Exclude<PostKind, "all"> => p.category === "test" ? "test" : p.category === "assignment" ? "assignment" : "post";
+const POST_LABEL = { test: "Test", assignment: "Assignment", post: "Post" } as const;
+const POST_TONE = { test: "tone-rose", assignment: "tone-amber", post: "tone-iris" } as const;
+
 function PostsTab({ course, items, today, onOpen }: { course: string; items: Item[]; today: string; onOpen: (id: string) => void }) {
+  const [kind, setKind] = useState<PostKind>("all");
   const posts = classPosts(items, course);
-  if (!posts.length) return <div className="study-card"><p className="study-fine">No posts from this class yet.</p></div>;
+  if (!posts.length) {
+    return <div className="study-card plan-empty">
+      <div className="cal-page is-quiet" aria-hidden="true"><Icon name="classroom" size={26} /></div>
+      <div><h3>All quiet in this class</h3><p className="study-fine">New assignments, tests and announcements from Classroom show up here after you sync.</p></div>
+    </div>;
+  }
+  const soon = posts
+    .filter((p) => { const d = dueOf(p); return !!d && d >= today && daysBetween(today, d) <= 7; })
+    .sort((a, b) => dueOf(a)!.localeCompare(dueOf(b)!)).slice(0, 4);
+  const count = (k: PostKind) => k === "all" ? posts.length : posts.filter((p) => postKind(p) === k).length;
+  const shown = posts.filter((p) => kind === "all" || postKind(p) === kind);
+  const recent = shown.filter((p) => daysBetween(p.date_posted.slice(0, 10), today) < 7);
+  const older = shown.filter((p) => daysBetween(p.date_posted.slice(0, 10), today) >= 7);
+  const row = (p: Item) => {
+    const due = dueOf(p);
+    const fresh = daysBetween(p.date_posted.slice(0, 10), today) <= 1;
+    return (
+      <li key={p.id} className={POST_TONE[postKind(p)]}>
+        <i className="post-dot" aria-hidden="true" />
+        <button onClick={() => onOpen(p.id)}>
+          <b>{presentTitle(p).title}{fresh && <span className="post-new">New</span>}</b>
+          <small>
+            {POST_LABEL[postKind(p)]} · {postedAgo(p.date_posted, today)}
+            {due && due >= today ? ` · due ${dayName(due, today)}` : ""}
+          </small>
+        </button>
+        {p.url && <a className="icon-btn" href={p.url} target="_blank" rel="noreferrer" title="Open in Classroom"><Icon name="external" size={15} /></a>}
+      </li>
+    );
+  };
   return (
-    <ul className="study-card study-posts">
-      {posts.map((p) => {
-        const due = dueOf(p);
-        return (
-          <li key={p.id}>
-            <button onClick={() => onOpen(p.id)}>
-              <b>{presentTitle(p).title}</b>
-              <small>
-                {p.category === "test" ? "Test" : p.category === "assignment" ? "Assignment" : "Post"} · {postedAgo(p.date_posted, today)}
-                {due && due >= today ? ` · due ${dayName(due, today)}` : ""}
-              </small>
-            </button>
-            {p.url && <a className="icon-btn" href={p.url} target="_blank" rel="noreferrer" title="Open in Classroom"><Icon name="external" size={15} /></a>}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      {soon.length > 0 && <section className="due-strip" aria-label="Due in the next week">
+        <span className="st-label">Due this week</span>
+        <div>
+          {soon.map((p, i) => {
+            const left = daysBetween(today, dueOf(p)!);
+            return (
+              <button key={p.id} className={cx("due-note", POST_TONE[postKind(p)])} style={{ rotate: `${[-1.5, 1, -0.5, 1.5][i]}deg` }} onClick={() => onOpen(p.id)}>
+                <span className="due-when">{left === 0 ? "Today" : left === 1 ? "Tomorrow" : `In ${left} days`}</span>
+                <b>{presentTitle(p).title}</b>
+                <small>{POST_LABEL[postKind(p)]} · {dayName(dueOf(p)!, today)}</small>
+              </button>
+            );
+          })}
+        </div>
+      </section>}
+      <div className="rl-filters post-filters" role="group" aria-label="Show posts">
+        {(["all", "test", "assignment", "post"] as PostKind[]).map((k) => count(k) > 0 || k === "all" ? (
+          <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
+            {k === "all" ? "Everything" : `${POST_LABEL[k]}s`}<small>{count(k)}</small>
+          </button>
+        ) : null)}
+      </div>
+      <div className="study-card post-feed">
+        {recent.length > 0 && <><h4>This week</h4><ul className="study-posts">{recent.map(row)}</ul></>}
+        {older.length > 0 && <><h4>Earlier</h4><ul className="study-posts">{older.map(row)}</ul></>}
+      </div>
+    </>
   );
 }

@@ -1,70 +1,22 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { LOGIN_URL } from "../api";
-import { Icon, Logo, type IconName } from "../components/Icon";
-import { DayScene } from "../components/DayScene";
+import { Icon, Logo } from "../components/Icon";
+import { Board, HallPass, Lockers } from "../components/LandingBoard";
 import { PairDevice } from "../components/PairDevice";
 import { Doorway, FOCUS, reducedMotion } from "../components/Intro";
 import { Building, Foreground, Hallway, Sky } from "../components/SchoolScene";
-import "../styles/today.css";
 import "../styles/landing.css";
+import "../styles/landing-board.css";
 
 /* The sign-in page: the front of the school at dusk, drawn in code.
    - Scrolling walks you up to the doors; they open and you step inside,
-     where everything the app does is pinned to the school bulletin board.
+     where everything the app does is pinned to a board you can play with,
+     and your locker (with the sign-in inside) waits at the end.
+   - The words sit on a paper hall pass, not a template hero.
    - Things to play with: click a window to switch its light, click the sky
      for a shooting star, point at the doors and they open a crack.
    - On a mouse or trackpad, the cursor is a little firefly.
    Reduced motion turns every bit of movement off: the page just scrolls. */
-
-const sample: [string, string, IconName, string][] = [
-  ["Hand in the lab report", "Science · Due today", "classroom", "jade"],
-  ["Robotics club", "Room 204 · 3:15 PM", "building", "iris"],
-  ["Review poetry terms", "English · 15 min", "book", "amber"],
-];
-
-// A sandbox for first-time visitors. Nothing here is saved to their account.
-function ExampleDay() {
-  const [done, setDone] = useState([false, false, false]);
-  const count = done.filter(Boolean).length;
-  return <section className="example-day" aria-label="Try an example schedule">
-    <div className="day-header">
-      <DayScene mood={count === sample.length ? "happy" : "calm"} />
-      <div className="day-intro">
-        <div className="stamp">Sample day</div>
-        <h2>Hi Alex!</h2>
-        <p aria-live="polite">{count === 0 ? "Try checking off a task." : count === sample.length ? "All done. Nice work!" : `${count} done, ${sample.length - count} to go.`}</p>
-      </div>
-    </div>
-    <div className="sample-heading">My schedule <progress value={count} max={sample.length} aria-label="Example day progress" /></div>
-    {sample.map(([title, detail, icon, tone], i) =>
-      <button key={title} aria-pressed={done[i]} onClick={() => setDone(done.map((v, j) => j === i ? !v : v))}>
-        <span style={{ color: `var(--${tone})`, background: `var(--${tone}-soft)` }}><Icon name={icon} size={20}/></span>
-        <div><b>{title}</b><small>{detail}</small></div>
-        <span>{done[i] && <Icon name="check" size={17} />}</span>
-      </button>
-    )}
-  </section>;
-}
-
-const NOTES: { icon: IconName; tone: string; title: string; text: string; chips?: string[] }[] = [
-  {
-    icon: "spaces", tone: "jade", title: "Every club, every team",
-    text: "Meetings, tryouts and spirit week, pulled from the announcements and sorted by club so nothing gets buried.",
-    chips: ["Robotics · 3:15", "DECA · Thu", "Spirit week"],
-  },
-  {
-    icon: "map", tone: "amber", title: "Find any room",
-    text: "A map of the school that gets you to Room 204 before the bell, even in your first week.",
-  },
-  {
-    icon: "timer", tone: "rose", title: "Study that helps",
-    text: "A Study Hub matched to your actual courses, a focus timer and a calm weekly recap.",
-  },
-  {
-    icon: "shield", tone: "iris", title: "Read-only. Yours.",
-    text: "Classroom and Calendar are read-only. Email stays off unless you turn it on.",
-  },
-];
 
 const motionOK = () => !reducedMotion();
 const finePointer = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
@@ -216,13 +168,7 @@ export function Landing({ native = false }: { native?: boolean }) {
 
         <div className="lp-copy">
           {native ? <div className="lp-pair"><PairDevice/></div> : <>
-            <p className="lp-eyebrow"><Icon name="sparkle" size={15}/>Made by a Trudeau student, for Trudeau students</p>
-            <h1>Walk in <em>ready.</em></h1>
-            <p className="lp-lede">Assignments, club meetings, school news and your calendar, gathered from Classroom, Calendar and the announcements into one calm place.</p>
-            <div className="lp-actions">
-              <a className="google-btn" href={LOGIN_URL}><GoogleMark />Continue with Google</a>
-              <a className="lp-ghost" href="#tour">See what’s inside <Icon name="chevron" size={16}/></a>
-            </div>
+            <HallPass googleMark={<GoogleMark />} />
           </>}
         </div>
 
@@ -237,40 +183,9 @@ export function Landing({ native = false }: { native?: boolean }) {
       </section>
     </div>
 
-    <section className="lp-tour" id="tour" aria-labelledby="tour-title">
-      <div className="lp-tour-head">
-        <p className="lp-kicker">The bulletin board</p>
-        <h2 id="tour-title">Everything school,<br/><em>finally in one place.</em></h2>
-        <p>No more digging through ten Classroom streams, a slideshow of announcements and a group chat to figure out your day.</p>
-      </div>
-      <div className="lp-board">
-        <div className="lp-note is-day" style={{ "--tilt": "-1.2deg" } as CSSProperties}>
-          <span className="lp-tape" /><span className="lp-tape is-right" />
-          <div className="lp-note-text">
-            <span className="lp-icon" style={{ color: "var(--iris)", background: "var(--iris-soft)" }}><Icon name="today" size={20}/></span>
-            <h3>Your day, sorted</h3>
-            <p>What’s due, what’s next and where it is. Try it:</p>
-          </div>
-          <ExampleDay />
-        </div>
-        {NOTES.map((n, i) => (
-          <div className={`lp-note is-${n.tone}`} key={n.title} style={{ "--tilt": `${[1.6, -1.4, 1.1, -1.8][i]}deg`, "--pin": `var(--${n.tone})` } as CSSProperties}>
-            <span className="lp-pin" />
-            <span className="lp-icon" style={{ color: `var(--${n.tone})`, background: `var(--${n.tone}-soft)` }}><Icon name={n.icon} size={20}/></span>
-            <h3>{n.title}</h3>
-            <p>{n.text}</p>
-            {n.chips && <div className="lp-chips">{n.chips.map(c => <span key={c}>{c}</span>)}</div>}
-          </div>
-        ))}
-      </div>
-    </section>
+    <Board />
 
-    {!native && <section className="lp-final">
-      <div className="lp-final-glow" aria-hidden="true" />
-      <h2>The doors are open.</h2>
-      <p>Sign in with your school Google account and step inside.</p>
-      <a className="google-btn" href={LOGIN_URL}><GoogleMark />Continue with Google</a>
-    </section>}
+    {!native && <Lockers googleMark={<GoogleMark />} />}
 
     <footer className="lp-footer">
       <span><Logo size={20}/>PETHS BULLETIN</span>

@@ -31,7 +31,7 @@ export function Privacy() {
         <section>
           <h2>What it keeps, and where</h2>
           <ul>
-            <li>On PETHS Bulletin's server: copies of the school messages and posts it read (sender, subject, date, up to 5,000 characters of text and links behind email buttons), what it worked out from them (dates, places, categories), and what you do in PETHS Bulletin: tasks you add, things you mark done or dismiss, focus sessions, the Study Hub flashcards you save with how well you know each one, and how many cards you answered each day.</li>
+            <li>On PETHS Bulletin's server: copies of the school messages and posts it read (sender, subject, date, up to 5,000 characters of text and links behind email buttons), what it worked out from them (dates, places, categories), and what you do in PETHS Bulletin: tasks you add, things you mark done or dismiss, focus sessions, the Study Hub flashcards you save with how well you know each one, and how many cards you answered each day, and any Student Voice posts you pin, with the likes and reports you give.</li>
             <li>Your Google sign-in token is stored encrypted. Your sign-in cookie is stored only as a one-way hash.</li>
             <li>Connecting an Apple app creates a separate signed-in session. PETHS Bulletin stores a one-way hash of the pairing code. It works once and expires after two minutes.</li>
             <li>Reminder settings stay on this device. If enabled, your device can keep scheduled times, item identifiers and alert text. Titles in automatic alerts are off by default. Personal Apple reminders can show their text and stay on the device until they fire or you remove them. Signing out clears automatic alerts in that app. Other devices may still show scheduled reminders until they reconnect.</li>
@@ -55,7 +55,8 @@ export function Privacy() {
         <section>
           <h2>Who can see it</h2>
           <ul>
-            <li>Only you, when you're signed in. Each account's data is kept separate.</li>
+            <li>Only you, when you're signed in. Each account's data is kept separate. The one exception is a Student Voice post you choose to pin: other signed-in students see its words, its type and its date, never your name or account.</li>
+            <li>Before a Student Voice post goes up, only its text is sent to Anthropic's Claude to check that it's kind and safe. Your name and account are never sent. If the check can't run, the post isn't published. Posts leave the board after a week, and three reports from other students hide a post. You can take down your own post at any time, and deleting your account removes your posts, likes and reports.</li>
             <li>The person running PETHS Bulletin does not read your messages. They look at stored data only to fix a problem you report, with your permission, or if the law requires it.</li>
             <li>Nothing is sold, shared with advertisers or used for ads.</li>
             <li>If AI reading is switched on, the text of a school message is sent to Anthropic's Claude to pick out dates and categories. Your name and email address are replaced with "[student]" first, so Claude doesn't know who you are. Personal and junk email is never sent. It's used only to give you that result. Otherwise PETHS Bulletin reads messages with its own rules and nothing leaves the server.</li>

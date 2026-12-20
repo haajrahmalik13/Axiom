@@ -103,7 +103,40 @@ export const api = {
     }),
   undoDecision: (id: string) =>
     request<{ message: string }>(`/reconciliations/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  voiceFeed: (today: string) => request<VoiceFeed>(`/voice?today=${today}`, { cache: "no-store" }),
+  voicePost,
+  voiceLike: (id: string) => request<{ liked: boolean }>(`/voice/${encodeURIComponent(id)}/like`, { method: "POST" }),
+  voiceReport: (id: string) => request<{ reported: boolean }>(`/voice/${encodeURIComponent(id)}/report`, { method: "POST" }),
+  voiceDelete: (id: string) => request<{ deleted: boolean }>(`/voice/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
+
+// Student Voice ------------------------------------------------------------------
+
+export type VoiceKind = "idea" | "question" | "kind" | "app";
+export interface VoicePost { id: string; kind: VoiceKind; text: string; day: string; created_at: string; likes: number; liked: boolean; mine: boolean }
+export interface VoiceFeed { posts: VoicePost[]; left_today: number; per_day: number; max_chars: number }
+/** A post that wasn't allowed: a friendly tip, and whether to show support resources. */
+export class VoiceBlocked extends Error {
+  constructor(public tip: string, public support: boolean) { super(tip); }
+}
+
+/** Every post is checked before it appears. A block is an answer (422), not a failure. */
+async function voicePost(text: string, kind: VoiceKind, day: string): Promise<{ id: string }> {
+  let response: Response;
+  try {
+    response = await fetch(BASE + "/voice", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, kind, day }) });
+  } catch {
+    throw new ServerUnreachable("Can't reach the PETHS Bulletin server.");
+  }
+  if (response.status === 502 || response.status === 504) throw new ServerUnreachable("Can't reach the PETHS Bulletin server.");
+  const body = await response.json().catch(() => ({}));
+  if (response.status === 422 && body.posted === false) throw new VoiceBlocked(body.tip || "Try rewording your post.", !!body.support);
+  if (!response.ok) {
+    const detail = Array.isArray(body.detail) ? body.detail[0]?.msg : body.detail;
+    throw new Error(detail ?? `Request failed (${response.status})`);
+  }
+  return body;
+}
 
 /** Totals across sources from a /sync response. */
 export function summarizeSync(result: SyncResult) {

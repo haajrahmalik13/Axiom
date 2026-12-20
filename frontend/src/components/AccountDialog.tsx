@@ -85,7 +85,7 @@ function YourData() {
         <li>Your name and email address, to sign you in. No profile picture.</li>
         <li>{count(data.class_posts, "Classroom post or assignment", "Classroom posts and assignments")}, with your own hand-in status and marks</li>
         <li>{count(data.school_emails, "school email")}{data.announcement_slides ? ` and ${count(data.announcement_slides, "announcement slide")}` : ""}</li>
-        <li>{count(data.own_tasks, "task")} you added, {count(data.flashcards, "flashcard")}, {count(data.focus_sessions, "focus session")}</li>
+        <li>{count(data.own_tasks, "task")} you added, {count(data.flashcards, "flashcard")}, {count(data.focus_sessions, "focus session")}{data.voice_posts ? `, ${count(data.voice_posts, "Student Voice post")}` : ""}</li>
       </ul>
       <p><b>Not kept:</b> {count(data.emails_not_saved, "personal or junk email")} {data.emails_not_saved === 1 ? "was" : "were"} left out. PETHS Bulletin saved only a marker and a link to open each one in Gmail, never the text.</p>
       <p><b>Sent to Claude:</b> {data.sent_to_claude

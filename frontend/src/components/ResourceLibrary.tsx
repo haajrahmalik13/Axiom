@@ -52,7 +52,7 @@ export function ResourceLibrary({ subject, course = "", upcoming = "", review, o
       <p>No close matches for this class yet. Search by topic to explore the full library.</p>
     </div>}
     {visible.map(({resource:r}) => <article className="rl-item" data-kind={r.format} key={r.url}>
-      <div className="rl-meta"><Icon name={r.format === "Tool" ? "compass" : r.format === "Practice" ? "pencil" : "book"} size={17}/>
+      <div className="rl-meta"><span className="rl-icon"><Icon name={r.format === "Tool" ? "compass" : r.format === "Practice" ? "pencil" : "book"} size={17}/></span>
         {r.format} <span>· {r.provider}</span>
       </div>
       <Heading>{r.name}</Heading>

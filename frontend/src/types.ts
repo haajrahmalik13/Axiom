@@ -151,6 +151,7 @@ export interface MyData {
   emails_not_saved: number;
   own_tasks: number;
   flashcards: number;
+  voice_posts?: number;
   focus_sessions: number;
   sent_to_claude: number;
 }

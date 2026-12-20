@@ -18,6 +18,8 @@ import { AccountDialog } from "./components/AccountDialog";
 import { Reminders } from "./components/Reminders";
 import { clearReminders, isAppleApp } from "./lib/notificationDevice";
 import { SchoolMap } from "./views/SchoolMap";
+import { Voice } from "./views/Voice";
+import { SchoolInfo } from "./views/SchoolInfo";
 import type { Place } from "./lib/school";
 import { Today } from "./views/Today";
 import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
@@ -444,6 +446,8 @@ export default function App() {
         {view === "study" && <Suspense fallback={<div className="view" role="status">Opening Study Hub…</div>}>
           <Study key={studyCourse} {...shared} clock={{timer, now: nowMs, onChange: t => { setNowMs(Date.now()); setTimer(t); }}} initialCourse={studyCourse} onFocus={focusOn} onAddTasks={addTasks} />
         </Suspense>}
+        {view === "voice" && <Voice today={today} />}
+        {view === "school" && <SchoolInfo onMap={() => navigate("map")} />}
         {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={showCalendar} onDirections={showMap} onAdd={setComposer} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
