@@ -6,6 +6,8 @@ import { Icon, type IconName } from "../components/Icon";
 import { DayScene } from "../components/DayScene";
 
 import "../styles/today.css";
+import type { Progress } from "../lib/xp";
+import { PlayerCard } from "../components/PlayerCard";
 import { ConflictCard } from "../components/ConflictCard";
 import { ScheduleConflicts } from "../components/ScheduleConflicts";
 import { ApplicationsBanner, AtSchool, useSchoolDates } from "../components/SchoolLife";
@@ -15,7 +17,6 @@ import { api } from "../api";
 import { entriesByDay, loadHidden, type GoogleEvent, type Entry as CalendarEntry } from "../lib/gcal";
 import { addDays, daysBetween, formatTime, fromISO, longDate, shortDate } from "../lib/time";
 import { conciseCourse, endMinutes, isNoise, kindOf, presentTitle } from "../lib/present";
-import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { calendarBlocks, nextToday, unfinishedWork, dayEntries, duration, ideasFor, schoolHours, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
@@ -24,6 +25,7 @@ import type { View } from "../lib/routes";
 import type { ComposerStart } from "../components/Composer";
 
 interface Props {
+  progress: Progress;
   lastSynced: number | null;
   items: Item[];
   today: string;
@@ -73,7 +75,7 @@ function dayWord(date: string, today: string): string {
 }
 
 export function Today({
-  lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
+  progress, lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
   proposals, deciding, onDecide, onStudy, onCalendar,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
@@ -151,7 +153,6 @@ export function Today({
       .sort((a, b) => b.date_posted.localeCompare(a.date_posted)).slice(0, 3);
   }, [items, days, late]);
   const quietWeek = days.every(d => !d.slots.length && !meetings.get(d.date)?.length) && !late.length;
-  const soFar = useMemo(() => buildRecap(items, null, weekStart(today), today), [items, today]);
   // School life: leadership applications go on top; spirit days and events in the side column.
   const openApplications = useMemo(() => applications(items, today), [items, today]);
   for (const { slot } of upcoming) agendaIds.add(slot.item.id);
@@ -190,6 +191,15 @@ export function Today({
           <button className="day-date" onClick={() => onCalendar(today)} title="Open calendar">
             <Icon name="calendar" size={17}/>{longDate(today)}
           </button>
+          <div className="day-hud" aria-label="Your progress">
+            <button className="hud-chip is-level" onClick={() => onNavigate("recap")} title={`${progress.size - progress.into} XP to level ${progress.level + 1}`}>
+              <b>LV {progress.level}</b><i style={{ "--pct": `${Math.round(progress.into / progress.size * 100)}%` } as React.CSSProperties}/>
+            </button>
+            <span className={progress.streak ? "hud-chip is-streak is-lit" : "hud-chip is-streak"} title="School days in a row. Weekends and days off never break it.">
+              <Icon name="flame" size={16}/><b>{progress.streak}</b>
+            </span>
+            <span className="hud-chip is-xp" title="XP earned today"><Icon name="sparkle" size={15}/><b>+{progress.todayXp}</b></span>
+          </div>
           <h1 style={{ "--letters": Array.from(name || "there").length + 1 } as React.CSSProperties}>
             Hey, <em>{name || "there"}!<svg viewBox="0 0 260 20" preserveAspectRatio="none" aria-hidden="true">
             <path d="M4 16 Q103 -5 253 9 Q135 7 61 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
@@ -343,6 +353,7 @@ export function Today({
         </div>
 
         <aside className="day-tools" aria-label="Student tools">
+          <PlayerCard progress={progress} onRecap={() => onNavigate("recap")} />
           <AtSchool list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={onCalendar} />
           <section className="campus">
             <details className="campus-guide" open={quietWeek || undefined}>
@@ -357,17 +368,6 @@ export function Today({
               </div>
             </details>
           </section>
-          {(!quietWeek || soFar.finished.length > 0) && <button className="week-link" onClick={() => onNavigate("recap")}>
-            <span className="week-link-icon"><Icon name="award" size={18} /></span>
-            <span>
-              <b>Your week so far</b>
-              <span>
-                {soFar.finished.length} finished
-                {soFar.doneStreak > 1 ? ` · ${soFar.doneStreak} days in a row` : " · see your recap"}
-              </span>
-            </span>
-            <Icon name="arrow" size={14} />
-          </button>}
 
           <p className="today-foot">
             <button className="quiet-link" onClick={() => onNavigate("horizon")}>

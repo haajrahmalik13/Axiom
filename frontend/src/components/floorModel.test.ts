@@ -26,19 +26,25 @@ it("batches the cutaway into two meshes and only includes rooms on the chosen fl
   }
 });
 
-it("updates the destination without recolouring nearby rooms and restores the original finish", () => {
+it("lights the destination, greys out everything else, and restores it all when cleared", () => {
   const model = buildFloor(2);
   const room = byId.get("213")!;
   function colour(id: string) {
     const c = new Color();
     model.batch.getColorAt(model.rooms.get(byId.get(id)!)!, c);
-    return c.getHex();
+    return c;
   }
-  const original = colour("213"), neighbour = colour("207");
+  const original = colour("213").getHex(), neighbour = colour("207");
   highlightRooms(model, undefined, room);
-  expect(colour("213")).not.toBe(original);
-  expect(colour("207")).toBe(neighbour);
+  expect(colour("213").getHex()).not.toBe(original);
+  const grey = colour("207");
+  // Greyed: darker, and close to neutral.
+  expect(grey.r + grey.g + grey.b).toBeLessThan(neighbour.r + neighbour.g + neighbour.b);
+  expect(Math.abs(grey.r - grey.g)).toBeLessThan(0.05);
+  expect(model.group.getObjectByName("glow")).toBeTruthy();
   highlightRooms(model);
-  expect(colour("213")).toBe(original);
+  expect(colour("213").getHex()).toBe(original);
+  expect(colour("207").getHex()).toBe(neighbour.getHex());
+  expect(model.group.getObjectByName("glow")).toBeUndefined();
   disposeModel(model.group);
 });

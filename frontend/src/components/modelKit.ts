@@ -29,7 +29,7 @@ export function modelKit() {
     finishBatch();
     return group;
   }
-  return { group, box, finish, finishBatch };
+  return { group, box, finish, finishBatch, count: () => parts.length };
 }
 
 export function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {

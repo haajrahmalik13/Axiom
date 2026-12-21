@@ -78,6 +78,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   let w = 1,
     h = 1;
   let interior: ReturnType<typeof buildFloor> | undefined;
+  let glowStart = 0;
   let model: THREE.Group | undefined;
   const overlay = host.querySelector<SVGSVGElement>("svg")!;
   const names = host.querySelector<HTMLDivElement>(".building-names")!;
@@ -346,6 +347,14 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       if (k === 1) flight = undefined;
       else schedule();
     }
+    const glow = interior?.glow;
+    if (glow) {
+      // A few slow pulses when a room is picked, then a steady glow.
+      const t = now - glowStart;
+      const pulsing = !reduced && t < 3600;
+      glow.fill.opacity = pulsing ? 0.16 + 0.22 * (0.5 + 0.5 * Math.sin(t / 240)) : 0.28;
+      if (pulsing) schedule();
+    }
     controls.update();
     renderer.render(scene, camera);
     drawOverlay();
@@ -456,7 +465,10 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     }
     const site = model?.getObjectByName("grounds");
     if (site) site.visible = next.grounds;
-    if (interior) highlightRooms(interior, next.from, next.to);
+    if (interior) {
+      highlightRooms(interior, next.from, next.to);
+      glowStart = performance.now();
+    }
     annotate();
     if (pendingFocus) {
       zoomTo(pendingFocus, false);

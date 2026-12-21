@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import type { FocusSessionLog, Item } from "../types";
+import { levelFor, levelSize, progress, streakOf, XP } from "./xp";
+
+const item = (id: string, done_on?: string): Item => ({
+  id, title: id, content: "", source: "me", date_posted: "2026-12-01", priority: null,
+  status: done_on ? "done" : "open", done_on,
+} as Item);
+const session = (day: string, minutes: number): FocusSessionLog => ({ day, minutes, item_id: null, finished_at: day + "T20:00:00+00:00" });
+
+describe("levels", () => {
+  it("climbs one level at a time with bigger steps each level", () => {
+    expect(levelFor(0)).toMatchObject({ level: 1, into: 0, size: 100, title: "Rookie" });
+    expect(levelFor(99).level).toBe(1);
+    expect(levelFor(100)).toMatchObject({ level: 2, into: 0, title: "Regular" });
+    expect(levelSize(2)).toBe(160);
+    expect(levelFor(100 + 160 + 5)).toMatchObject({ level: 3, into: 5 });
+    expect(levelFor(1e6).title).toBe("Trudeau Legend");
+  });
+});
+
+describe("streaks", () => {
+  it("counts school days in a row and skips weekends and breaks", () => {
+    // Fri Dec 18 and Mon Dec 14 to Thu Dec 17, with the weekend of Dec 19 and 20 in between.
+    const active = new Set(["2026-12-14", "2026-12-15", "2026-12-16", "2026-12-17", "2026-12-18"]);
+    expect(streakOf(active, "2026-12-21")).toEqual({ count: 5, safe: false });
+    // Winter break days never break it either.
+    expect(streakOf(active, "2026-12-28").count).toBe(5);
+  });
+  it("stops at a missed school day, and today counts once you've done something", () => {
+    const active = new Set(["2026-12-14", "2026-12-16", "2026-12-17"]);
+    expect(streakOf(active, "2026-12-17")).toEqual({ count: 2, safe: true });
+    expect(streakOf(new Set(), "2026-12-17")).toEqual({ count: 0, safe: false });
+  });
+});
+
+describe("progress", () => {
+  it("only counts real work from this school year", () => {
+    const items = [item("a", "2026-12-17"), item("b", "2026-12-17"), item("old", "2026-06-01"), item("open")];
+    const sessions = [session("2026-12-17", 25), session("2026-12-16", 50), session("2026-12-16", 15)];
+    const p = progress(items, sessions, "2026-12-17");
+    expect(p.tasks).toBe(2);
+    expect(p.focusMinutes).toBe(90);
+    expect(p.xp).toBe(2 * XP.task + 90 * XP.focusMinute + 2 * XP.focusDay);
+    expect(p.todayXp).toBe(2 * XP.task + 25 * XP.focusMinute + XP.focusDay);
+    expect(p.streak).toBe(2);
+    const earned = p.badges.filter((b) => b.earned).map((b) => b.id);
+    expect(earned).toEqual(expect.arrayContaining(["first", "ice", "deep", "hour"]));
+    expect(earned).not.toContain("ten");
+  });
+  it("starts everyone at level 1 with nothing earned", () => {
+    const p = progress([], [], "2026-12-17");
+    expect(p).toMatchObject({ xp: 0, level: 1, streak: 0, todayXp: 0 });
+    expect(p.badges.every((b) => !b.earned)).toBe(true);
+  });
+});

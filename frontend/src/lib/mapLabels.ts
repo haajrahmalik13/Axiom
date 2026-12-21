@@ -10,6 +10,8 @@ export const roofStairs: Record<string, Point> = {
   "251": [35, 38],
   "216": [129, 38],
   "204": [117, 100],
+  "236": [79, 36],
+  "207": [72, 78],
 };
 
 export const entrances: Record<string, Point> = {

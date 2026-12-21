@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
-import type { FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
+import type { FocusSessionLog, FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
 import { fromISO, todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
@@ -32,6 +32,8 @@ import { Recap } from "./views/Recap";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
+import { SEASON_START, focusXp, levelFor, progress, taskXp } from "./lib/xp";
+import { Celebrate, celebrate } from "./components/Celebrate";
 
 const Study = lazy(() => import("./views/Study").then(m => ({ default: m.Study })));
 
@@ -63,6 +65,10 @@ export default function App() {
   const [timer, setTimer] = useState<focus.Timer>(() => focus.load() ?? focus.fresh());
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [focusStats, setFocusStats] = useState<FocusSummary | null>(null);
+  const [sessions, setSessions] = useState<FocusSessionLog[]>([]);
+  const sessionsRef = useRef(sessions);
+  sessionsRef.current = sessions;
+  const xpRef = useRef(0);
   const [toast, setToast] = useState<ToastState | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
@@ -242,8 +248,14 @@ export default function App() {
   const recordFocus = useCallback(async (finished: focus.Finished | null) => {
     if (!finished) return;
     try {
-      setFocusStats(await api.finishFocus(todayISO(), finished.minutes, finished.itemId));
-      setToast({ message: `${finished.minutes} min of focus saved. Break time!` });
+      const day = todayISO();
+      setFocusStats(await api.finishFocus(day, finished.minutes, finished.itemId));
+      const firstToday = !sessionsRef.current.some((s) => s.day === day);
+      const xpBefore = xpRef.current;
+      setSessions((current) => [...current, { day, minutes: finished.minutes, item_id: finished.itemId ?? null, finished_at: new Date().toISOString() }]);
+      const gained = focusXp(finished.minutes, firstToday);
+      celebrate({ xp: gained, label: `${finished.minutes} min focus`, level: levelUp(xpBefore, gained) });
+      setToast({ message: "Break time!" });
     } catch {
       setToast({ message: "Couldn't save that session. Check the server." });
     }
@@ -262,6 +274,14 @@ export default function App() {
   useEffect(() => {
     if (items !== null && focusStats === null) api.focusSummary(today).then(setFocusStats).catch(() => null);
   }, [items, focusStats, today]);
+
+  // XP, levels and streaks, worked out from finished tasks and focus sessions.
+  const loadedItems = items !== null;
+  useEffect(() => {
+    if (loadedItems) api.focusSessions(SEASON_START).then(setSessions).catch(() => null);
+  }, [loadedItems]);
+  const prog = useMemo(() => progress(items ?? [], sessions, today), [items, sessions, today]);
+  xpRef.current = prog.xp;
 
   useEffect(() => {
     document.title = focus.running(timer)
@@ -284,14 +304,18 @@ export default function App() {
 
   const setStatus = useCallback(async (id: string, status: Status) => {
     const previous = items?.find((item) => item.id === id)?.status ?? "open";
+    const xpBefore = xpRef.current;
     const doneOn = status === "done" ? todayISO() : undefined;
     setItems((current) => current?.map((item) => (item.id === id ? { ...item, status, done_on: doneOn } : item)) ?? null);
     if (status !== "open") setOpenId((current) => (current === id ? null : current));
     try {
       await api.setStatus(id, status, todayISO());
+      if (status === "done" && previous !== "done") {
+        celebrate({ xp: taskXp(), label: "Done!", level: levelUp(xpBefore, taskXp()) });
+      }
       if (status !== "open") {
         setToast({
-          message: status === "done" ? "Marked done" : "Dismissed",
+          message: status === "done" ? "Nice, that's off your list" : "Dismissed",
           action: { label: "Undo", run: () => setStatus(id, previous) },
         });
       }
@@ -415,7 +439,7 @@ export default function App() {
 
       <main className="workspace" ref={workspace}>
         {view === "today" && (
-          <Today lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
+          <Today progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
             {...shared}
             name={name}
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
@@ -491,6 +515,7 @@ export default function App() {
       {account && <AccountDialog account={account} open={accountOpen} onClose={() => setAccountOpen(false)} onSignOut={signOut}
         onReminders={() => { setAccountOpen(false); setAlertsOpen(true); }}/>}
       <Toast toast={toast} onDone={clearToast} />
+      <Celebrate />
     </div>
     </>
   );
@@ -512,4 +537,10 @@ function authErrorMessage(error: string | null): string {
   if (error === "school_blocked") return SCHOOL_BLOCKED;
   if (error === "access_denied") return "Google didn't give PETHS Bulletin access, so nothing was saved. If your school blocks the app, that's expected.";
   return "Google sign-in didn't finish. Try again when you're ready.";
+}
+
+/** The new level, if gaining `gained` XP on top of `xp` crosses into one. */
+function levelUp(xp: number, gained: number) {
+  const after = levelFor(xp + gained);
+  return after.level > levelFor(xp).level ? after : undefined;
 }

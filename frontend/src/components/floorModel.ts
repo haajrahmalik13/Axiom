@@ -16,9 +16,16 @@ const finishes = {
 // Each cutaway is self-contained, including its own circulation slab and stairs.
 // Fittings communicate room types. Their individual positions are illustrative.
 export function buildFloor(floor: Floor) {
-  const { box, group, finishBatch } = modelKit();
+  const { box, group, finishBatch, count } = modelKit();
   group.position.set(-490, 0, -385);
   const rooms = new Map<Place, number>();
+  // Every part that belongs to a room (floor, walls, fittings), so it can stay lit while the rest goes grey.
+  const ranges = new Map<Place, [number, number]>();
+  let open: [Place, number] | undefined;
+  const close = () => {
+    if (open) ranges.set(open[0], [open[1], count()]);
+    open = undefined;
+  };
   const tiles = painted(256, 256, (g) => {
     for (let j = 0; j < 8; j++)
       for (let i = 0; i < 8; i++) {
@@ -52,13 +59,14 @@ export function buildFloor(floor: Floor) {
     box(x + w / 2, 262, w, 52, 11, 2, "#ded4c7");
   }
   if (floor === 1) {
-    box(761, 579, 144, 52, -13, 24, "#aa9e91");
-    box(761, 579, 144, 52, 11, 2, "#ded4c7");
+    box(792, 579, 82, 52, -13, 24, "#aa9e91");
+    box(792, 579, 82, 52, 11, 2, "#ded4c7");
     hall(622, 500, 211, 20);
     hall(579, 689, 42, 34);
   }
   for (const b of blocks()) {
     if (b.floor !== floor) continue;
+    close();
     const { x, y, w, d, place } = b;
     if (!place) {
       hall(x, y, w, d);
@@ -66,6 +74,7 @@ export function buildFloor(floor: Floor) {
     }
     const cx = x + w / 2,
       cy = y + d / 2;
+    open = [place, count()];
     box(cx, cy, w + 3, d + 3, -13, 12, "#635e65");
     rooms.set(place, box(cx, cy, w, d, -1, 1.5, finishes[place.zone]));
     for (const p of roomWalls(place)) {
@@ -127,6 +136,7 @@ export function buildFloor(floor: Floor) {
         }
     }
   }
+  close();
   for (const {
     at: [x, y],
   } of stairs) {
@@ -141,16 +151,66 @@ export function buildFloor(floor: Floor) {
   const surface = new THREE.Mesh(geometry, tileMat);
   surface.receiveShadow = true;
   group.add(surface);
-  return { group, rooms, batch: finishBatch() };
+  const batch = finishBatch();
+  const base = Float32Array.from(batch.instanceColor!.array);
+  return { group, rooms, ranges, batch, base, tiles: tileMat, glow: undefined as Glow | undefined };
 }
 
+export interface Glow { group: THREE.Group; fill: THREE.MeshBasicMaterial; edge: THREE.LineBasicMaterial }
+
+/**
+ * Light up the chosen rooms. With a destination, everything else fades to
+ * grey and the destination gets a glowing box around it.
+ */
 export function highlightRooms(model: ReturnType<typeof buildFloor>, from?: Place, to?: Place) {
+  const colors = model.batch.instanceColor!;
+  const array = colors.array as Float32Array;
+  array.set(model.base);
+  const focus = to && model.rooms.has(to) ? to : undefined;
+  if (focus) {
+    const keep = [focus, from].flatMap((p) => {
+      const range = p && model.ranges.get(p);
+      return range ? [range] : [];
+    });
+    for (let i = 0; i < model.batch.count; i++) {
+      if (keep.some(([a, b]) => i >= a && i < b)) continue;
+      const [r, g, b] = [array[i * 3], array[i * 3 + 1], array[i * 3 + 2]];
+      const l = (0.3 * r + 0.59 * g + 0.11 * b) * 0.42;
+      array.set([l + 0.05, l + 0.045, l + 0.07], i * 3);
+    }
+  }
   const tint = new THREE.Color();
   for (const [place, index] of model.rooms) {
-    const selected = place === to ? "#ff7096" : place === from ? "#735cf5" : null;
-    tint.set(selected ?? finishes[place.zone]);
-    if (selected) tint.multiplyScalar(1.4);
+    const selected = place === to ? "#ff4f86" : place === from ? "#7b61ff" : null;
+    if (!selected) continue;
+    tint.set(selected).multiplyScalar(1.5);
     model.batch.setColorAt(index, tint);
   }
-  if (model.batch.instanceColor) model.batch.instanceColor.needsUpdate = true;
+  colors.needsUpdate = true;
+  model.tiles.color.set(focus ? "#5f5c69" : "#ffffff");
+
+  if (model.glow) {
+    model.group.remove(model.glow.group);
+    model.glow.group.traverse((o) => {
+      if (o instanceof THREE.Mesh || o instanceof THREE.LineSegments) o.geometry.dispose();
+    });
+    model.glow.fill.dispose();
+    model.glow.edge.dispose();
+    model.glow = undefined;
+  }
+  if (!focus) return;
+  const [x, y, w, d] = focus.box;
+  const group = new THREE.Group();
+  group.name = "glow";
+  const fill = new THREE.MeshBasicMaterial({ color: "#ff4f86", transparent: true, opacity: 0.26, depthWrite: false, blending: THREE.AdditiveBlending });
+  const shell = new THREE.Mesh(new THREE.BoxGeometry(w + 8, 22, d + 8), fill);
+  const edge = new THREE.LineBasicMaterial({ color: "#ffd6e4", transparent: true, opacity: 0.95 });
+  const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(w + 4, 18, d + 4)), edge);
+  for (const part of [shell, outline]) {
+    part.position.set(x + w / 2, part === shell ? 11 : 9, y + d / 2);
+    part.renderOrder = 5;
+    group.add(part);
+  }
+  model.group.add(group);
+  model.glow = { group, fill, edge };
 }

@@ -246,3 +246,20 @@
 .map-canvas .levels button, .map-canvas .view-tools button { min-height:34px; }
 .map-canvas footer button { min-height:38px; }
 @media(max-width:600px){ .map-canvas .map-tag.room-tag { font-size:11px; } }
+
+/* Picking a room: it glows, everything else fades to grey. */
+.floor-plan .room, .floor-plan .hall, .floor-plan .department, .floor-plan .map-stair { transition: opacity .35s ease, filter .35s ease; }
+.floor-plan.has-focus .room:not(.from, .to, .entry) { opacity: .26; filter: grayscale(1); }
+.floor-plan.has-focus .hall { opacity: .55; }
+.floor-plan.has-focus .department { opacity: .25; }
+.floor-plan.has-focus .room.to rect {
+  stroke-width: 3;
+  filter: drop-shadow(0 0 6px var(--room)) drop-shadow(0 0 16px var(--room));
+  animation: room-glow 1.3s ease-in-out 3;
+}
+@keyframes room-glow {
+  50% { filter: drop-shadow(0 0 12px var(--room)) drop-shadow(0 0 32px var(--room)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .floor-plan.has-focus .room.to rect { animation: none; }
+}

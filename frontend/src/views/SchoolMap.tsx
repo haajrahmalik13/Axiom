@@ -83,7 +83,7 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
   const points = floorPath(route, floor).join(" ");
   const highlight = stepPath(step, floor).join(" ");
   return (
-    <svg className="floor-plan" viewBox="0 0 1000 765" role="group" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
+    <svg className={to ? "floor-plan has-focus" : "floor-plan"} viewBox="0 0 1000 765" role="group" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
       <defs>
         <pattern id="no-access" width="16" height="16" patternUnits="userSpaceOnUse">
           <path d="M0 16 16 0" stroke="#393448" strokeWidth="2" />
@@ -97,7 +97,7 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
       <text x="541" y="165" className="department">Science</text>
       {floor === 2 && <text x="413" y="51" className="department">Math</text>}
       {halls.filter(h => h.floor === floor).map(({ from: a, to: b }, i) => (
-        <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#49445f" strokeWidth="32" strokeLinecap="round" />
+        <line key={i} className="hall" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#49445f" strokeWidth="32" strokeLinecap="round" />
       ))}
       {places.filter(p => p.floor === floor).map(place => {
         const [x, y, w, h] = place.box;

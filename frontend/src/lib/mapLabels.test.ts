@@ -4,7 +4,7 @@ import { entrances, floorHeadings, positionLabel, roofStairs, roofWings } from "
 
 describe("School map labels", () => {
   it("has a separate roof marker for each pair of landings", () => {
-    expect(stairs).toHaveLength(6);
+    expect(stairs).toHaveLength(8);
     const points = stairs.map(({ upper }) => roofStairs[upper]);
     expect(points.every(Boolean)).toBe(true);
     expect(new Set(points.map((point) => point.join(","))).size).toBe(stairs.length);

@@ -39,8 +39,10 @@ describe("school map", () => {
   it("keeps the upper route off the gym roof and offers two staircases to art", () => {
     const art = byId.get("213")!;
     const [best, other] = routes(main, art);
-    expect(best.via).toBe("stairs by 104");
-    expect(other.via).toBe("stairs by 110A");
+    // Straight up the Crossroads from the front doors to the stairs by the library.
+    expect(best.via).toBe("stairs by the library");
+    expect(other.via).toMatch(/^stairs by /);
+    expect(other.via).not.toBe(best.via);
     expect(best.steps[0].text).toContain("office");
     expect(best.steps.at(-1)?.text).toContain("Room 213");
     expect(routes(art, main)[0].steps.some(s => s.text.includes("down to floor 1"))).toBe(true);

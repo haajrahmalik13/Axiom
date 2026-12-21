@@ -27,6 +27,9 @@ export const stairs: { at: Point; lower: string; upper: string }[] = [
   { at: [253, 310], lower: "the caretaker’s office", upper: "251" },
   { at: [892, 310], lower: "110A", upper: "216" },
   { at: [892, 625], lower: "104", upper: "204" },
+  // The two blue stair bars at the Crossroads on the school's first-floor plan.
+  { at: [600, 290], lower: "the gym office", upper: "236" },
+  { at: [600, 500], lower: "the library", upper: "207" },
 ];
 
 function add(floor: Floor, id: string, zone: Zone, box: Place["box"], stop: Point, ...aliases: string[]) {
@@ -91,13 +94,15 @@ add(1, "Guidance", "services", [622, 333, 211, 56], [722, 310], "counsellor", "c
 add(1, "Library", "services", [622, 392, 211, 106], [725, 530], "learning commons");
 add(1, "Office", "services", [622, 608, 211, 83], [600, 648], "main office", "reception");
 add(1, "102", "services", [622, 552, 65, 53], [654, 530]);
+add(1, "102A", "services", [690, 552, 60, 53], [720, 530]);
 add(1, "175", "arts", [199, 555, 79, 62], [300, 586], "Music");
 add(1, "177", "arts", [199, 620, 79, 71], [300, 656], "Music");
 add(1, "178", "arts", [322, 608, 81, 83], [300, 646], "Theatre", "drama", "theater");
 add(1, "179", "arts", [322, 552, 81, 53], [363, 530]);
 add(1, "Servery", "services", [406, 552, 80, 53], [445, 530]);
 add(1, "Staff office", "services", [489, 552, 89, 53], [534, 530]);
-add(1, "Cafeteria", "arts", [406, 608, 172, 83], [600, 651], "caf", "lunch");
+add(1, "Stage", "arts", [406, 608, 46, 83], [600, 651], "cafeteria stage");
+add(1, "Cafeteria", "arts", [455, 608, 123, 83], [600, 651], "caf", "lunch");
 ["110A", "110", "106", "105", "104"].forEach((id, i) =>
   add(1, id, "class", [877, 333 + i * 54, 91, 52], [855, 359 + i * 54]));
 
