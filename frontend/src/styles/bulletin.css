@@ -69,11 +69,12 @@
 .app .today-layout { max-width: 1750px; }
 .app .day-header { padding-inline: max(var(--pad), (100% - 1750px) / 2 + var(--pad)); }
 .app .day-headline {
-  background: #ffcf6b;
-  box-shadow: 0 4px #b86640, inset 0 1px #fff6c3;
+  background: #ffdb8c;
+  box-shadow: 0 2px 0 #c77b4d;
+  border-radius: 9px;
 }
 .app .day-headline:hover { background: #ffe39f; }
-.app .day-quick { background: #272044df; }
+.app .day-quick { background: #272044df; border-radius: 9px; }
 .app .day-agenda .week-strip button:hover { background: #ffffff09; }
 .app .day-agenda .week-strip [aria-pressed=true] b::before { background: #ffdb7c; }
 .app .day-agenda .week-strip [aria-pressed=true] { color: #ffdc83; }
@@ -162,11 +163,11 @@
 }
 .app button.rw-day { border-radius: 12px; }
 .app button.rw-day:hover { background: #fff1be14; }
-.app .voice-compose .vc-seg [aria-checked=true] { background: #ffb4ce; color: #28162e; }
-.app .voice-compose .vc-chips [aria-checked=true] { border-color: #ffb4ce; color: #ffd1e2; background: #502943; }
+.app .voice-compose .vc-seg [aria-pressed=true] { background: #ffb4ce; color: #28162e; }
+.app .voice-compose .vc-chips [aria-pressed=true] { border-color: #ffb4ce; color: #ffd1e2; background: #502943; }
 .app .rb:not(.is-earned) b { color: #c5bed6; }
 .app .rb:not(.is-earned) .badge { color: #b1a6d4; }
-.app .rb { background-color: #211f33e6; }
+.app .rb { background-color: #211f33; }
 .app .pip-peek:focus-visible { outline: 2px solid var(--accent); }
 @media (prefers-reduced-motion: no-preference) {
   .ice-switch + .ice { transition: filter .4s, transform .3s var(--spring); }

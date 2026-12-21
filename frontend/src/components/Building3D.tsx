@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { byId, stairs, type Floor, type Place, type Point } from "../lib/school";
+import { updateWalk } from "./walkingLine";
+import { byId, stairs, stairCentre, type Floor, type Place, type Point } from "../lib/school";
 import type { Route, Step } from "../lib/directions";
-import { floorPath, stepPath } from "../lib/peths";
+import { displayPath, stepPath } from "../lib/peths";
 import {
   entrances,
   floorHeadings,
@@ -11,6 +12,7 @@ import {
   roofWings,
   positionLabel,
   showMapLabel,
+  stairCaption,
   type Bounds,
   type Marker,
 } from "../lib/mapLabels";
@@ -62,7 +64,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
-  const sun = new THREE.DirectionalLight("#fff6e4", 2.36);
+  const sun = new THREE.DirectionalLight("#fff8f0", 2.62);
   sun.position.set(-750, 960, 370);
   sun.castShadow = true;
   sun.shadow.mapSize.setScalar(light ? 1024 : 2048);
@@ -70,7 +72,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   sun.shadow.normalBias = 0.55;
   Object.assign(sun.shadow.camera, { left: -735, right: 735, top: 735, bottom: -735, near: 5, far: 2400 });
   sun.shadow.camera.updateProjectionMatrix();
-  scene.add(sun, new THREE.HemisphereLight("#f8f8ff", "#b5b8de", 1.55));
+  scene.add(sun, new THREE.HemisphereLight("#eff7ff", "#c3bcf2", 1.86));
 
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = !reduced;
@@ -87,11 +89,11 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   let model: THREE.Group | undefined;
   const overlay = host.querySelector<SVGSVGElement>("svg")!;
   const names = host.querySelector<HTMLDivElement>(".building-names")!;
-  const lines = overlay.querySelectorAll("polyline");
   const leaders = overlay.querySelector("g")!;
   const accuracy = overlay.querySelector("circle")!;
   const projection = (v: THREE.Vector3) => {
     const p = v.clone().project(camera);
+    if (p.z > 1 || p.z < -1) return [-1000, -1000] as Point;
     return [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2] as Point;
   };
   const toScreen = ([x, y]: Point) => projection(world(x, y, 1));
@@ -109,8 +111,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     height: number;
   };
   const tags: Tag[] = [];
-  let path: Point[] = [],
-    focus: Point[] = [];
+  let path: Point[] = [];
   function addTag(
     text: string,
     at: THREE.Vector3,
@@ -141,7 +142,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
           : style === "room-tag"
             ? "room"
             : "fixed";
-    const leader = kind === "entry" ? document.createElementNS("http://www.w3.org/2000/svg", "line") : undefined;
+    const leader = kind === "entry" || (kind === "stair" && offsetY !== 0)
+      ? document.createElementNS("http://www.w3.org/2000/svg", "line")
+      : undefined;
     if (leader) leaders.append(leader);
     tags.push({ element, at, priority, place, overviewOnly, offsetY, kind, leader, width: 0, height: 0 });
     return element;
@@ -161,26 +164,33 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     names.replaceChildren();
     leaders.replaceChildren();
     tags.length = 0;
-    const { level, route, step, from, to, pin } = state;
+    const { level, route, from, to, pin } = state;
     const exterior = level === "exterior";
     const site = ([x, z]: Point, height = 10) => model!.localToWorld(new THREE.Vector3(x, height, z));
-    path = exterior ? [] : floorPath(route, level);
-    focus = exterior ? [] : stepPath(step, level);
+    path = exterior ? [] : displayPath(route, level);
 
     const transfer = route?.steps.find((s) => s.from.floor !== s.to.floor);
+    if (exterior) {
+      addTag("Portables", site([78,-8],4), "wing-tag", 6, undefined,
+        () => openAt(1, [530, 26]), "Show outdoor portables");
+      addTag("To plaza", site([-39,76],1), "wing-tag", 6, undefined,
+        () => openAt(1, byId.get("West entrance")!.stop), "Show west entrance on floor 1");
+    }
     if (exterior && state.grounds) {
       addTag("Field & track",site([72,-62],1),"wing-tag",8);
       addTag("West parking",site([-23,53],1),"wing-tag",6);
       addTag("East parking",site([165,50],1),"wing-tag",6);
-      addTag("Main entrance",site(entrances["Main entrance"],1),"entry-tag",9);
+      addTag("Main entrance", site(entrances["Main entrance"], 1), "entry-tag", 9,
+        undefined, () => openAt(1, byId.get("Main entrance")!.stop), "Show main entrance on floor 1", 22);
     }
     for (const stair of exterior && state.grounds ? [] : stairs) {
       const active = transfer && transfer.from.x === stair.at[0] && transfer.from.y === stair.at[1];
       const next = exterior ? (active ? transfer.from.floor : 1) : level === 1 ? 2 : 1;
-      const description = "Stairs by " + stair.lower + " and " + stair.upper + " · Open floor " + next;
-      const at = exterior ? site(roofStairs[stair.upper]) : world(...stair.at, 3);
+      const caption = active && !exterior ? stairCaption(level, transfer.from.floor) : "";
+      const description = (caption ? caption + " · " : "") + "Stairs by " + stair.lower + " and " + stair.upper + " · Open floor " + next;
+      const at = exterior ? site(roofStairs[stair.upper]) : world(...stairCentre(stair), 6);
       const tag = addTag(
-        active && !exterior ? "F" + next : "",
+        caption,
         at,
         active ? "stairs-tag active" : "stairs-tag",
         active ? 11 : 8,
@@ -190,6 +200,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
           else state.onLevel(next);
         },
         description,
+        active && !exterior ? -22 : 0,
       );
       tag.dataset.stair = stair.upper;
     }
@@ -207,7 +218,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
           undefined,
           () => (exterior ? openAt(1, place.stop) : state.onPick(place)),
           exterior ? "Show " + name + " on floor 1" : name,
-          isWest ? -4 : 34,
+          isWest ? -20 : 34,
         );
       }
     }
@@ -245,8 +256,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
         );
       }
       if (level === 1) {
+        addTag("To plaza", world(92, 565), "wing-tag", 4);
         const crossroads = byId.get("Crossroads")!;
-        addTag("Crossroads", world(721, 530), "crossroads-tag", 3, crossroads);
+        addTag("Crossroads", world(641, 530), "crossroads-tag", 3, crossroads);
       } else {
         addTag("No access", world(401, 490), "closed-tag", 1);
       }
@@ -271,10 +283,6 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   }
   function drawOverlay() {
     const line = path.map(toScreen);
-    const coords = line.map((p) => p.join(",")).join(" ");
-    lines[0].setAttribute("points", coords);
-    lines[1].setAttribute("points", coords);
-    lines[2].setAttribute("points", focus.map(toScreen).join(" "));
     const pin = state.level !== "exterior" && state.pin;
     if (pin) {
       const [x, y] = toScreen([pin.x, pin.y]);
@@ -286,7 +294,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
 
     // Screen-space collision checks keep labels upright, even after a rotation.
     const used: Bounds[] = [];
-    const overview = !state.route && (h * 955) / (0.555 * controls.getDistance()) < 545;
+    const overview = !state.route && (h * 955) / (0.555 * controls.getDistance()) < 475;
     // At the low entrance angle, distant roof markers would float across the doors.
     const street = state.level === "exterior" && controls.getPolarAngle() > 1.32;
     host.classList.toggle("at-entrance", street);
@@ -299,7 +307,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       if (leader) leader.style.visibility = "hidden";
       tag.bounds = undefined;
       if (!bounds || !showMapLabel(kind, priority, state.labels, overview, tag.overviewOnly)) continue;
-      if (street && kind !== "entry") continue;
+      if (street) continue;
+      // Keep unrelated markers out of the immediate walking instructions.
+      if (state.route && state.level !== "exterior" && kind === "stair" && priority < 10) continue;
       if (overview && place && priority < 5) continue;
       const [l, t, r, b] = bounds;
       const x = (l + r) / 2,
@@ -309,7 +319,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
         const span = (Math.max(place.box[2], place.box[3]) * h) / (0.555 * camera.position.distanceTo(at));
         visible = span >= width * 0.57;
       }
-      if (visible && place && priority < 7) {
+      if (visible && priority < 7 && (place || kind === "wing")) {
         // Never cover a walking line with a neighbouring classroom label.
         for (let i = 1; i < line.length; i++) {
           const [ax, ay] = line[i - 1],
@@ -414,7 +424,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       if (state.level === 1) add(110, 320, 50, 82);
     }
     const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());
-    const dir = outside && !state.grounds ? outsideDirection : insideDirection;
+    const dir = outside
+      ? state.grounds ? new THREE.Vector3(-.21, 1, .91).normalize() : outsideDirection
+      : insideDirection;
     const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
     const up = new THREE.Vector3().crossVectors(dir, right);
     const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.93;
@@ -430,9 +442,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   function command(key: Command) {
     if (key === "reset") return fit(true);
     if (key === "entrance") {
-      const centre = new THREE.Vector3(143, 31, 352);
+      const centre = new THREE.Vector3(143, 31, 345);
       return move(
-        centre.clone().addScaledVector(new THREE.Vector3(0.38, 0.115, 1), Math.max(244, 310 / camera.aspect)),
+        centre.clone().addScaledVector(new THREE.Vector3(-0.18, 0.086, 1), Math.max(330, 417 / camera.aspect)),
         centre,
         true,
       );
@@ -479,13 +491,15 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       renderer.shadowMap.needsUpdate = true;
       controls.maxPolarAngle = interior ? 1.04 : 1.47;
     }
-    const site = model?.getObjectByName("grounds");
-    if (site) site.visible = next.grounds;
+
     if (interior) {
       highlightRooms(interior, next.from, next.to);
       glowStart = performance.now();
     }
     annotate();
+    if (reframe && interior && next.level !== "exterior") {
+      updateWalk(interior.group, path, stepPath(next.step, next.level));
+    }
     if (pendingFocus) {
       zoomTo(pendingFocus, false);
       pendingFocus = undefined;
@@ -527,6 +541,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       return model && ray.intersectObject(model.getObjectByName("facade")!).length ? () => state.onLevel(1) : undefined;
     const point = ray.ray.intersectPlane(plane, new THREE.Vector3());
     if (!point) return;
+    const stair = stairs.find(({ box: [x, y, w, d] }) =>
+      point.x + 490 >= x && point.x + 490 <= x + w && point.z + 385 >= y && point.z + 385 <= y + d);
+    if (stair) return () => openAt(state.level === 1 ? 2 : 1, stairCentre(stair));
     for (const place of interior.rooms.keys()) {
       const [a, b, c, d] = place.box;
       if (point.x + 490 >= a && point.x + 490 <= a + c && point.z + 385 >= b && point.z + 385 <= b + d)
@@ -614,9 +631,6 @@ export default function Building3D(props: Props) {
         <svg aria-hidden="true" className="route-overlay">
           <g stroke="#baaeff" strokeWidth="1.6" />
           <circle fill="#258eff33" stroke="#76ccff" />
-          <polyline stroke="#fff" strokeWidth="9" />
-          <polyline stroke="#4f36ef" strokeWidth="5.5" />
-          <polyline stroke="#088477" strokeWidth="5.5" />
         </svg>
         <div className="building-names" />
       </div>

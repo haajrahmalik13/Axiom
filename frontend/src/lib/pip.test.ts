@@ -50,10 +50,10 @@ describe("what Pip says", () => {
   it("names what's due today, then what's next", () => {
     expect(pipNote([item("a", "Essay", "2026-12-20")], "2026-12-20", fresh(), T0)).toMatchObject({ itemId: "a" });
     const next = pipNote([item("b", "Lab report", "2026-12-21")], "2026-12-20", fresh(), T0);
-    expect(next.text).toContain("Lab report, tomorrow");
+    expect(next).toMatchObject({ label: "Up next · Tomorrow", text: "Lab report" });
   });
 
   it("says when the week is clear", () => {
-    expect(pipNote([], "2026-12-20", fresh(), T0).text).toBe("Nothing due this week. Enjoy it!");
+    expect(pipNote([], "2026-12-20", fresh(), T0).text).toBe("Nothing due. Enjoy it!");
   });
 });

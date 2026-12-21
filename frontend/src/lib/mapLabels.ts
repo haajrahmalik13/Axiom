@@ -10,8 +10,8 @@ export const roofStairs: Record<string, Point> = {
   "251": [35, 38],
   "216": [129, 38],
   "204": [117, 100],
-  "236": [79, 36],
-  "207": [72, 78],
+  "236": [85, 51],
+  "207": [101, 76],
 };
 
 export const entrances: Record<string, Point> = {
@@ -32,7 +32,7 @@ export function floorHeadings(level: Floor): Wing[] {
   return [
     { name: level === 1 ? "English" : "French", target: [160, 126], label: [160, -12] },
     { name: "Science", target: [571, 210], label: level === 1 ? [742, 31] : [562, 20] },
-    ...(level === 1 ? [{ name: "Portables", target: [544, 25] as Point, label: [544, 25] as Point, overviewOnly: true }] : []),
+    ...(level === 1 ? [{ name: "Portables", target: [530, -14] as Point, label: [530, -14] as Point, overviewOnly: true }] : []),
     ...((level === 2
       ? [
           { name: "Math", target: [380, 205], label: [380, 15] },
@@ -139,10 +139,17 @@ export function positionLabel(
   }
 }
 
-// Keep orientation markers, route endpoints and the current position visible
+// Keep entrances, active stairs, route endpoints and the current position visible
 // even when room labels are switched off to inspect the model.
 export function showMapLabel(kind: Marker, priority: number, labels: boolean, overview: boolean, overviewOnly: boolean) {
-  if (kind === "entry" || kind === "stair" || priority >= 7) return true;
+  if (kind === "stair") return labels || priority >= 10;
+  if (kind === "entry" || priority >= 7) return true;
   if (!labels || (overviewOnly && !overview)) return false;
   return kind !== "room" || !overview;
+}
+
+// On the arrival floor this marker is a reference point, not another turn.
+export function stairCaption(current: Floor, departure: Floor) {
+  if (current !== departure) return "From " + departure;
+  return departure === 1 ? "Up to 2" : "Down to 1";
 }

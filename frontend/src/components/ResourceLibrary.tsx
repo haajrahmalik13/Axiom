@@ -42,8 +42,7 @@ export function ResourceLibrary({ subject, course = "", upcoming = "", review, o
       {["", "Lesson","Practice","Tool"].map(f => <button key={f} aria-pressed={format === f}
         onClick={() => { setFormat(f); setActive(undefined); }}>{f || "All"}</button>)}
     </div>
-    {!!visible.length && <p className="rl-note" role="status">{results[0].matched.length > 0 && !query.trim()
-      ? "First up for “" + upcoming + "”" : review ? "Try answering from memory, then check the explanation." : "Try a question here or explore the source for more practice."}</p>}
+    {!!upcoming && !!visible.length && results[0].matched.length > 0 && !query.trim() && <p className="rl-note" role="status">For “{upcoming}”</p>}
     {!results.length && <div className="rl-empty" role="status">
       <p>No matches in {subjects[selected]}. Try another subject or a shorter search.</p>
       <button className="btn" onClick={reset}>Clear filters</button>
@@ -56,7 +55,7 @@ export function ResourceLibrary({ subject, course = "", upcoming = "", review, o
         {r.format} <span>· {r.provider}</span>
       </div>
       <Heading>{r.name}</Heading>
-      <p>{r.what}</p>
+      {(review || active === r.url) && <p>{r.what}</p>}
       <div className="rl-controls">
         <button className="rl-check" aria-label={(active === r.url ? "Close question" : "Try a question") + " · " + r.name} aria-expanded={active === r.url}
           onClick={() => setActive(active === r.url ? undefined : r.url)}>

@@ -67,7 +67,7 @@
 .tag-info { color: #d7d1ea; }
 .message-byline .tl-tag { flex: none; margin-left: 4px; font-style: normal; height: 20px; font-size: .68rem; }
 .message-facts { grid-area: facts; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: .92rem; font-weight: 600; color: #e6e1f5; }
-.message-facts span { display: inline-flex; align-items: center; gap: 6px; }
+.message-facts span { min-width: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; }
 .message-facts svg { flex: none; color: #b5a8ff; }
 .message-meta { grid-area: meta; display: flex; align-items: center; gap: 15px; color: var(--muted); }
 .message-meta .chip { font-size: .8125rem; padding: 4px 10px; }
@@ -106,13 +106,17 @@
   .message-row .glyph svg { width: 16px; }
   .message-subject { margin-top: 9px; font-size: 1.075rem; -webkit-line-clamp: 3; }
   .message-preview { font-size: .95rem; }
-  .message-byline { font-size: .85rem; }
+  .message-byline { font-size: .85rem; flex-wrap: wrap; gap: 3px 6px; }
+  .message-byline .tl-tag { margin-left: 0; }
+  .message-byline span { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (max-width: 540px) {
+  .message-byline time { display: none; }
+  .message-meta .chip { max-width: 110px; white-space: normal; text-align: center; }
 }
 @media (max-width: 370px) {
   .inbox-tabs button { font-size: .84rem; }
   .message-row { padding: 13px; }
-  .message-byline time { display: none; }
-  .message-meta .chip { max-width: 110px; white-space: normal; text-align: center; }
 }
 
 /* The open message: facts first and easy to read, then the full text at a comfortable size. */

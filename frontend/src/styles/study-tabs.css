@@ -120,22 +120,6 @@
 .ticket .study-plan-head small { color: var(--text-2); }
 .ticket .study-fine b { color: var(--porcelain); }
 
-.plan-track { position: relative; height: 58px; margin: 14px 8px 4px; }
-.track-line {
-  position: absolute; left: 0; right: 0; top: 14px; height: 3px; border-radius: 3px;
-  background: linear-gradient(90deg, var(--iris-soft), var(--tone));
-}
-.track-end, .track-dot { position: absolute; top: 0; translate: -50% 0; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--text-2); white-space: nowrap; }
-.track-dot[style*="left: 0%"] { translate: -11px 0; align-items: flex-start; }
-.track-end.is-today { translate: 0 0; align-items: flex-start; padding-top: 24px; }
-.track-end.is-today::before { content: ""; position: absolute; top: 9px; left: 0; width: 13px; height: 13px; border-radius: 50%; background: var(--porcelain); box-shadow: 0 0 0 4px rgba(255, 255, 255, .1); }
-.track-end.is-test { translate: -100% 0; top: 4px; width: 26px; height: 26px; border-radius: 9px; justify-content: center; background: var(--tone); color: var(--obsidian); }
-.track-dot i {
-  width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; margin-top: 4px;
-  background: var(--panel); border: 2px dashed var(--iris); color: var(--obsidian);
-}
-.track-dot.is-set i { border: 0; background: var(--jade); }
-
 .plan-empty { display: flex; align-items: center; gap: 20px; }
 .plan-empty h3 { margin-bottom: 4px; }
 .plan-empty .study-fine { margin: 0; }

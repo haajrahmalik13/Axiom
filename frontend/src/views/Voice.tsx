@@ -7,8 +7,8 @@ import { postedAgo } from "../lib/time";
 import "../styles/voice.css";
 
 const KINDS: { id: VoiceKind; label: string; plural: string; icon: IconName; placeholder: string }[] = [
-  { id: "idea", label: "Suggestion", plural: "Suggestions", icon: "flag", placeholder: "Could the library stay open until 4 on Fridays?" },
-  { id: "fix", label: "Something to fix", plural: "To fix", icon: "flag", placeholder: "The water fountain by room 204 has been broken for two weeks." },
+  { id: "idea", label: "Idea", plural: "Ideas", icon: "heart", placeholder: "Could the library stay open until 4 on Fridays?" },
+  { id: "fix", label: "Issue", plural: "Issues", icon: "flag", placeholder: "The water fountain by room 204 has been broken for two weeks." },
   { id: "question", label: "Question", plural: "Questions", icon: "search", placeholder: "When do course selections open for next year?" },
 ];
 const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k])) as Record<VoiceKind, (typeof KINDS)[number]>;
@@ -94,18 +94,17 @@ export function Voice({ today }: { today: string }) {
   return (
     <div className="view voice">
       <header className="voice-head">
-        <span className="voice-eyebrow"><Icon name="heart" size={15} />Student Voice</span>
-        <h1 className="display"><Sticker page="voice" />Suggestion box</h1>
-        <p>Suggest a change at Trudeau or ask other students a question.</p>
+        <h1 className="display"><Sticker page="voice" />Student Voice</h1>
+        <p>Suggest a change, flag a problem or ask other students.</p>
       </header>
 
       {signedOut ? <SignInReminder /> : <>
       <form className="voice-compose" onSubmit={(e) => { e.preventDefault(); void send(); }}>
         <div className="vc-row">
           <span className="vc-label" id="vc-kind">What is it?</span>
-          <div className="vc-seg" role="radiogroup" aria-labelledby="vc-kind">
+          <div className="vc-seg" role="group" aria-labelledby="vc-kind">
             {KINDS.map((k) => (
-              <button type="button" key={k.id} role="radio" aria-checked={kind === k.id} onClick={() => setKind(k.id)}>
+              <button type="button" key={k.id} aria-pressed={kind === k.id} onClick={() => setKind(k.id)}>
                 <Icon name={k.icon} size={15} />{k.label}
               </button>
             ))}
@@ -113,9 +112,9 @@ export function Voice({ today }: { today: string }) {
         </div>
         <div className="vc-row">
           <span className="vc-label" id="vc-for">{kind === "question" ? "Who could answer?" : "Who is it for?"}</span>
-          <div className="vc-chips" role="radiogroup" aria-labelledby="vc-for">
+          <div className="vc-chips" role="group" aria-labelledby="vc-for">
             {AUDIENCES.map((a) => (
-              <button type="button" key={a.id} role="radio" aria-checked={audience === a.id} onClick={() => setAudience(a.id)}>{a.label}</button>
+              <button type="button" key={a.id} aria-pressed={audience === a.id} onClick={() => setAudience(a.id)}>{a.label}</button>
             ))}
           </div>
         </div>
@@ -133,19 +132,21 @@ export function Voice({ today }: { today: string }) {
         {notice && <p className="vc-notice" role="status">{notice}</p>}
       </form>
 
-      <div className="voice-bar">
-        <div className="voice-tabs" role="group" aria-label="Show posts">
-          {(["all", ...KINDS.map((k) => k.id)] as Filter[]).map((f) => (
-            <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-              {f === "all" ? "All" : KIND[f].plural}{feed && <span>{counts[f] ?? 0}</span>}
-            </button>
-          ))}
+      {all.length > 0 && (
+        <div className="voice-bar">
+          <div className="voice-tabs" role="group" aria-label="Show posts">
+            {(["all", ...KINDS.map((k) => k.id)] as Filter[]).map((f) => (
+              <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === "all" ? "All" : KIND[f].plural}{feed && <span>{counts[f] ?? 0}</span>}
+              </button>
+            ))}
+          </div>
+          {posts.length > 1 && <div className="voice-sort" role="group" aria-label="Sort">
+            <button aria-pressed={sort === "top"} onClick={() => setSort("top")}>Most agreed</button>
+            <button aria-pressed={sort === "new"} onClick={() => setSort("new")}>Newest</button>
+          </div>}
         </div>
-        <div className="voice-sort" role="group" aria-label="Sort">
-          <button aria-pressed={sort === "top"} onClick={() => setSort("top")}>Most agreed</button>
-          <button aria-pressed={sort === "new"} onClick={() => setSort("new")}>Newest</button>
-        </div>
-      </div>
+      )}
 
       {error && !signedOut && (
         <div className="voice-empty is-error" role="alert">
@@ -157,8 +158,8 @@ export function Voice({ today }: { today: string }) {
       {!feed && !error && <p className="voice-loading" role="status">Loading the board…</p>}
       {feed && !posts.length && (
         <div className="voice-empty">
-          <b>{filter === "all" ? "Nothing posted yet this week." : `No ${KIND[filter].plural.toLowerCase()} yet this week.`}</b>
-          <span>Be the first. Posts stay up for a week.</span>
+          <b>{!all.length || filter === "all" ? "Nothing posted yet this week." : `No ${KIND[filter].plural.toLowerCase()} yet this week.`}</b>
+          {all.length ? <button className="btn" onClick={() => setFilter("all")}>Show all posts</button> : <span>Posts stay up for a week.</span>}
         </div>
       )}
 

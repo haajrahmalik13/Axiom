@@ -1,14 +1,22 @@
+import { useState } from "react";
+import { findPlace, type Place } from "../lib/school";
+import "../styles/collections.css";
 import { Sticker } from "../components/Sticker";
-import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, ItemLine, cx } from "../components/ui";
-import { KIND_INFO, type Space, type SpaceKind } from "../lib/spaces";
-import { presentTitle, timeRange } from "../lib/present";
+import { filterSpacePosts, KIND_INFO, type Space, type SpaceKind } from "../lib/spaces";
+import { presentTitle, snippet, timeRange } from "../lib/present";
 import { STATUS_TONE, classMarks, statusText, type ClassMarks } from "../lib/marks";
-import { dayName, daysBetween, fromISO, postedAgo } from "../lib/time";
+import { dayName, fromISO, postedAgo } from "../lib/time";
 
-interface Props {
-  items: Item[];
+interface Actions {
+  onStudy: (course: string) => void;
+  onCalendar: (day: string) => void;
+  onDirections: (place?: Place) => void;
+  onNavigate: (view: "school" | "horizon") => void;
+}
+
+interface Props extends Actions {
   today: string;
   selectedId: string | null;
   onOpen: (id: string) => void;
@@ -19,9 +27,9 @@ interface Props {
 
 const KINDS: SpaceKind[] = ["class", "club", "school"];
 
-export function Spaces({ spaces, spaceId, today, selectedId, onOpen, onSpace }: Props) {
+export function Spaces({ spaces, spaceId, today, selectedId, onOpen, onSpace, ...actions }: Props) {
   const space = spaces.find((s) => s.id === spaceId);
-  if (space) return <SpacePage space={space} today={today} selectedId={selectedId} onOpen={onOpen} onBack={() => onSpace(null)} />;
+  if (space) return <SpacePage key={space.id} {...actions} space={space} today={today} selectedId={selectedId} onOpen={onOpen} onBack={() => onSpace(null)} />;
 
   return (
     <div className="view spaces">
@@ -70,8 +78,8 @@ function SpaceCard({ space, today, onSpace }: { space: Space; today: string; onS
       {space.detail && <span className="space-card-detail">{space.detail}</span>}
       <span className={cx("space-next", !next && "is-quiet")}>
         {next ? (
-          <><span className="space-next-when">{dayName(next.date, today)}</span>{presentTitle(next.item).title}</>
-        ) : "Nothing coming up"}
+          <><span className="space-next-when">{dayName(next.date, today)}</span><span>{presentTitle(next.item).title}</span></>
+        ) : <><span className="space-next-when">Latest</span><span>{presentTitle(space.posts[0]).title}</span></>}
       </span>
       <span className="space-card-foot">
         {plural(space.posts.length, "post", "posts")} · latest {latest(space.lastPosted, today)}
@@ -80,10 +88,18 @@ function SpaceCard({ space, today, onSpace }: { space: Space; today: string; onS
   );
 }
 
-function SpacePage({ space, today, selectedId, onOpen, onBack }: {
+function SpacePage({ space, today, selectedId, onOpen, onBack, onStudy, onCalendar, onDirections, onNavigate }: Actions & {
   space: Space; today: string; selectedId: string | null; onOpen: (id: string) => void; onBack: () => void;
 }) {
-  const thisWeek = space.upcoming.filter((u) => daysBetween(today, u.date) < 7).length;
+  const [query, setQuery] = useState("");
+  const matches = filterSpacePosts(space.posts, query);
+  const matchSet = new Set(matches);
+  const dates = space.upcoming.filter(({ item }) => matchSet.has(item));
+  const dated = new Set(space.upcoming.map(({ item }) => item.id));
+  const posts = matches.filter(item => !dated.has(item.id));
+  const next = space.upcoming[0];
+  const place = findPlace(next?.item.location);
+  const course = space.posts[0]?.course;
   const marks = space.kind === "class" ? classMarks(space.posts, today) : null;
   return (
     <div className="view space-page" style={{ "--c": space.color } as React.CSSProperties}>
@@ -96,25 +112,29 @@ function SpacePage({ space, today, selectedId, onOpen, onBack }: {
           <h1 className="display">{space.name}</h1>
           {space.detail && <p className="space-hero-detail">{space.detail}</p>}
         </div>
+        <div className="collection-actions">
+          {course ? <button onClick={() => onStudy(course)}><Icon name="book" size={16}/>Study this class</button>
+            : space.kind === "club" ? <button onClick={() => onNavigate("horizon")}><Icon name="flag" size={16}/>Explore clubs</button>
+            : <button onClick={() => onNavigate("school")}><Icon name="building" size={16}/>Bells & contacts</button>}
+          {next && <button onClick={() => onCalendar(next.date)}><Icon name="calendar" size={16}/>{dayName(next.date, today)}</button>}
+          <button onClick={() => onDirections(place)}><Icon name="pin" size={16}/>{place ? "Find " + place.name : "School map"}</button>
+        </div>
       </header>
 
-      <div className="glance-row space-stats">
-        <div><b>{space.upcoming.length}</b><span>coming up</span></div>
-        <div><b>{thisWeek}</b><span>in the next 7 days</span></div>
-        <div><b>{space.posts.length}</b><span>{space.posts.length === 1 ? "post" : "posts"}</span></div>
-      </div>
+      {marks && marks.work.length > 0 && <details className="collection-marks">
+        <summary>Marks & work <span>{marks.missing ? marks.missing + " missing" : marks.marked + " graded"}</span></summary>
+        <MarksSection marks={marks} selectedId={selectedId} onOpen={onOpen} />
+      </details>}
 
-      {marks && marks.work.length > 0 && <MarksSection marks={marks} selectedId={selectedId} onOpen={onOpen} />}
-
-      <div className="space-cols">
-        <section>
+      {space.posts.length > 3 && <input className="collection-search" type="search" aria-label="Search posts" placeholder="Find a post…" value={query} onChange={e => setQuery(e.target.value)} />}
+      {!matches.length && <p role="status">No matches. <button className="text-btn" onClick={() => setQuery("")}>Clear search</button></p>}
+      <div className={cx("space-cols", (!dates.length || !posts.length) && "posts-only")}>
+        {!!dates.length && <section>
           <h3 className="group-label">Coming up</h3>
-          {space.upcoming.length === 0 ? (
-            <p className="space-quiet">No dates coming up from {space.name}. New ones show up here after each sync.</p>
-          ) : (
             <ol className="space-dates">
-              {space.upcoming.map(({ item, date, kind }) => {
+              {dates.map(({ item, date, kind }) => {
                 const time = kind === "event" ? timeRange(item) : null;
+                const preview = snippet(item, 92);
                 return (
                   <li key={item.id + kind}>
                     <button className={cx("space-date", selectedId === item.id && "is-selected")} onClick={() => onOpen(item.id)}>
@@ -127,24 +147,24 @@ function SpacePage({ space, today, selectedId, onOpen, onBack }: {
                           {kind === "deadline" ? "Due " : ""}{dayName(date, today)}{time ? ` · ${time}` : ""}
                         </span>
                         <span className="space-date-title">{presentTitle(item).title}</span>
+                        {preview && <span className="collection-preview">{preview}</span>}
                       </span>
                     </button>
                   </li>
                 );
               })}
             </ol>
-          )}
-        </section>
+        </section>}
 
-        <section>
-          <h3 className="group-label">All posts</h3>
+        {!!posts.length && <section>
+          <h3 className="group-label">{course ? "Class feed" : space.kind === "school" ? "Announcements" : "Club updates"}<span>{posts.length}</span></h3>
           <div className="space-posts">
-            {space.posts.map((item) => (
-              <ItemLine key={item.id} item={item} today={today} selected={selectedId === item.id} onOpen={onOpen}
+            {posts.map((item) => (
+              <ItemLine showSnippet={false} key={item.id} item={item} today={today} selected={selectedId === item.id} onOpen={onOpen}
                 aside={<span className="mono muted">{postedAgo(item.date_posted, today)}</span>} />
             ))}
           </div>
-        </section>
+        </section>}
       </div>
     </div>
   );
@@ -171,7 +191,7 @@ function MarksSection({ marks, selectedId, onOpen }: { marks: ClassMarks; select
         </div>
       </div>
       <div className="marks-list">
-        <h3 className="group-label">Marks &amp; work</h3>
+
         {marks.work.map(({ item, status }) => (
           <button key={item.id} className={cx("mark-row", selectedId === item.id && "is-selected")} onClick={() => onOpen(item.id)}>
             <span className="mark-title">{presentTitle(item).title}</span>
@@ -181,9 +201,6 @@ function MarksSection({ marks, selectedId, onOpen }: { marks: ClassMarks; select
             <span className={cx("chip", STATUS_TONE[status.kind])}>{statusText(status)}</span>
           </button>
         ))}
-        {!marks.marked && (
-          <p className="marks-note">When your teacher returns work in Classroom, the mark shows up here after the next sync.</p>
-        )}
       </div>
     </section>
   );

@@ -1,11 +1,13 @@
-import type { Progress } from "../lib/xp";
+import { XP, type Progress } from "../lib/xp";
 import { Icon } from "./Icon";
 import { Sticker } from "./Sticker";
 import "../styles/game.css";
 
 /** A ticket to the full badge collection in Recap. */
 export function PlayerCard({ progress, onRecap }: { progress: Progress; onRecap: () => void }) {
-  const { level, title, into, size, streak, todayXp, badges } = progress;
+  const { level, title, into, size, streak, todayXp, badges, quests } = progress;
+  const cleared = quests.filter(q => q.done).length;
+  const swept = cleared === quests.length;
   return (
     <section className="player" aria-label="Your progress">
       <div className="pass-heading">
@@ -17,6 +19,22 @@ export function PlayerCard({ progress, onRecap }: { progress: Progress; onRecap:
       <div className="pass-status">
         <span>{into} / {size} XP</span>
         <span title="School days in a row. Days off don’t break your streak."><Icon name="flame" size={16} />{streak} day streak</span>
+      </div>
+      <div className={swept ? "quests is-swept" : "quests"} aria-label="Daily quests">
+        <div className="quests-head">
+          <b>{swept ? "Daily sweep!" : "Daily quests"}</b>
+          <span>{swept ? `+${XP.sweep} XP bonus` : `${cleared}/${quests.length} · sweep for +${XP.sweep}`}</span>
+        </div>
+        <ul>
+          {quests.map(q => (
+            <li key={q.id} className={q.done ? "is-done" : undefined}>
+              <span className="quest-tick" aria-hidden="true">{q.done && <Icon name="check" size={13} />}</span>
+              <span className="quest-label">{q.label}</span>
+              {q.need > 1 && !q.done && <small>{q.have}/{q.need}</small>}
+              <span className="sr-only">{q.done ? "done" : "not done yet"}</span>
+            </li>
+          ))}
+        </ul>
       </div>
       <button onClick={onRecap}>
         {badges.filter(b => b.earned).length} / {badges.length} badges

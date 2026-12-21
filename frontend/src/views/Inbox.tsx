@@ -2,7 +2,7 @@ import { Sticker } from "../components/Sticker";
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, SourceGlyph, WhenChip, cx } from "../components/ui";
-import { conciseCourse, SOURCE_LABEL, deadlineOf, eventOf, isClosed, isNoise, kindOf, matchesMessage, noiseBucket, presentTitle, snippet, timeRange } from "../lib/present";
+import { conciseCourse, SOURCE_LABEL, messageDates, isClosed, isNoise, kindOf, matchesMessage, noiseBucket, presentTitle, snippet, timeRange } from "../lib/present";
 import { daysBetween, fromISO, shortDate } from "../lib/time";
 
 export type InboxTab = "active" | "done" | "filtered";
@@ -169,7 +169,7 @@ function MessageRow({ item, today, selected, onOpen }: {
         {!noise && <em className={`tl-tag tag-${kind.tone}`}>{kind.label}</em>}
       </span>
       <span className="message-subject">{title}</span>
-      {!noise && <Facts item={item} />}
+      {!noise && <Facts item={item} today={today} />}
       {preview && <span className="message-preview">{preview}</span>}
       <span className="message-meta">
         {noise ? <span className="chip tone-muted">{noiseBucket(item)}</span>
@@ -181,17 +181,16 @@ function MessageRow({ item, today, selected, onOpen }: {
 }
 
 /** The when and where of a message on one line, so you don't have to read the whole preview. */
-function Facts({ item }: { item: Item }) {
+function Facts({ item, today }: { item: Item; today: string }) {
   const day = (iso: string) => fromISO(iso).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-  const event = eventOf(item);
-  const deadline = deadlineOf(item);
+  const { event, deadline, featured } = messageDates(item, today);
   const time = timeRange(item);
   const facts: { icon: "calendar" | "clock" | "pin" | "flag"; text: string }[] = [];
-  if (event) facts.push({ icon: "calendar", text: day(event) });
+  if (event && event !== featured) facts.push({ icon: "calendar", text: day(event) });
   if (event && time) facts.push({ icon: "clock", text: time });
   if (item.location) facts.push({ icon: "pin", text: item.location });
-  if (deadline && deadline !== event)
-    facts.push({ icon: "flag", text: `${item.registration_deadline === deadline ? "Sign up by" : "Due"} ${day(deadline)}` });
+  if (deadline && deadline !== featured)
+    facts.push({ icon: "flag", text: `${item.registration_deadline === deadline ? "Signup closed" : "Due"} ${day(deadline)}` });
   if (!facts.length) return null;
   return (
     <span className="message-facts">

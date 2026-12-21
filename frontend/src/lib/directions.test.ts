@@ -16,6 +16,15 @@ describe("school map", () => {
     expect(routes(main, byId.get("Portable 1")!)[0].steps.some(s => /portables|north doors/.test(s.text))).toBe(true);
   });
 
+  it("explains outdoor transitions and keeps indoor trips inside", () => {
+    for (const id of ["Portable 1", "Portable 2", "Portable 3"]) {
+      const portable = byId.get(id)!;
+      expect(routes(main, portable)[0].steps.some(s => s.text.includes("outside"))).toBe(true);
+      expect(routes(portable, main)[0].steps.some(s => s.text.includes("Enter through"))).toBe(true);
+    }
+    expect(findPlace("plaza")?.id).toBe("West entrance");
+    expect(routes(byId.get("148")!, byId.get("121")!).every(r => r.path.every(p => p.y > 26))).toBe(true);
+  });
   it("connects all mapped destinations by corridors and at most one flight", () => {
     expect(byId.size).toBe(places.length);
     for (const place of places) {
@@ -42,7 +51,7 @@ describe("school map", () => {
   it("keeps the upper route off the gym roof and offers two staircases to art", () => {
     const art = byId.get("213")!;
     const [best, other] = routes(main, art);
-    // Straight up the Crossroads from the front doors to the stairs by the library.
+    // From the front doors, turn at Crossroads toward the library stairwell.
     expect(best.via).toBe("stairs by the library");
     expect(other.via).toMatch(/^stairs by /);
     expect(other.via).not.toBe(best.via);

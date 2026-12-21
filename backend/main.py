@@ -466,6 +466,29 @@ def add_task(data: tasks.TaskIn, user: User = Depends(current_user), db: Session
     return result
 
 
+@app.post("/study/plan")
+def save_study_plan(data: tasks.StudyPlan, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Save one reviewed week as a single transaction on the current account."""
+    ids = {block.study_for for block in data.blocks}
+    rows = db.query(AnnouncementRecord).filter(
+        AnnouncementRecord.user_id == user.id,
+        (AnnouncementRecord.id.in_(ids)) | (AnnouncementRecord.source == tasks.SOURCE),
+    ).all()
+    records = {row.id: row.analysis for row in rows}
+    try:
+        results = tasks.plan_changes(data, records, reconcile.today().isoformat())
+    except ValueError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    for result in results:
+        if result["id"] not in records:
+            db.add(AnnouncementRecord(user_id=user.id, id=result["id"], title=result["title"],
+                                      content=result["content"], source=tasks.SOURCE,
+                                      date_posted=result["date_posted"], priority=result["priority"],
+                                      analysis=result))
+    db.commit()
+    return results
+
+
 @app.put("/tasks/{task_id}")
 def edit_task(task_id: str, data: tasks.TaskIn, user: User = Depends(current_user),
               db: Session = Depends(get_db)):

@@ -252,8 +252,9 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
 
   // The panel opens above Pip, or below it near the top of the window.
   const at = open ? body.current : pos; // where Pip really is, even right after a throw
-  const above = at.y > 250;
-  const panelLeft = Math.min(Math.max(12, at.x + SIZE / 2 - 150), window.innerWidth - 312);
+  const above = at.y > (window.innerHeight - SIZE) / 2;
+  const available = (above ? at.y : window.innerHeight - at.y - SIZE) - 16;
+  const panelLeft = Math.max(8, Math.min(at.x + SIZE / 2 - 136, window.innerWidth - 284));
 
   return (
     <>
@@ -271,8 +272,12 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
 
       {open && (
         <div ref={panel} className={cx("pip-panel", above ? "is-above" : "is-below")} role="dialog" aria-label="Pip"
-          style={{ left: panelLeft, ...(above ? { bottom: window.innerHeight - at.y + 6 } : { top: at.y + SIZE + 6 }) }}>
-          <p className="pip-say">{note.text}</p>
+          style={{ left: panelLeft, maxHeight: available, ...(above ? { bottom: window.innerHeight - at.y + 6 } : { top: at.y + SIZE + 6 }) }}>
+          <div className="pip-caption">
+            <b>{note.label}</b>
+            <button onClick={tuck}>Hide Pip</button>
+          </div>
+          <p className="pip-say" tabIndex={0} role="region" aria-label="Pip’s message">{note.text}</p>
           {note.itemId && (
             <button className="pip-link" onClick={() => { onOpen(note.itemId!); setOpen(false); }}>
               Open it<Icon name="chevron" size={14} className="turn-right" />
@@ -286,11 +291,7 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
                 <Icon name="play" size={16} />{paused ? "Resume" : `Focus ${focus.spoken(focus.planOf(timer).focus)}`}
               </button>
             )}
-            <button className="pip-btn" onClick={() => { setOpen(false); onFocusPage(); }}>Timer page</button>
-          </div>
-          <div className="pip-foot">
-            <span>Drag me anywhere, or throw me.</span>
-            <button onClick={tuck}>Hide Pip</button>
+            <button className="pip-btn" onClick={() => { setOpen(false); onFocusPage(); }}>Timer</button>
           </div>
         </div>
       )}

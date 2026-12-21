@@ -1,10 +1,11 @@
 import { Sticker } from "../components/Sticker";
 import { useLocation } from "./useLocation";
-import { floorPath, stepPath } from "../lib/peths";
+import { walkingLine, displayPath, stepPath } from "../lib/peths";
 import { useMapMotion } from "../lib/mapMotion";
 import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
-import { byId, findPlace, halls, places, searchPlaces, stairs, type Floor, type Place } from "../lib/school";
+import { corridorTiles, outdoorTiles, serviceBlocks, washrooms } from "../lib/building";
+import { byId, findPlace, places, searchPlaces, stairCentre, stairs, type Floor, type Place } from "../lib/school";
 import { routes, type Route, type Step } from "../lib/directions";
 import "../styles/school.css";
 
@@ -17,6 +18,7 @@ const landmarks: [string, IconName][] = [
   ["Cafeteria", "clock"], ["Gym A", "ball"], ["213", "palette"],
 ];
 const roomLabels: Record<string, string> = {
+  "Portable 1": "P1", "Portable 2": "P2", "Portable 3": "P3",
   "English office": "Off.", "French office": "Off.", "172": "172|Weights", "178": "178|Theatre",
   "207": "207 · Art", "213": "213 · Art", "Staff office": "Staff|office", "Gym office": "Gym|office",
 };
@@ -69,10 +71,10 @@ function PlaceInput({ end, value, onPick, onActivate }: {
         {results.map((place, i) => (
           <div id={id + i} key={place.id} role="option" aria-selected={index === i}
             onMouseDown={event => event.preventDefault()} onClick={() => choose(place)}>
-            {place.name}{roomLabels[place.id]?.includes("Art") && " · Art"}<small>Floor {place.floor}</small>
+            {place.name}{roomLabels[place.id]?.includes("Art") && " · Art"}<small>{place.id.startsWith("Portable ") ? "Outdoors" : `Floor ${place.floor}`}</small>
           </div>
         ))}
-        {!results.length && <p role="status">No match. Try a room number or landmark. Portables aren’t mapped yet.</p>}
+        {!results.length && <p role="status">No match. Try a room number, landmark or P1–P3.</p>}
       </div>}
     </div>
   );
@@ -81,10 +83,11 @@ function PlaceInput({ end, value, onPick, onActivate }: {
 function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
   floor: Floor; onStairs: () => void; from?: Place; to?: Place; route?: Route; step?: Step; onPick: (place: Place) => void;
 }) {
-  const points = floorPath(route, floor).join(" ");
-  const highlight = stepPath(step, floor).join(" ");
+  const tiles = useMemo(() => corridorTiles(floor), [floor]);
+  const points = walkingLine(displayPath(route, floor));
+  const highlight = walkingLine(stepPath(step, floor));
   return (
-    <svg className={to ? "floor-plan has-focus" : "floor-plan"} viewBox="0 0 1000 765" role="group" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
+    <svg className={to ? "floor-plan has-focus" : "floor-plan"} viewBox={floor === 1 ? "0 -45 1000 810" : "0 0 1000 765"} role="group" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
       <defs>
         <pattern id="no-access" width="16" height="16" patternUnits="userSpaceOnUse">
           <path d="M0 16 16 0" stroke="#393448" strokeWidth="2" />
@@ -97,9 +100,20 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
       <text x="164" y="29" className="department">{floor === 1 ? "English" : "French"}</text>
       <text x="541" y="165" className="department">Science</text>
       {floor === 2 && <text x="413" y="51" className="department">Math</text>}
-      {halls.filter(h => h.floor === floor).map(({ from: a, to: b }, i) => (
-        <line key={i} className="hall" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke="#49445f" strokeWidth="32" strokeLinecap="round" />
-      ))}
+      {floor === 1 && <g fill="#71d9ba" pointerEvents="none">
+        {outdoorTiles(1).map(([x,y,w,d]) => <rect key={x+":"+y} x={x} y={y} width={w} height={d}/>)}
+        <path d="M193 515v30" stroke="#a3ffda" strokeWidth="7"><title>West doors</title></path>
+        <path d="M193 530H37m11-10-11 10 11 10" fill="none" stroke="currentColor" strokeWidth="6"/>
+        <text x="109" y="561" className="department">To plaza</text>
+      </g>}
+      {serviceBlocks(floor).map(([x,y,w,d]) => <rect key={x} x={x} y={y} width={w} height={d} rx="4" fill="#39374e"/>)}
+      {washrooms.map(([x,y]) => <g key={x} transform={`translate(${x} ${y})`}>
+        <title>Washroom</title>
+        <rect x="-11" y="-24" width="22" height="48" rx="3" fill="#256474"/>
+        <circle cy="-9" r="3.5" fill="#e6ffff"/><path d="M-5-4H5V5H3V14H-3V5H-5Z" fill="#e6ffff"/>
+      </g>)}
+      <path className="hall" fill="#49445f"
+        d={tiles.map(([x, y, w, d]) => `M${x},${y}h${w}v${d}h-${w}Z`).join("")} />
       {places.filter(p => p.floor === floor).map(place => {
         const [x, y, w, h] = place.box;
         const lines = (roomLabels[place.id] ?? place.id).split("|");
@@ -115,17 +129,21 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
         );
       })}
       {points && <g fill="none" strokeLinejoin="round" strokeLinecap="round" pointerEvents="none">
-        <polyline points={points} stroke="#19172b" strokeWidth="17" />
-        <polyline points={points} stroke="#71ffdb" strokeWidth="10" />
-        {highlight && <polyline points={highlight} stroke="white" strokeWidth="7" />}
+        <path d={points} stroke="#19172b" strokeWidth="17" />
+        <path d={points} stroke="#81d8ff" strokeWidth="10" />
+        {highlight && <path d={highlight} stroke="white" strokeWidth="7" />}
       </g>}
-      {stairs.map(({ at: [x, y], lower, upper }) => {
-        const active = route?.path.some(p => p.x === x && p.y === y && p.floor === floor);
+      {stairs.map(stair => {
+        const { at: [ax, ay], lower, upper } = stair;
+        const [x, y] = stairCentre(stair);
+        const [, , w, d] = stair.box;
+        const active = route?.steps.some(s => s.from.floor !== s.to.floor && s.from.x === ax && s.from.y === ay);
         return <g className="map-stair" tabIndex={0} role="button" aria-label={`Stairs by ${floor === 1 ? lower : upper}`}
           onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onStairs(); } }} onClick={onStairs} key={x + "-" + y} transform={`translate(${x} ${y})`}>
           <title>Stairs by {floor === 1 ? lower : upper}</title>
-          <rect x="-17" y="-17" width="34" height="34" rx="7" fill={active ? "#71ffdb" : "#ffd291"} />
-          <path d="M-11 10h7V3h7v-7h7v-7" strokeWidth="4" stroke="#211f30" fill="none" />
+          <rect x={-w / 2} y={-d / 2} width={w} height={d} rx="3" fill={active ? "#71ffdb" : "#86ceff"} />
+          <rect x="-18" y="-18" width="36" height="36" fill="transparent" />
+          <path transform={`scale(${Math.min(1, w / 29, d / 29)})`} d="M-11 10h7V3h7v-7h7v-7" strokeWidth="4" stroke="#211f30" fill="none" />
         </g>;
       })}
       {[from, to].map((place, i) => place?.floor === floor && (
@@ -199,9 +217,10 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
     // Keep both ends of the selected turn visible, including space for nearby labels.
     const { x: x1, y: y1 } = focus.from;
     const { x: x2, y: y2 } = focus.to;
-    const fit = Math.min(1000 / (Math.abs(x1 - x2) + 175), 765 / (Math.abs(y1 - y2) + 175));
+    const height = floor === 1 ? 810 : 765;
+    const fit = Math.min(1000 / (Math.abs(x1 - x2) + 175), height / (Math.abs(y1 - y2) + 175));
     const scale = Math.max(1, Math.floor(Math.min(fit, Math.max(2, 850 / el.clientWidth), 3) * 2) / 2);
-    reset(scale, (x1 + x2) / 2000, (y1 + y2) / 1530);
+    reset(scale, (x1 + x2) / 2000, ((y1 + y2) / 2 + height - 765) / height);
   }, [floor, model, reset, step, viewport]);
   const change = useCallback((a?: Place, b?: Place) => {
     setOutside(false);
@@ -278,7 +297,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
             <Building3D labels={labels} grounds={outside && grounds} level={outside ? "exterior" : floor} from={from} to={to} route={route}
               step={step} pin={location.pin} onPick={pickRoom} onLevel={showFloor} onFallback={() => setView(false)} />
           </Suspense>}
-          <div className="map-scroll" hidden={model} ref={viewport} {...gestures}>
+          <div className="map-scroll" style={{aspectRatio: floor === 1 ? "1000 / 810" : "1000 / 765"}} hidden={model} ref={viewport} {...gestures}>
             <div>
               {!model && <>
                 <FloorPlan {...{ floor, from, to, route, step }} onPick={pickRoom} onStairs={switchFloor} />
@@ -292,7 +311,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
             {model && !(outside && grounds) && <button className="label-switch" aria-pressed={labels} onClick={() => setLabels(!labels)}>
               Labels {labels ? "on" : "off"}
             </button>}
-            {model && <span className="map-gesture-hint">{outside && grounds ? "Approximate grounds" : outside ? "Gold markers show indoor stairs" : "Drag to rotate · Zoom for rooms"}</span>}
+            {model && <span className="map-gesture-hint">{outside && grounds ? "Full campus · approximate" : outside ? "Blue markers show indoor stairs" : "Drag to rotate · Zoom for rooms"}</span>}
             {outside ? <button onClick={() => showFloor(from?.floor ?? 1)}>
               {route ? "See route" : "Go inside"} <Icon name="arrow" size={14} />
             </button> : stair ? <button onClick={switchFloor}>

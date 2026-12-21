@@ -115,6 +115,31 @@
 .player button::after { left: auto; right: -20px; transform: rotate(180deg); }
 .player button b { color: #ffe077; }
 .player button:hover b { text-decoration: underline; }
+/* Daily quests: three small goals, gold when all are cleared. */
+.quests {
+  margin-top: 14px; padding: 11px 12px 6px; border-radius: 12px;
+  background: #1d1838; box-shadow: inset 0 0 0 1px #9e8df333;
+  transition: box-shadow .3s, background .3s;
+}
+.quests.is-swept { background: #3a2f17; box-shadow: inset 0 0 0 1px #ffd45a99, 0 0 18px #ffc23d33; }
+.quests-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.quests-head b { font-size: 14px; color: #fff; }
+.quests.is-swept .quests-head b { color: #ffe077; }
+.quests-head span { font-size: 12px; font-weight: 700; color: #b9adf0; }
+.quests.is-swept .quests-head span { color: #ffd45a; }
+.quests ul { list-style: none; margin: 7px 0 0; padding: 0; }
+.quests li { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 13.5px; font-weight: 650; color: #e3daff; }
+.quests li small { margin-left: auto; font-size: 12px; color: #9d92c9; font-variant-numeric: tabular-nums; }
+.quest-tick {
+  display: grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%;
+  border: 2px solid #6f62a8; color: #10241b;
+}
+.quests li.is-done .quest-tick { border-color: #63efbb; background: #63efbb; animation: quest-pop .35s var(--spring, ease-out); }
+.quests li.is-done .quest-label { color: #a99fd4; text-decoration: line-through; text-decoration-color: #63efbb99; }
+.quests .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@keyframes quest-pop { from { transform: scale(.4); } }
+@media (prefers-reduced-motion: reduce) { .quests li.is-done .quest-tick { animation: none; } .quests { transition: none; } }
+
 .day-tally { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--jade); }
 .day-tally progress { width: clamp(32px, 6vw, 92px); margin: 0; height: 7px; background: #403853; }
 
@@ -258,8 +283,23 @@
 .rw-stamp svg circle + circle { stroke: var(--sky); filter: drop-shadow(0 0 4px rgba(90, 200, 255, .6)); }
 .rw-done { color: var(--mint); }
 
-.recap-badges { margin: 0 0 24px; }
-.rb-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.recap-list { container-type: inline-size; grid-template-columns: minmax(0, 1fr); }
+@container (max-width: 430px) {
+  .recap-list .line { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 6px 10px; }
+  .recap-list .line-aside { grid-column: 2; }
+  .recap-list .line-aside:empty { display: none; }
+  .recap-list .line-context { white-space: normal; overflow-wrap: anywhere; }
+  .recap-list .line-title { -webkit-line-clamp: 3; }
+}
+.recap-badges .group-label { color: var(--text-2); font-size: 14px; letter-spacing: .055em; }
+.recap-badges { container-type: inline-size; margin: 0 0 24px; }
+.rb-shelf { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@container (max-width: 559px) {
+  .rb-shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (min-width: 1130px) {
+  .rb-shelf { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
 .rb {
   display: grid;
   justify-items: center;
@@ -271,7 +311,7 @@
   text-align: center;
 }
 .rb .badge { width: 46px; height: 46px; border-radius: 15px; margin-bottom: 4px; }
-.rb b { font-size: 14px; font-weight: 850; color: rgba(255, 255, 255, .55); }
+.rb b { font-size: 14px; font-weight: 850; color: var(--text-2); }
 .rb small { font-size: 12px; color: var(--muted); }
 .rb.is-earned { border: 1px solid rgba(255, 194, 61, .35); background: linear-gradient(170deg, rgba(255, 194, 61, .12), rgba(255, 255, 255, .03)); }
 .rb.is-earned b { color: #fff; }

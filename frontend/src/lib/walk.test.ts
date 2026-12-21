@@ -30,9 +30,8 @@ describe("planning a walk", () => {
     expect(spotAt(walk, top, 1).floor).toBe(2);
   });
 
-  it("says what comes next: the stairs, then arriving", () => {
-    // From the front doors the Crossroads leads straight to the stairs by the library.
-    expect(nextTurn(walk, 0, 0).turn).toBe("up");
+  it("turns at Crossroads before the library stairs, then arrives upstairs", () => {
+    expect(nextTurn(walk, 0, 0)).toMatchObject({ turn: "right", x: 600, y: 530 });
     expect(nextTurn(walk, walk.legs[0].length - 0.1, 0).turn).toBe("up");
     expect(nextTurn(walk, walk.length - 0.1, 1).turn).toBe("arrive");
     expect(stepAt(walk, 0, 0)).toBe(route.steps[0]);

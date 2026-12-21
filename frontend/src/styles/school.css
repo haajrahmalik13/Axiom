@@ -102,7 +102,7 @@
 .stair-key { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .stair-key i, .map-tag.stairs-tag {
   display: inline-flex; justify-content: center; align-items: center;
-  background: #ffd291; color: #211f30; border-radius: 6px;
+  background: #8ad4ff; color: #102d48; border-radius: 6px;
 }
 .stair-key i::before, .map-tag.stairs-tag::before {
   content: ""; display: block; width: 16px; height: 16px; background: currentColor;
@@ -175,7 +175,6 @@
 .route-overlay, .building-names {
   position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none;
 }
-.route-overlay polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .route-overlay { filter: drop-shadow(0 2px 2px #19122c47); }
 .map-tag {
   position: absolute; left: 0; top: 0; padding: 3px 6px; background: #fffefaed; color: #242238;
@@ -267,8 +266,7 @@
 /* Keep controls on the edges and a clear field for the rotating model. */
 .app .map-canvas {
   background-color: #201d34;
-  background-image: radial-gradient(#c7baff20 1px, transparent 1.2px), linear-gradient(160deg, #302a4b, #1b182b);
-  background-size: 20px 20px, auto;
+  background-image: radial-gradient(ellipse at 55% 42%, #383650, #211e35 72%);
 }
 .map-canvas footer .label-switch {
   font-size: 12px; border: 1px solid var(--line-2); padding: 7px 10px;
@@ -278,7 +276,7 @@
 .b3d .map-tag.wing-tag { border-color: #978ab8; background: #231e38; color: #fff7ee; }
 .b3d .map-tag.entry-tag { background: #184439; border-color: #87ffcd; color: #f1fffa; }
 .b3d .map-tag.room-tag { background: #fffaf1; font-size: 12px; }
-.b3d .map-tag.stairs-tag { border: 1px solid #fff6c1; box-shadow: 0 2px 0 #643c26; }
+.b3d .map-tag.stairs-tag { border: 1px solid #d8f4ff; box-shadow: 0 2px 0 #16486e; }
 .b3d canvas { filter: drop-shadow(0 12px 9px #0c081a85); }
 @media (max-width: 1280px) { .map-canvas footer .map-gesture-hint { display: none; } }
 @media (max-width: 600px) {

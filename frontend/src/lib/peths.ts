@@ -1,5 +1,5 @@
 import type { Route, Step } from "./directions";
-import type { Floor, Point } from "./school";
+import { stairs, type Floor, type Point } from "./school";
 
 // York Region Building Footprint, BUILDINGID 224899, retrieved Dec 18 2026.
 // Contains public sector information made available under The Regional
@@ -37,4 +37,39 @@ export function floorPath(route: Route | undefined, floor: Floor): Point[] {
 export function stepPath(step: Step | undefined, floor: Floor): Point[] {
   if (!step || step.from.floor !== floor || step.to.floor !== floor) return [];
   return [[step.from.x, step.from.y], [step.to.x, step.to.y]];
+}
+
+// Visually connect the hallway stop to the edge of the stairwell. The
+// short lead-in is not another walking step or a distance measurement.
+export function displayPath(route: Route | undefined, floor: Floor): Point[] {
+  const path = floorPath(route, floor);
+  const transfer = route?.steps.find(s => s.from.floor !== s.to.floor);
+  if (!transfer || !path.length) return path;
+  const { x, y } = transfer.from;
+  const stair = stairs.find(s => s.at[0] === x && s.at[1] === y);
+  if (!stair) return path;
+  const [a, b, w, d] = stair.box;
+  const edge: Point = [Math.max(a, Math.min(a + w, x)), Math.max(b, Math.min(b + d, y))];
+  if (x === edge[0] && y === edge[1]) return path;
+  if (transfer.from.floor === floor) path.push(edge);
+  else path.unshift(edge);
+  return path;
+}
+
+// Round only the last few plan units of a turn, inside the hallway.
+export function walkingLine(points: Point[]) {
+  if (points.length < 2) return "";
+  let path = "M" + points[0];
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i], a = points[i - 1], b = points[i + 1];
+    const distance = ([u, v]: Point) => Math.hypot(u - x, v - y);
+    const radius = Math.min(10, distance(a) / 2, distance(b) / 2);
+    if (!radius) continue;
+    const towards = (p: Point) => {
+      const t = radius / distance(p);
+      return [x + t * (p[0] - x), y + t * (p[1] - y)];
+    };
+    path += " L" + towards(a) + " Q" + points[i] + " " + towards(b);
+  }
+  return path + " L" + points.at(-1);
 }

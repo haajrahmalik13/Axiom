@@ -1,7 +1,7 @@
 import type { SkyLight } from "./lib/daylight";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
-import type { FocusSessionLog, FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
+import type { FocusSessionLog, FocusSummary, Item, Proposal, ReconcileAction, Status, StudyBlock, TaskInput } from "./types";
 import { fromISO, todayISO } from "./lib/time";
 import { isNoise } from "./lib/present";
 import { isActive, workload } from "./lib/reasons";
@@ -33,7 +33,7 @@ import { Recap } from "./views/Recap";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
-import { SEASON_START, focusXp, levelFor, progress, taskXp } from "./lib/xp";
+import { SEASON_START, XP, focusXp, levelFor, progress, sweptDay, taskXp, type DayTally } from "./lib/xp";
 import { Celebrate, celebrate } from "./components/Celebrate";
 
 const Study = lazy(() => import("./views/Study").then(m => ({ default: m.Study })));
@@ -71,6 +71,7 @@ export default function App() {
   const sessionsRef = useRef(sessions);
   sessionsRef.current = sessions;
   const xpRef = useRef(0);
+  const dayRef = useRef<DayTally>({ tasks: 0, minutes: 0, sessions: 0 });
   const [toast, setToast] = useState<ToastState | null>(null);
   const [welcome, setWelcome] = useState(false);
   const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
@@ -213,6 +214,13 @@ export default function App() {
     }
   }, []);
 
+  const saveStudyPlan = useCallback(async (blocks: StudyBlock[]) => {
+    const saved = await api.saveStudyPlan(blocks);
+    const ids = new Set(saved.map(item => item.id));
+    setItems(current => [...(current ?? []).filter(item => !ids.has(item.id)), ...saved]);
+    setToast({ message: `${saved.length} study ${saved.length === 1 ? "session" : "sessions"} on your calendar` });
+  }, []);
+
   const openItem = useCallback((id: string) => {
     setSelectedId(id);
     setOpenId(id);
@@ -255,8 +263,10 @@ export default function App() {
       const firstToday = !sessionsRef.current.some((s) => s.day === day);
       const xpBefore = xpRef.current;
       setSessions((current) => [...current, { day, minutes: finished.minutes, item_id: finished.itemId ?? null, finished_at: new Date().toISOString() }]);
-      const gained = focusXp(finished.minutes, firstToday);
-      celebrate({ xp: gained, label: `${finished.minutes} min focus`, level: levelUp(xpBefore, gained) });
+      const t = dayRef.current;
+      const sweep = sweepBonus(t, { ...t, minutes: t.minutes + finished.minutes, sessions: t.sessions + 1 });
+      const gained = focusXp(finished.minutes, firstToday) + sweep;
+      celebrate({ xp: gained, label: sweep ? "Daily sweep!" : `${finished.minutes} min focus`, level: levelUp(xpBefore, gained) });
       setToast({ message: "Break time!" });
     } catch {
       setToast({ message: "Couldn't save that session. Check the server." });
@@ -284,6 +294,7 @@ export default function App() {
   }, [loadedItems]);
   const prog = useMemo(() => progress(items ?? [], sessions, today), [items, sessions, today]);
   xpRef.current = prog.xp;
+  dayRef.current = prog.day;
 
   useEffect(() => {
     document.title = focus.running(timer)
@@ -313,7 +324,9 @@ export default function App() {
     try {
       await api.setStatus(id, status, todayISO());
       if (status === "done" && previous !== "done") {
-        celebrate({ xp: taskXp(), label: "Done!", level: levelUp(xpBefore, taskXp()) });
+        const t = dayRef.current;
+        const gained = taskXp() + sweepBonus(t, { ...t, tasks: t.tasks + 1 });
+        celebrate({ xp: gained, label: gained > taskXp() ? "Daily sweep!" : "Done!", level: levelUp(xpBefore, gained) });
       }
       if (status !== "open") {
         setToast({
@@ -441,7 +454,7 @@ export default function App() {
 
       <main className="workspace" ref={workspace}>
         {view === "today" && (
-          <Today sky={sky} previewSky={previewSky} progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
+          <Today onSavePlan={saveStudyPlan} sky={sky} previewSky={previewSky} progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
             {...shared}
             name={name}
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
@@ -458,7 +471,7 @@ export default function App() {
           />
         )}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
-        {view === "spaces" && <Spaces {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
+        {view === "spaces" && <Spaces onNavigate={navigate} onCalendar={showCalendar} onStudy={showStudy} onDirections={showMap} {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
         {view === "map" && <SchoolMap key={mapTarget?.id} destination={mapTarget} account={account?.email} />}
         {view === "calendar" && <Calendar key={calendarDate} {...shared} initialDate={calendarDate} onStatus={setStatus} onReminders={() => setAlertsOpen(true)}
           onDirections={showMap} onStudy={showStudy} onAdd={(date) => setComposer({ date })} />}
@@ -542,6 +555,11 @@ function authErrorMessage(error: string | null): string {
 }
 
 /** The new level, if gaining `gained` XP on top of `xp` crosses into one. */
+/** The sweep bonus, when this step clears the last of today's quests. */
+function sweepBonus(before: DayTally, after: DayTally) {
+  return !sweptDay(before) && sweptDay(after) ? XP.sweep : 0;
+}
+
 function levelUp(xp: number, gained: number) {
   const after = levelFor(xp + gained);
   return after.level > levelFor(xp).level ? after : undefined;

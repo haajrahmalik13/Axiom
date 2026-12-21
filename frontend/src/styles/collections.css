@@ -1,0 +1,72 @@
+/* Match each sidebar group to its section, with one compact list per subject. */
+.sidebar .course-nav { --folder:#ffda81; padding-top:0; border:0; margin-top:6px }
+.sidebar .course-nav[data-group="club"] { --folder:#73eac3 }
+.sidebar .course-nav[data-group="school"] { --folder:#99caff }
+.sidebar .course-nav summary {
+  min-height:44px; border-radius:11px; padding-inline:12px;
+  background:color-mix(in srgb,var(--folder) 7%,transparent);
+}
+.sidebar .course-nav summary:is(:hover,:focus-visible), .sidebar .course-nav[open] summary {
+  background:color-mix(in srgb,var(--folder) 14%,transparent);
+}
+.sidebar .course-nav summary > svg:first-child, .sidebar .course-nav summary > span { color:var(--folder) }
+.sidebar .side-spaces { padding:4px 0 6px 7px }
+.sidebar .side-spaces .space-link { padding:9px 10px; gap:10px; font-size:14px }
+.sidebar .account { padding:9px; gap:6px; align-items:center; border-radius:14px }
+.sidebar .account-open { display:grid; grid-template-columns:32px minmax(0,1fr); gap:9px; align-items:center }
+.sidebar .account .avatar { width:32px; height:32px; line-height:1; object-fit:cover }
+.sidebar .account-text { gap:2px; line-height:1.3 }
+.sidebar .account-email { font-size:12px }
+.sidebar .account-out { flex:none; padding:7px 9px }
+
+.spaces .space-card { min-width:0; gap:8px }
+.spaces .space-card-top { gap:8px }
+.spaces .space-icon { flex:none }
+.spaces .space-badges { display:flex; flex-wrap:wrap; gap:4px; justify-content:flex-end }
+.spaces .space-card-name, .spaces .space-card-detail { overflow-wrap:anywhere; max-width:100% }
+.spaces .space-next { margin-top:auto; background:#131122a8; color:#ece8fa; line-height:1.45; white-space:normal }
+.spaces .space-next > span:last-child { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden }
+.space-page .space-hero {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:18px;
+  padding:clamp(18px,3vw,32px); margin-bottom:16px; border-left:7px solid var(--c);
+  border-radius:8px 20px 20px 8px;
+  background:linear-gradient(100deg,color-mix(in srgb,var(--c) 12%,#201d32),transparent 70%),
+    radial-gradient(#ffffff13 1px,transparent 1.3px) 0 0 / 16px 16px,#201d32;
+}
+.space-page .space-hero .display { font-size:clamp(24px,3vw,36px); overflow-wrap:anywhere; letter-spacing:-.03em }
+.space-page .space-hero .space-icon { transform:rotate(-6deg); box-shadow:-3px 4px #fff9dc,-5px 7px #161327 }
+.collection-actions { grid-column:2; display:flex; flex-wrap:wrap; gap:8px }
+.collection-actions button {
+  display:inline-flex; align-items:center; gap:7px; border-radius:12px; padding:10px 14px;
+  font-weight:750; font-size:14px; min-height:42px; background:#19172c; border:1px solid #ffffff30;
+}
+.collection-actions button:first-child { background:var(--c); color:#151226 }
+.collection-actions button:hover { border-color:var(--c); filter:brightness(1.12) }
+.collection-marks { padding:14px 16px; background:#242037; border-radius:14px; margin-block:16px }
+.collection-marks summary { cursor:pointer; font-weight:700; font-size:15px }
+.collection-marks summary span { float:right; color:var(--c) }
+.collection-marks .marks { margin:16px 0 0 }
+.space-page .space-cols { margin-top:24px; gap:22px }
+.space-cols.posts-only { grid-template-columns:minmax(0,1fr) }
+.space-cols section { min-width:0 }
+.space-cols .space-posts { padding:6px; background:#1e1b30; border-radius:16px; grid-template-columns:minmax(0,1fr) }
+.space-cols .space-date { background:#242138; border-left:3px solid var(--c) }
+.space-cols .space-date:hover { background:#34304b }
+.collection-search { width:100%; padding:12px; margin-bottom:10px; border-radius:12px; background:#171527; color:inherit; border:1px solid var(--line-2) }
+@media (max-width:650px) {
+  .collection-actions { grid-column:1/-1 }
+  .space-page .space-hero .space-icon { width:40px; height:46px }
+  .collection-actions button { padding-inline:10px; font-size:13px }
+}
+.space-cols .space-date-title { font-size:16px; line-height:1.4; font-weight:700; white-space:normal; overflow-wrap:anywhere }
+.space-cols .space-dates { grid-template-columns:minmax(0,1fr) }
+.space-cols .space-date-body { gap:5px }
+.collection-preview { font-size:14px; line-height:1.45; color:var(--text-2); overflow-wrap:anywhere }
+.collection-marks .marks-list { min-width:0; padding:10px }
+.collection-marks .mark-title { white-space:normal; overflow-wrap:anywhere; line-height:1.4 }
+@media (max-width:700px) {
+  .collection-marks .marks { grid-template-columns:minmax(0,1fr); gap:10px }
+  .collection-marks .marks-summary { padding:16px }
+  .collection-marks .mark-row { flex-direction:column; align-items:flex-start; gap:6px }
+  .collection-marks .mark-bar { display:none }
+}

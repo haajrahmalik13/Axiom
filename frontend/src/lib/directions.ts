@@ -9,6 +9,7 @@ interface Edge {
   to: Stop;
   length: number;
   hall: string;
+  outdoor: boolean;
 }
 export interface Step {
   from: Stop;
@@ -36,11 +37,11 @@ function stop(floor: Floor, [x, y]: Point): Stop {
   return node;
 }
 
-function connect(a: Stop, b: Stop, hall: string) {
+function connect(a: Stop, b: Stop, hall: string, outdoor = false) {
   // A cross-floor journey uses exactly one flight, common to all candidates.
   const length = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-  graph.get(a)!.push({ to: b, length, hall });
-  graph.get(b)!.push({ to: a, length, hall });
+  graph.get(a)!.push({ to: b, length, hall, outdoor });
+  graph.get(b)!.push({ to: a, length, hall, outdoor });
 }
 
 for (const hall of halls) {
@@ -64,7 +65,7 @@ for (const hall of halls) {
   const nodes = [...positions.values()].filter(p => p.floor === hall.floor
     && hall.from[0] <= p.x && p.x <= hall.to[0] && hall.from[1] <= p.y && p.y <= hall.to[1]);
   nodes.sort((a, b) => a.x - b.x || a.y - b.y);
-  nodes.slice(1).forEach((node, i) => connect(nodes[i], node, hall.name));
+  nodes.slice(1).forEach((node, i) => connect(nodes[i], node, hall.name, hall.outdoor));
 }
 
 function stairName(node: Stop) {
@@ -110,6 +111,9 @@ function describe(path: Stop[], destination: Place): Step[] {
       if (from.floor === 1 && from.x === 600 && from.y === 704) {
         action = to.y < 648 ? "Walk past the office" : "Walk straight ahead";
       }
+      const northPath = from.floor === 1 && (from.x === 448 || from.x === 688) && from.x === to.x;
+      if (northPath && to.y === 26) action = "Go outside through the north doors";
+      if (northPath && from.y === 26) action = "Enter through the north doors and continue";
       steps.push({ from, to, text: `${action} to ${target}.` });
     }
     start = end;
@@ -131,6 +135,7 @@ function shortest(origin: Place, destination: Place, blocked?: [Stop, Stop]): Ro
     queue.delete(current);
     for (const edge of graph.get(current)!) {
       const next = edge.to;
+      if (edge.outdoor && !origin.id.startsWith("Portable ") && !destination.id.startsWith("Portable ")) continue;
       if (current.floor === goal.floor && next.floor !== goal.floor) continue;
       if (blocked && blocked.includes(current) && blocked.includes(next)) continue;
       const distance = distances.get(current)! + edge.length;

@@ -46,7 +46,7 @@ export function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D
 export function disposeModel(group: THREE.Object3D) {
   const materials = new Set<THREE.Material>();
   group.traverse((obj) => {
-    if (!(obj instanceof THREE.Mesh)) return;
+    if (!(obj instanceof THREE.Mesh || obj instanceof THREE.LineSegments)) return;
     if (obj instanceof THREE.InstancedMesh) obj.dispose();
     obj.geometry.dispose();
     for (const mat of Array.isArray(obj.material) ? obj.material : [obj.material]) materials.add(mat);

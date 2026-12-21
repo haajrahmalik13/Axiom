@@ -1,12 +1,27 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
-import { matchesMessage, presentTitle, snippet } from "./present";
+import { matchesMessage, messageDates, presentTitle, snippet, whenLabel } from "./present";
 
 function mail(title: string, content = ""): Item {
   return { id: "email", source: "gmail", title, content, date_posted: "2026-12-18", priority: "medium" };
 }
 
 describe("reading messages", () => {
+  it("features one date and keeps a separate signup deadline distinct from the event", () => {
+    const item = { ...mail("Club meeting"), event_date: "2026-12-21", registration_deadline: "2026-12-19" };
+    expect(messageDates(item, "2026-12-18").featured).toBe(item.registration_deadline);
+    expect(whenLabel(item, "2026-12-18")?.label).toBe("Sign up by tomorrow");
+    expect(messageDates(item, "2026-12-20").featured).toBe(item.event_date);
+    expect(whenLabel(item, "2026-12-20")?.label).toBe("Tomorrow");
+  });
+
+  it("uses one due chip for matching dates and no chip for an undated message", () => {
+    const message = mail("Assignment");
+    const today = "2026-12-18";
+    expect(whenLabel(message, today)).toBeNull();
+    expect(whenLabel({ ...message, deadline: today, event_date: today }, today)?.label).toBe("Due today");
+  });
+
   it.each([
     ["RE: Fwd: Re: Dec 27 SHIFT SUB NEEDED", "Shift cover needed · Dec 27"],
     ["The Hackathon Starts Tomorrow! - Winter Hacks 2026", "Winter Hacks 2026 starts tomorrow"],

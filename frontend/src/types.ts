@@ -12,6 +12,8 @@ export interface Item {
   priority: Priority | null;
   status?: Status;
 
+  study_for?: string;
+
   // analysis
   category?: string | null;
   relevance?: string | null;
@@ -96,6 +98,15 @@ export interface TaskInput {
   start?: string | null;
   end?: string | null;
   note?: string | null;
+}
+
+export interface StudyBlock extends TaskInput {
+  kind: "event";
+  start: string;
+  end: string;
+  study_for: string;
+  deadline: string;
+  due_time: string | null;
 }
 
 /** Facts two messages can disagree on. */

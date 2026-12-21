@@ -3,6 +3,16 @@
 All your school announcements, assignments and opportunities from Google
 Classroom and Gmail, in one place, sorted by what matters.
 
+## Try the study planner
+
+Start the frontend with `cd frontend && npm ci && npm run dev` and open
+[the interactive sample week](http://localhost:5173/plan-demo). Try keeping
+Wednesday free while fitting in all five sessions. The demo uses fictional
+assignments and runs without a backend, Google account or AI key.
+
+See [the engineering case study and demo script](docs/study-planner.md)
+for the scheduling algorithm, tests and limits.
+
 ## Run it
 
 ```bash
@@ -41,6 +51,7 @@ class and club lists start folded. On a phone, the bottom bar shows Today,
 Inbox, Calendar and Study, and everything else is under More.
 
 - **Today** groups your seven-day picker, schedule and progress together. Tap a circle to mark something done. Choose **Show free time** on a day with timed events to plan around them. Below the schedule, you'll see up to three upcoming items or recent messages. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
+- **Plan study time** on Today fits 25-minute sessions around bells, timed items and the Google Calendar events loaded for the week. Pick days off and review the suggested times. Saved sessions are editable personal events in PETHS Bulletin. Google Calendar stays read-only.
 - **School map** opens with the main entrance selected. Pick another starting point or destination by name, room number or by tapping the plan. You can also type a room number into the main search or choose Directions on an item with a recognized location.
 - **Inbox** groups messages by day. Filter by source or switch between Active, History (done and dismissed) and Filtered. Common email subjects are simplified locally for scanning. Search using either version and open a message to read its original subject and full synced text. Use **J** and **K** to move between messages.
 - **Calendar** opens in **Week** with a full agenda for the selected day. Use **Month** for the bigger picture or **Deadlines** for unfinished due dates, including an expandable past-due list. Checking an item updates its PETHS Bulletin status. It does not submit work to Classroom. The calendar filters control which sources appear.

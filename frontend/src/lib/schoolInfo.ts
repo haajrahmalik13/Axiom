@@ -161,3 +161,11 @@ export function searchStaff(query: string) {
     return { ...d, people };
   }).filter((d) => d.people.length);
 }
+
+/** Only show the countdown during the regular timetable, including passing time. */
+export function bellCountdown(date: string, minutes: number): string | undefined {
+  if (!isSchoolDay(date) || minutes < BELLS[0].start) return;
+  const { now, next } = bellNow(minutes);
+  if (now !== null) return BELLS[now].name + " · " + (BELLS[now].end - minutes) + " min left";
+  if (next !== null) return BELLS[next].name + " in " + (BELLS[next].start - minutes) + " min";
+}

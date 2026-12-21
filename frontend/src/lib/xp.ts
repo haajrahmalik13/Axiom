@@ -9,7 +9,20 @@ import { addDays } from "./time";
 import { isSchoolDay } from "./schoolInfo";
 
 export const SEASON_START = "2026-09-01";
-export const XP = { task: 25, focusMinute: 2, focusDay: 10 } as const;
+export const XP = { task: 25, focusMinute: 2, focusDay: 10, sweep: 20 } as const;
+
+/** Today's three small goals. Clearing all three is a "daily sweep" worth a bonus. */
+export interface Quest { id: "task" | "melt" | "fifty"; label: string; done: boolean; have: number; need: number }
+
+/** Quests for one day, from that day's finished tasks and focus minutes. */
+export function questsFor(tasks: number, focusMinutes: number, sessions: number): Quest[] {
+  const earned = tasks * XP.task + focusMinutes * XP.focusMinute + (sessions ? XP.focusDay : 0);
+  return [
+    { id: "task", label: "Tick off a task", have: Math.min(tasks, 1), need: 1, done: tasks >= 1 },
+    { id: "melt", label: "Melt an ice cube", have: Math.min(sessions, 1), need: 1, done: sessions >= 1 },
+    { id: "fifty", label: "Earn 50 XP", have: Math.min(earned, 50), need: 50, done: earned >= 50 },
+  ];
+}
 
 const TITLES = ["Rookie", "Regular", "Hustler", "Grinder", "Scholar", "Ace", "Elite", "Legend", "Trudeau Legend"];
 
@@ -41,7 +54,17 @@ export interface Progress {
   tasks: number;
   focusMinutes: number;
   badges: Badge[];
+  quests: Quest[];
+  /** Days this year with all three quests cleared. */
+  sweeps: number;
+  /** Today's tally, so a celebration can tell when a sweep was just cleared. */
+  day: DayTally;
 }
+
+export interface DayTally { tasks: number; minutes: number; sessions: number }
+
+/** All three of a day's quests are done. */
+export const sweptDay = (t: DayTally) => questsFor(t.tasks, t.minutes, t.sessions).every((q) => q.done);
 
 const doneThisSeason = (items: Item[]) =>
   items.filter((i) => i.status === "done" && !i.merged_into && i.done_on && i.done_on >= SEASON_START);
@@ -51,12 +74,19 @@ export function progress(items: Item[], sessions: FocusSessionLog[], today: stri
   const focus = sessions.filter((s) => s.day >= SEASON_START && s.minutes > 0);
   const focusMinutes = focus.reduce((sum, s) => sum + s.minutes, 0);
   const focusDays = new Set(focus.map((s) => s.day));
-  const xp = done.length * XP.task + focusMinutes * XP.focusMinute + focusDays.size * XP.focusDay;
+  // Per-day tallies, for the daily quests and their sweep bonus.
+  const days = new Map<string, DayTally>();
+  const tally = (day: string) => days.get(day) ?? days.set(day, { tasks: 0, minutes: 0, sessions: 0 }).get(day)!;
+  for (const i of done) tally(i.done_on!).tasks++;
+  for (const s of focus) { const t = tally(s.day); t.minutes += s.minutes; t.sessions++; }
+  const sweeps = [...days.values()].filter(sweptDay).length;
 
-  const todayFocus = focus.filter((s) => s.day === today);
-  const todayXp = done.filter((i) => i.done_on === today).length * XP.task
-    + todayFocus.reduce((sum, s) => sum + s.minutes, 0) * XP.focusMinute
-    + (todayFocus.length ? XP.focusDay : 0);
+  const xp = done.length * XP.task + focusMinutes * XP.focusMinute + focusDays.size * XP.focusDay + sweeps * XP.sweep;
+
+  const t = days.get(today) ?? { tasks: 0, minutes: 0, sessions: 0 };
+  const quests = questsFor(t.tasks, t.minutes, t.sessions);
+  const todayXp = t.tasks * XP.task + t.minutes * XP.focusMinute + (t.sessions ? XP.focusDay : 0)
+    + (sweptDay(t) ? XP.sweep : 0);
 
   const active = new Set([...done.map((i) => i.done_on!), ...focusDays]);
   const { count: streak, safe: streakSafe } = streakOf(active, today);
@@ -75,7 +105,7 @@ export function progress(items: Item[], sessions: FocusSessionLog[], today: stri
     { id: "unstoppable", name: "Unstoppable", icon: "trophy", earned: streak >= 10, goal: "10-day streak" },
     { id: "fifty", name: "Half century", icon: "trophy", earned: done.length >= 50, goal: "Finish 50 tasks" },
   ];
-  return { xp, ...levelFor(xp), todayXp, streak, streakSafe, tasks: done.length, focusMinutes, badges };
+  return { xp, ...levelFor(xp), todayXp, streak, streakSafe, tasks: done.length, focusMinutes, badges, quests, sweeps, day: t };
 }
 
 /**

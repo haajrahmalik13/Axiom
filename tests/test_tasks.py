@@ -94,3 +94,50 @@ def test_tasks_never_appear_in_updates(client):
     for _ in range(2):
         client.post("/tasks", json={"title": "Physics lab report", "date": "2026-12-18"})
     assert client.get("/reconciliations").json() == []
+
+
+def study_block(client):
+    task = client.post("/tasks", json={"title": "Math quiz", "date": "2026-12-19"}).json()
+    return {"kind": "event", "title": "Study · Math quiz", "date": "2026-12-17",
+            "start": "16:00", "end": "16:25", "study_for": task["id"], "deadline": task["deadline"]}
+
+
+def test_reviewed_plan_retries_and_edits(client, db):
+    block = study_block(client)
+    plan = {"blocks": [block, dict(block, start="16:30", end="16:55")]}
+    response = client.post("/study/plan", json=plan)
+    assert response.status_code == 200
+    first, second = response.json()
+    assert first["id"] != second["id"]
+    assert client.post("/study/plan", json=plan).json() == [first, second]
+    assert db.query(AnnouncementRecord).count() == 3
+    edited = client.put(f"/tasks/{first['id']}", json={"kind": "event", "title": "Study",
+                                                       "date": "2026-12-18", "start": "19:00", "end": "19:25"})
+    assert edited.json()["study_for"] == block["study_for"]
+
+
+@pytest.mark.parametrize("change", ["foreign", "moved", "busy", "done", "due"])
+def test_conflict_on_second_block_saves_neither(client, db, change):
+    first = study_block(client)
+    other = dict(study_block(client), start="17:00", end="17:25")
+    if change == "foreign":
+        record = db.query(AnnouncementRecord).filter_by(id=other["study_for"]).one()
+        record.user_id = "u2"
+        db.commit()
+    elif change == "moved":
+        other["deadline"] = "2026-12-20"
+    elif change == "busy":
+        client.post("/tasks", json={"title": "Shift", "kind": "event", "date": other["date"], "start": "16:45"})
+    elif change == "done":
+        client.patch(f"/announcements/{other['study_for']}/status", json={"status": "done"})
+    else:
+        other["date"] = other["deadline"]
+    assert client.post("/study/plan", json={"blocks": [first, other]}).status_code == 409
+    assert not any(row.analysis.get("study_for") for row in db.query(AnnouncementRecord))
+
+
+def test_reject_invalid_study_intervals(client):
+    block = study_block(client)
+    for blocks in [[], [dict(block, end="16:26")], [block, dict(block, start="16:29", end="16:54")],
+                   [dict(block, start="16:00:30")]]:
+        assert client.post("/study/plan", json={"blocks": blocks}).status_code == 422

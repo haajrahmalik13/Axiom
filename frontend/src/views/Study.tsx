@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Item, TaskInput } from "../types";
 import { api, type AIStatus } from "../api";
 import { Question, ResourceLibrary } from "../components/ResourceLibrary";
-import { subjects as SUBJECT_NAMES, warmupFor, type Resource } from "../lib/resources";
+import { warmupFor, type Resource } from "../lib/resources";
 import { Recall } from "../components/Recall";
 import { PracticeStart } from "../components/PracticeStart";
 import { StudyClock, type StudyClockProps } from "../components/StudyClock";
@@ -26,6 +26,7 @@ import { eventKind, nextExams, type SchoolEvent } from "../lib/trudeau";
 import "../styles/study.css";
 import "../styles/studysession.css";
 import "../styles/study-tabs.css";
+import "../styles/studyDesk.css";
 
 interface Props {
   initialCourse?: string;
@@ -164,30 +165,28 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
 
       {!inSession && !!cards?.length && tab === "practise" && <StudyToday cards={cards} days={days} events={events} classes={classes} today={today}
         onReview={() => start({ mode: "flip", queue: mixedReview(cards, today), mixed: true })}
-        onPick={(name) => { pick(name); setTab("practise"); }} />}
-      {!inSession && tab === "practise" && <TimeCheck onFocus={onFocus} items={items} today={today} daysOff={daysOff} onOpen={onOpen} />}
+        onPick={(name) => { pick(name); setTab("plan"); }} />}
 
       <div className={cx("study-layout", inSession && "in-session")} ref={top}>
         {!inSession && <nav className="study-classes" aria-label="Decks">
-          {decks.map((name) => {
+          {decks.map((name, index) => {
             const c = classes.find((x) => x.name === name);
             const own = (cards ?? []).filter((x) => x.deck === name);
             const due = own.filter((x) => x.due <= today).length;
             return (
-              <button key={name} aria-pressed={name === deck} onClick={() => pick(name)}>
+              <button key={name} style={{ "--spine": ["#ffc771", "#76e9cd", "#ffa2bc", "#95cfff", "#c4adff"][index % 5] } as React.CSSProperties} aria-pressed={name === deck} onClick={() => pick(name)}>
                 <b>{deckLabel(name)}</b>
-                <small>
-                  {name === PERSONAL ? "Cards for anything else"
-                    : c ? [c.grade && `Grade ${c.grade}`, SUBJECT_NAMES[c.subject]].filter(Boolean).join(" · ") : "Your deck"}
+                {(own.length > 0 || !!c?.upcoming.length) && <small>
+                  {own.length > 0 && <span>{own.length} {own.length === 1 ? "card" : "cards"}</span>}
                   {due > 0 && <span className="chip tone-iris">{due} due</span>}
-                  {c && c.upcoming.length > 0 && <span className="chip tone-amber">{c.upcoming.length} coming up</span>}
-                </small>
+                  {!!c?.upcoming.length && <span className="chip tone-amber">{c.upcoming.length} coming up</span>}
+                </small>}
                 {own.length > 0 && <span className="study-meter" title={`${readiness(own)}% learned`}><span style={{ width: `${readiness(own)}%` }} /></span>}
               </button>
             );
           })}
           {!classes.length && (
-            <p className="study-empty">Your Classroom classes appear here after you sync with your school account.</p>
+            <p className="study-empty">Sync Classroom to add your classes.</p>
           )}
         </nav>}
 
@@ -228,8 +227,20 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
                 {decks.map(name => <option key={name} value={name}>{deckLabel(name)}</option>)}
               </select>
               <div className="study-tabs" role="tablist" aria-label="Study tools">
-                {tabs.map(([id, label]) => (
-                  <button key={id} role="tab" aria-selected={tab === id} onClick={() => { setQuizzing(false); setResourceItem(undefined); setTab(id); }}>{label}</button>
+                {tabs.map(([id, label], index) => (
+                  <button key={id} role="tab" aria-selected={tab === id} tabIndex={tab === id ? 0 : -1}
+                    onKeyDown={event => {
+                      const target = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: tabs.length - 1 };
+                      if (!Object.hasOwn(target, event.key)) return;
+                      event.preventDefault();
+                      const i = target[event.key as keyof typeof target];
+                      const button = event.currentTarget.parentElement!.querySelectorAll("button")[(i + tabs.length) % tabs.length];
+                      button.click();
+                      button.focus();
+                    }}
+                    onClick={() => { setQuizzing(false); setResourceItem(undefined); setTab(id); }}>
+                    <Icon name={({ practise: "play", cards: "book", plan: "calendar", posts: "classroom", resources: "compass" } as const)[id]} size={16}/>{label}
+                  </button>
                 ))}
               </div>
               {loadError && <div className="study-card study-status is-error" role="alert"><span>Couldn’t load your cards: {loadError}</span></div>}
@@ -239,13 +250,14 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
                   workspaceTop();
                 }}/>
                 {live && <button className="custom-quiz" onClick={() => { setQuizzing(true); workspaceTop(); }}>
-                  <Icon name="sparkle" size={22}/>
-                  <span><b>Quiz me with Claude</b><small>{upcoming ? shortName(upcoming.title, deck) : "Choose a topic for your own quiz"}</small></span>
+                  <Icon name="pencil" size={22}/>
+                  <span><b>Build a quiz</b><small>{upcoming ? shortName(upcoming.title, deck) : "Choose a topic"}</small></span>
                   <Icon name="arrow" size={17}/>
                 </button>}
                 {!loadError && <PractiseTab onRecall={() => { setRecall(true); workspaceTop(); }} cards={cards} deck={inDeck} deckName={deck} today={today} onStart={(mode, queue) => start({ mode, queue })} onCards={() => setTab("cards")} />}
+                <TimeCheck onFocus={onFocus} items={items} today={today} daysOff={daysOff} onOpen={onOpen} />
                 {warmup && cards && <section className="study-card warmup" aria-label="Daily warm-up">
-                  <div className="warmup-heading"><span><Icon name="book" size={17}/>From your subject</span>
+                  <div className="warmup-heading"><span><Icon name="book" size={17}/>Quick check</span>
                     <button onClick={() => setTab("resources")}>Resources <Icon name="arrow" size={15}/></button>
                   </div>
                   <h3>{warmup.name}</h3>
@@ -256,7 +268,7 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
               {tab === "cards" && cards && live && <ClaudeCards key={deck} course={deck} isClass={!!cls} items={items} today={today} deck={deck}
                 onAdded={(made) => setCards((list) => [...(list ?? []), ...made])} />}
               {tab === "cards" && cards && (
-                <CardsTab
+                <CardsTab key={deck}
                   deck={deck}
                   list={inDeck}
                   today={today}
@@ -266,19 +278,19 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
                   onPractise={(queue) => start({ mode: "flip", queue })}
                 />
               )}
-              {tab === "plan" && <PlanTab onResources={id => { setResourceItem(id); setTab("resources"); workspaceTop(); }} cls={cls} deck={deck} items={items} today={today} cardCount={inDeck.length} ready={inDeck.length ? readiness(inDeck) : null} exams={nextExams(events, today)} onOpen={onOpen} onFocus={onFocus} onAddTasks={onAddTasks} />}
-              {tab === "posts" && cls && <PostsTab course={cls.name} items={items} today={today} onOpen={onOpen} />}
+              {tab === "plan" && <PlanTab key={deck} onResources={id => { setResourceItem(id); setTab("resources"); workspaceTop(); }} cls={cls} deck={deck} items={items} today={today} cardCount={inDeck.length} ready={inDeck.length ? readiness(inDeck) : null} exams={nextExams(events, today)} onOpen={onOpen} onFocus={onFocus} onAddTasks={onAddTasks} />}
+              {tab === "posts" && cls && <PostsTab key={cls.name} course={cls.name} items={items} today={today} onOpen={onOpen} />}
               {tab === "resources" && <>
                 {live && <ClaudeResources key={`${deck}:${resourceItem ?? ""}`} course={deck} isClass={!!cls} items={items} today={today} prefer={resourceItem} />}
                 <ResourceLibrary key={deck} subject={subject} course={deck}
                   upcoming={upcoming ? shortName(upcoming.title, deck) : ""}
                   saved={saved} onSave={cards ? saveQuestion : undefined} />
-                <section className="tip-notes" aria-label="Study tips">
-                  <h3><Icon name="sparkle" size={16} />Tricks that actually work</h3>
+                <details className="tip-notes">
+                  <summary>Study tips</summary>
                   <ul>
                     {STUDY_TIPS.map((t, i) => <li key={t.name} style={{ rotate: `${[-1.2, 0.8, -0.4, 1.1, -0.9, 0.5][i % 6]}deg` }}><b>{t.name}</b><span>{t.how}</span></li>)}
                   </ul>
-                </section>
+                </details>
               </>}
             </>
           )}
@@ -316,70 +328,40 @@ function StudyToday({ cards, days, events, classes, today, onReview, onPick }: {
   const monday = addDays(today, -((new Date(today + "T12:00:00").getDay() + 6) % 7));
   const week = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
   const studied = new Set(days.filter((d) => d.reviews > 0).map((d) => d.day));
-  const decks = classes.map((c) => ({ name: c.name, list: cards.filter((x) => x.deck === c.name) }));
   const nextTest = classes.flatMap((c) => c.upcoming.map((i) => ({ c, i, date: dueOf(i)! }))).filter((t) => t.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date))[0];
 
+  const round = Math.min(due, 30);
+  const next = nextTest && (!exams || nextTest.date <= exams.start) ? nextTest : null;
   return (
-    <section className="study-today" aria-label="Today">
-      <article className="st-goal">
+    <section className="review-strip" aria-label="Today">
+      <div className="review-goal">
         <Ring value={done} max={DAILY_GOAL}>
-          <b className="mono">{done}</b><small>of {DAILY_GOAL}</small>
+          <b>{done}</b><small>of {DAILY_GOAL}</small>
         </Ring>
         <div>
-          <span className="st-label">Today</span>
-          {due > 0 ? <>
-            <h2>{due} {due === 1 ? "card is" : "cards are"} ready</h2>
-            <p>About {minutesFor(Math.min(due, 30))} min · {Math.min(due, 30)} {due === 1 ? "card" : "cards"} in this round</p>
-            <button className="btn btn-primary" onClick={onReview}><Icon name="play" size={15} />Start today's review</button>
-          </> : cards.length ? <>
-            <h2>{done >= DAILY_GOAL ? "Goal done. Nice." : "All caught up"}</h2>
-            <p>Nothing else is due today{nextDueText(cards, today)}. Add cards from today's class while it's fresh.</p>
-          </> : <>
-            <h2>Start your first deck</h2>
-            <p>Pick a class below and add 10 cards from your notes: terms, formulas, dates. Five minutes a day is enough.</p>
-          </>}
+          {due ? <>
+            <small>Daily review · {minutesFor(round)} min</small>
+            <button className="btn btn-primary" onClick={onReview}><Icon name="play" size={15} />Review {round} {round === 1 ? "card" : "cards"}</button>
+          </> : <b>All caught up{nextDueText(cards, today)}</b>}
         </div>
-      </article>
-
-      <article className="st-streak">
-        <span className="st-label">Streak</span>
-        <div className="st-big">
-          <Icon name="sparkle" size={22} />
-          <b className="mono">{streak.current}</b>
-          <span>{streak.current === 1 ? "day" : "days"}</span>
-        </div>
-        <div className="st-week" aria-label="This week">
-          {week.map((d) => <span key={d} className={cx(studied.has(d) && "on", d === today && "today", d > today && "later")} title={shortDate(d)}>
-            {new Date(d + "T12:00:00").toLocaleDateString("en-CA", { weekday: "narrow" })}
+      </div>
+      <div className="review-week">
+        <b><Icon name="flame" size={18}/>{streak.current ? streak.current + "-day streak" : "This week"}</b>
+        <div className="st-week">
+          {week.map(d => <span key={d} className={cx(studied.has(d) && "on", d === today && "today")}
+            title={shortDate(d)} aria-label={shortDate(d) + (studied.has(d) ? ", studied" : "")}>
+            {studied.has(d) ? <Icon name="check" size={14}/> : new Date(d + "T12:00:00").toLocaleDateString("en-CA", { weekday: "narrow" })}
           </span>)}
         </div>
-        <small>{streak.current > 0 && !streak.doneToday ? "Answer one card today to keep it going." : streak.best > streak.current ? `Best: ${streak.best} days` : "Answer at least one card a day."}</small>
-      </article>
-
-      <article className="st-exam">
-        {exams ? <>
-          <span className="st-label">Exams · school calendar</span>
-          <h2>{exams.start <= today ? "Exams are on" : <>in <b className="mono">{daysBetween(today, exams.start)}</b> days</>}</h2>
-          <small>{shortDate(exams.start)} – {shortDate(exams.end)}</small>
-        </> : nextTest ? <>
-          <span className="st-label">Next test or due date</span>
-          <h2>{dayName(nextTest.date, today)}</h2>
-          <small>{shortName(presentTitle(nextTest.i).title, nextTest.c.name)}</small>
-        </> : <>
-          <span className="st-label">Ready for tests</span>
-          <h2>How well you know each class</h2>
-        </>}
-        <ul className="st-ready">
-          {decks.map((d) => <li key={d.name}>
-            <button onClick={() => onPick(d.name)}>
-              <span>{deckLabel(d.name)}</span>
-              <span className="study-meter"><span style={{ width: `${readiness(d.list)}%` }} /></span>
-              <small className="mono">{d.list.length ? `${readiness(d.list)}%` : "no cards"}</small>
-            </button>
-          </li>)}
-        </ul>
-      </article>
+      </div>
+      {next ? <button className="review-date" onClick={() => onPick(next.c.name)}>
+        <small>{dayName(next.date, today)} · Plan <Icon name="arrow" size={14}/></small>
+        <b>{shortName(presentTitle(next.i).title, next.c.name)}</b>
+      </button> : exams && <div className="review-date">
+        <small>School exams</small>
+        <b>{shortDate(exams.start)} – {shortDate(exams.end)}</b>
+      </div>}
     </section>
   );
 }
@@ -400,7 +382,7 @@ function PractiseTab({ onRecall, cards, deck, deckName, today, onStart, onCards 
       <div className="study-card notes-option">
         <button className="notes-start" onClick={onRecall}>
           <Icon name="pencil" size={22}/>
-          <span><b>Practise with your notes</b><small>Paste a paragraph and fill in the missing words.</small></span>
+          <span><b>Fill in the blanks</b><small>Use your own notes.</small></span>
           <Icon name="arrow" size={17}/>
         </button>
         <button className="text-btn" onClick={onCards}><Icon name="plus" size={16}/>Make flashcards</button>
@@ -741,7 +723,10 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted, onPractise
 
   const due = dueCards(list, today);
   const counts = STAGES.map((stage) => list.filter((c) => stage.has(c.box)).length);
+  const [previewBack, setPreviewBack] = useState<string | null>(null);
   const sample = list.length ? list[list.length - 1] : null;
+  const preview = sample?.id ?? "example";
+  const showBack = previewBack === preview;
   const needle = query.trim().toLowerCase();
   const shown = list.filter((c) =>
     (filter === "all" || (filter === "due" && c.due <= today) || (filter === "new" && c.box === 0) || (filter === "mastered" && c.box >= 4))
@@ -771,16 +756,16 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted, onPractise
   return (
     <>
       <section className="deck-shelf" aria-label="This deck">
-        <div className="shelf-stack" aria-hidden="true">
+        <button type="button" className="shelf-stack" aria-pressed={showBack}
+          onClick={() => setPreviewBack(showBack ? null : preview)}>
           <span className="ic ic-3" /><span className="ic ic-2" />
           <span className="ic ic-1">
-            <small>{sample ? "Newest card" : "Your first card"}</small>
-            <b>{sample?.front ?? "Write a term on the front…"}</b>
+            <small>{sample ? "Newest" : "Example"} · Tap to flip</small>
+            <b>{showBack ? sample?.back ?? "A comparison using like or as." : sample?.front ?? "What’s a simile?"}</b>
           </span>
-        </div>
+        </button>
         <div className="shelf-info">
-          <span className="st-label">{deckLabel(deck)}</span>
-          <h3>{list.length ? `${list.length} ${list.length === 1 ? "card" : "cards"} in this deck` : "An empty deck, ready to go"}</h3>
+          <h3>{list.length ? `${list.length} ${list.length === 1 ? "card" : "cards"} in this deck` : "Make your first card"}</h3>
           {list.length > 0 ? <>
             <div className="shelf-bar" role="img" aria-label={STAGES.map((s, i) => `${counts[i]} ${s.name.toLowerCase()}`).join(", ")}>
               {STAGES.map((s, i) => counts[i] > 0 && <span key={s.name} className={`tone-${s.tone}`} style={{ flexGrow: counts[i] }} />)}
@@ -793,7 +778,7 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted, onPractise
                 ? <button className="btn btn-primary" onClick={() => onPractise(due.slice(0, SESSION))}><Icon name="play" size={15} />Practise {Math.min(due.length, SESSION)} due</button>
                 : <p className="study-fine">Nothing due today{nextDueText(list, today)}.</p>}
             </div>
-          </> : <p className="study-fine">Cards you make here come back right before you’d forget them. Start with five words from this week’s notes.</p>}
+          </> : <p className="study-fine">Question on the front. Answer on the back.</p>}
         </div>
       </section>
 
@@ -923,8 +908,6 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, ready, exams
         const days = studyPlan(t.date, today);
         const missing = days.filter((d) => !already(t.name, d));
         const left = daysBetween(today, t.date);
-        const span = Math.max(1, left);
-        const at = (d: string) => d <= today ? 0 : 8 + (Math.min(span, daysBetween(today, d)) / span) * 84;
         const tone = left <= 2 ? "tone-rose" : left <= 7 ? "tone-amber" : "tone-iris";
         return (
           <article key={t.key} className={cx("ticket", tone)}>
@@ -941,26 +924,21 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, ready, exams
                 </div>
                 {t.item && <button className="text-btn" onClick={() => onOpen(t.item!.id)}>Open post <Icon name="arrow" size={13} /></button>}
               </div>
-              <div className="plan-track" role="list" aria-label="Suggested study days">
-                <span className="track-line" />
-                {!days.includes(today) && <span className="track-end is-today" style={{ left: "0%" }}>Today</span>}
-                {days.map((d) => (
-                  <span key={d} role="listitem" className={cx("track-dot", already(t.name, d) && "is-set")} style={{ left: `${at(d)}%` }}
-                    title={`${dayName(d, today)}${already(t.name, d) ? " · on your schedule" : ""}`}>
-                    <i>{already(t.name, d) && <Icon name="check" size={10} />}</i>{d === today ? "Today" : weekday(d)}
-                  </span>
+              <ol className="session-dates" aria-label="Suggested study days">
+                {days.map(d => (
+                  <li key={d} className={already(t.name, d) ? "scheduled" : undefined}>
+                    <small>{d === today ? "Today" : weekday(d)}</small>
+                    <b>{shortDate(d)}</b>
+                    {already(t.name, d) && <span aria-label="Scheduled" role="img"><Icon name="check" size={14}/></span>}
+                  </li>
                 ))}
-                <span className="track-end is-test" style={{ left: "100%" }}><Icon name="flag" size={14} /></span>
-              </div>
-              <p className="study-fine">
-                {days.length === 1 ? "One short session" : `${days.length} short sessions`}, spaced out. Spacing beats one long night of cramming.
-                {ready !== null && <> You know <b>{ready}%</b> of this deck so far.</>}
-              </p>
+              </ol>
+              {ready !== null && <p className="study-fine">{ready}% of this deck learned</p>}
               <div className="study-actions">
                 {t.item && <button className="btn" onClick={() => onResources(t.item!.id)}><Icon name="book" size={15} />Find resources</button>}
-                {t.item && <button className="btn" onClick={() => onFocus(t.item!.id)}><Icon name="timer" size={15} />Focus on it now</button>}
+                {t.item && <button className="btn" onClick={() => onFocus(t.item!.id)}><Icon name="timer" size={15} />Focus</button>}
                 <button className="btn btn-primary" disabled={!missing.length || adding === t.name} onClick={() => void add(t.name, t.date, days)}>
-                  {missing.length ? `Add ${missing.length} study ${missing.length === 1 ? "session" : "sessions"} to my schedule` : <><Icon name="check" size={15} />On your schedule</>}
+                  {missing.length ? `Add ${missing.length} ${missing.length === 1 ? "session" : "sessions"}` : <><Icon name="check" size={15} />On your schedule</>}
                 </button>
               </div>
             </div>
@@ -975,7 +953,7 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, ready, exams
           <div>
             <h3>No tests on the radar</h3>
             <p className="study-fine">
-              {cls ? "Nothing with a date is coming up in this class on Classroom. " : ""}Heard about a quiz in class? Add it below and you’ll get study days counted back from it.
+              Add a test date to see when to study.
             </p>
           </div>
         </div>
@@ -1034,7 +1012,7 @@ function PostsTab({ course, items, today, onOpen }: { course: string; items: Ite
   };
   return (
     <>
-      {soon.length > 0 && <section className="due-strip" aria-label="Due in the next week">
+      {kind === "all" && posts.length > 4 && soon.length > 0 && <section className="due-strip" aria-label="Due in the next week">
         <span className="st-label">Due this week</span>
         <div>
           {soon.map((p, i) => {
@@ -1049,13 +1027,13 @@ function PostsTab({ course, items, today, onOpen }: { course: string; items: Ite
           })}
         </div>
       </section>}
-      <div className="rl-filters post-filters" role="group" aria-label="Show posts">
+      {(kind !== "all" || new Set(posts.map(postKind)).size > 1) && <div className="rl-filters post-filters" role="group" aria-label="Show posts">
         {(["all", "test", "assignment", "post"] as PostKind[]).map((k) => count(k) > 0 || k === "all" ? (
           <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>
             {k === "all" ? "Everything" : `${POST_LABEL[k]}s`}<small>{count(k)}</small>
           </button>
         ) : null)}
-      </div>
+      </div>}
       <div className="study-card post-feed">
         {recent.length > 0 && <><h4>This week</h4><ul className="study-posts">{recent.map(row)}</ul></>}
         {older.length > 0 && <><h4>Earlier</h4><ul className="study-posts">{older.map(row)}</ul></>}

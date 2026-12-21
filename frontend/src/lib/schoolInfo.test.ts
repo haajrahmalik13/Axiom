@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bellNow, counsellorFor, isSchoolDay, nextDayOff, nextSchoolDay, searchStaff } from "./schoolInfo";
+import { bellCountdown, bellNow, counsellorFor, isSchoolDay, nextDayOff, nextSchoolDay, searchStaff } from "./schoolInfo";
 
 const name = (r: ReturnType<typeof counsellorFor>) => (r && r !== "initial" ? r.name : r);
 
@@ -44,4 +44,13 @@ describe("staff search", () => {
     expect(searchStaff("math")[0].dept).toBe("Math");
     expect(searchStaff("zzzz")).toEqual([]);
   });
+});
+
+it("only counts down to a bell during a scheduled school day", () => {
+  expect(bellCountdown("2026-12-17", 489)).toBeUndefined();
+  expect(bellCountdown("2026-12-17", 569)).toBe("Period 1 · 1 min left");
+  expect(bellCountdown("2026-12-17", 570)).toBe("Period 2 in 5 min");
+  expect(bellCountdown("2026-12-17", 890)).toBeUndefined();
+  expect(bellCountdown("2026-12-20", 540)).toBeUndefined();
+  expect(bellCountdown("2026-12-25", 540)).toBeUndefined();
 });

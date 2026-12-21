@@ -2,6 +2,7 @@ import { Sticker } from "./Sticker";
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_URL, type Account } from "../api";
 import { VIEWS, pathFor, type NavGroup, type View } from "../lib/routes";
+import { conciseCourse } from "../lib/present";
 import { KIND_INFO, type Space } from "../lib/spaces";
 import { Icon, Wordmark } from "./Icon";
 import { cx } from "./ui";
@@ -87,7 +88,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
           const group = spaces.filter(s => s.kind === kind);
           if (!group.length) return null;
           return (
-            <details key={kind} open={group.some((s) => s.id === spaceId) || undefined} className="course-nav">
+            <details key={kind} open={group.some((s) => s.id === spaceId) || undefined} className="course-nav" data-group={kind}>
               <summary><Icon name={KIND_INFO[kind].icon} size={17} />{KIND_INFO[kind].label}
                 <span>{group.length}</span><Icon name="chevron" size={16} />
               </summary>
@@ -99,8 +100,8 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
                       aria-current={spaceId === s.id ? "page" : undefined}
                       onClick={event => { event.preventDefault(); onSpace(s.id); }}>
                       <span className="space-dot" style={{ background: s.color }} />
-                      <span className="space-name">{s.name}</span>
-                      {s.upcoming.length > 0 && <span className="nav-count">{s.upcoming.length}</span>}
+                      <span className="space-name" title={s.name}>{s.kind === "class" ? conciseCourse(s.name) : s.name}</span>
+                      {s.upcoming.length > 0 && <span className="nav-count" title="Upcoming dates">{s.upcoming.length}</span>}
                     </a>
                   </li>
                 ))}

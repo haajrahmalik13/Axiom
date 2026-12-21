@@ -10,7 +10,7 @@ export function buildModel() {
     stone = "#c6bfae",
     metal = "#545c67",
     dark = "#283547";
-  const glass = ["#507386", "#456178", "#71909a", "#426074", "#345164"];
+  const glass = ["#387590", "#305875", "#6cb1c0", "#2a6383", "#25465c"];
   const brick = painted(512, 256, (g) => {
     g.fillStyle = "#a28b69";
     g.fillRect(0, 0, 512, 256);
@@ -53,6 +53,8 @@ export function buildModel() {
       for (const bottom of [1.34, 5.25]) {
         strip(at, 0.11, 2.7, 0.17, bottom, 2.38, cream);
         strip(at, 0.22, 2.47, 0.08, bottom + 0.12, 2.14, glass[(i + k) % 5]);
+        strip(at, .27, 2.47, .02, bottom + 1.67, .58, "#83bccb");
+        strip(at, .27, 2.47, .02, bottom + .12, .35, "#214259");
         strip(at, 0.28, 0.063, 0.09, bottom + 0.08, 2.2, cream);
         strip(at, 0.28, 2.5, 0.09, bottom + 1.6, 0.07, cream);
         strip(at, 0.2, 2.82, 0.43, bottom - 0.08, 0.14, stone);
@@ -78,8 +80,11 @@ export function buildModel() {
       box(at, z + 0.21, 0.84, 0.06, 2.4, 0.4, glass[0]);
     }
   }
+  // The west doors sit on the short return, facing the path to the plaza.
   doors(27, 75.86, 1);
   box(27, 76.65, 3.6, 1.8, 3, .4, cream);
+  box(27, 77, 3.6, 2.6, -.75, .76, stone);
+  for (const x of [25.65, 28.35]) box(x, 75.94, .45, .15, .05, 2.94, "#387590");
   doors(47.4, 106.55, 1);
   box(47.4, 107.1, 3.55, 1.7, 3, 0.45, cream);
   // Recessed brick return to the right of the main doors. The white
@@ -94,7 +99,13 @@ export function buildModel() {
   });
   const returnWall = new THREE.Mesh(new THREE.PlaneGeometry(20.72, 4.6),
     new THREE.MeshStandardMaterial({map:redWall}));
-  returnWall.position.set(110.91,2.32,104.01);
+  returnWall.position.set(110.91,2.32,104.05);
+  const brickSide = new THREE.Mesh(new THREE.PlaneGeometry(8.72, 4.6), returnWall.material);
+  brickSide.rotation.y = Math.PI / 2;
+  brickSide.position.set(100.7, 2.32, 108.25);
+  brickSide.receiveShadow = true;
+  group.add(brickSide);
+  for (const y of [.45, 3.38, 4.58]) box(100.78, 108.25, .15, 8.72, y, .16, cream);
   returnWall.receiveShadow = true;
   group.add(returnWall);
   for (const y of [0.45, 3.38, 4.58, 7.5]) box(110.91,104.1,20.72,.21,y,.16,cream);
@@ -117,10 +128,10 @@ export function buildModel() {
   // sunshades between the piers. One baked reflection serves all the panes.
   const reflection = painted(512, 256, g => {
     const sky = g.createLinearGradient(0, 0, 0, 256);
-    sky.addColorStop(0, "#253854");
-    sky.addColorStop(.38, "#6385a8");
-    sky.addColorStop(.72, "#deb2a2");
-    sky.addColorStop(1, "#423952");
+    sky.addColorStop(0, "#204767");
+    sky.addColorStop(.38, "#4893b4");
+    sky.addColorStop(.72, "#98c9ca");
+    sky.addColorStop(1, "#193449");
     g.fillStyle = sky;
     g.fillRect(0, 0, 512, 256);
     for (let x = 0; x < 512; x += 2) {
@@ -129,7 +140,7 @@ export function buildModel() {
       g.fillRect(x, 256 - height, 2, height);
     }
     for (let i = 0; i < 10; i++) {
-      g.fillStyle = i % 3 ? "#ffd59435" : "#18224e40";
+      g.fillStyle = i % 3 ? "#c6f8ff16" : "#172e5040";
       g.fillRect(i * 51.2, 0, 51.2, 256);
       g.fillStyle = "#fff6ce9a";
       g.fillRect(i * 51.2 + 7, 38, 35, 4);
@@ -173,16 +184,22 @@ export function buildModel() {
     box(x, 113.16, 1.04, .04, .05, .19, metal);
   }
   for (const x of [90.82, 93.32, 95.72, 98.12, 100.48]) box(x, 112.97, .11, .21, 4.4, 2.33, cream);
-  box(90.6, 112.5, 1.58, 3.65, 0, 12.7, stone);
-  for (let i = 1; i < 26; i++) box(90.6, 112.5, 1.6, 3.67, i * .48, .022, "#90887b");
-  box(90.6, 112.5, 1.7, 3.77, 12.7, .13, cream);
-  box(96.5, 114.4, 13.9, 4.8, 3.33, 1.04, "#fffaf7");
-  box(96.5, 116.8, 13.9, .1, 4.37, .085, "#cfced5");
-  box(96.5, 116.82, 13.9, .07, 3.85, .023, "#b2b6bc");
-  for (let i = 0; i < 10; i++) box(90.3 + 1.38 * i, 116.82, .028, .07, 3.33, 1.04, "#b2b6bc");
+  box(90.6, 112.52, 1.58, 8.27, 0, 12.7, stone);
+  // The white canopy wraps the pier, with the masonry visible in front.
+  for (let i = 1; i < 26; i++) box(90.6, 112.52, 1.6, 8.29, i * .48, .022, "#90887b");
+  box(90.6, 112.52, 1.7, 8.38, 12.7, .13, cream);
+  box(88.9, 114.4, 1.8, 4.8, 3.33, 1.04, "#fffaf7");
+  box(97.4, 114.4, 12.1, 4.8, 3.33, 1.04, "#fffaf7");
+  box(95.72, 116.8, 15.45, .1, 4.37, .085, "#cfced5");
+  box(97.4, 116.82, 12.1, .07, 3.85, .023, "#b2b6bc");
+  for (let i = 1; i < 10; i++) box(90.3 + 1.38 * i, 116.82, .028, .07, 3.33, 1.04, "#b2b6bc");
   box(100.2, 116, .23, .23, 0, 3.33, cream);
   for (const x of [91,94,97,100]) box(x,115,.7,.4,3.28,.06,"#fff4cd");
   // Concrete joints lead from the curb to the entrance.
+  for (const x of [88, 89.1]) {
+    box(x, 116, .78, .8, -.45, 1.35, x === 88 ? "#3962a4" : metal);
+    box(x, 116, .84, .84, .9, .11, dark);
+  }
   for (let i = 0; i < 6; i++) box(96, 114 + i * 2, 13, .038, -.28, .02, "#a09c9b");
   for (const x of [92, 94, 96, 98, 100]) box(x, 119, .028, 13, -.28, .02, "#aaa5a2");
   box(96, 125, 13, .32, -.33, .095, cream);
@@ -217,62 +234,136 @@ export function buildModel() {
       for (let j = -2; j <= 2; j++) box(at, z + j * .27, 1.45, .085, 11.02, .095, stone);
     }
   }
-  // Single textured surface for context from the aerial and plans.
-  // Approximate extents only. No exterior routing or inferred entrances.
-  const site = painted(1024, 1200, g => {
-    g.scale(1024/236,1200/280);
-    g.translate(47,119);
-    g.fillStyle="#728961";
-    g.fillRect(-47,-119,236,280);
-    g.lineWidth=7;
-    g.strokeStyle="#ac6b50";
-    g.beginPath();
-    g.roundRect(-12,-101,168,78,39);
-    g.stroke();
-    g.strokeStyle="#f4c396";
-    g.lineWidth=.19;
-    for(const d of [-2,0,2]) {
-      g.beginPath(); g.roundRect(-12+d,-101+d,168-d*2,78-d*2,39-d); g.stroke();
+  // Site plan in local metres. The aerial establishes the track behind
+  // the classroom wing, with a tree line along the outer edge.
+  const site = painted(1536, 1792, g => {
+    g.scale(1536 / 236, 1792 / 280);
+    g.translate(47, 119);
+    const lawn = g.createLinearGradient(-30, -119, 135, 161);
+    lawn.addColorStop(0, "#3d976f");
+    lawn.addColorStop(.6, "#7cbe72");
+    lawn.addColorStop(1, "#50aa73");
+    g.fillStyle = lawn;
+    g.fillRect(-47, -119, 236, 280);
+    g.fillStyle = "#a9b8b5";
+    g.fillRect(-3, -14, 131, 27);
+    g.fillRect(26, 9, 100, 101);
+    g.fillStyle = "#c8c5b9";
+    g.fillRect(22, 102, 112, 23);
+    g.fillRect(13, 72, 15, 8);
+    g.fillRect(125, 37, 27, 62);
+    function oval(inset: number) {
+      g.beginPath();
+      g.roundRect(-13 + inset, -102 + inset, 170 - 2 * inset, 80 - 2 * inset, 34 - inset);
     }
-    g.strokeStyle="#e4e6cd";
-    g.lineWidth=.42;
-    g.strokeRect(21,-90,102,56);
-    g.beginPath();g.arc(72,-62,9,0,Math.PI*2);g.moveTo(72,-90);g.lineTo(72,-34);g.stroke();
-    for (const x of [21,107]) g.strokeRect(x,-80,16,36);
-    g.fillStyle="#626870";
-    g.fillRect(-36,19,28,105);
-    g.fillRect(149,9,32,115);
-    g.fillRect(9,124,159,30);
-    g.strokeStyle="#dbd4bb";
-    for (const x of [-34,-15,151,172]) for(let z=24;z<123;z+=3) g.strokeRect(x,z,5.5,3);
-    for (let x=15;x<157;x+=3) if(x<86 || x>104) g.strokeRect(x,146,3,5.5);
-    g.fillStyle="#ccc9b7";g.fillRect(91,126,10,35);
+    oval(-3.6);
+    g.fillStyle = "#de614c";
+    g.fill();
+    oval(3.6);
+    g.fillStyle = "#369760";
+    g.fill();
+    g.save();
+    g.clip();
+    for (let i = 0; i < 8; i++) {
+      g.fillStyle = "#a0da7952";
+      g.fillRect(-8 + i * 20, -100, 10, 76);
+    }
+    g.restore();
+    g.strokeStyle = "#ffdcc3a1";
+    g.lineWidth = .16;
+    for (let i = -3; i <= 3; i++) {
+      oval(i * 1.2);
+      g.stroke();
+    }
+    g.fillStyle = "#ffeede";
+    for (let i = 0; i < 6; i++) g.fillRect(112 - i * 2.2, -18.4 - (i + 1) * 1.2, .24, 1.2);
+    g.strokeStyle = "#eef6d3da";
+    g.lineWidth = .32;
+    g.strokeRect(19, -91, 106, 58);
+    g.beginPath();
+    g.moveTo(72, -91);
+    g.lineTo(72, -33);
+    g.stroke();
+    // Parking bays and a continuous walk up to the white canopy.
+    g.fillStyle = "#596274";
+    g.fillRect(-36, 19, 28, 113);
+    g.fillRect(149, 9, 32, 123);
+    g.fillRect(-36, 125, 217, 10);
+    g.fillRect(9, 134, 159, 20);
+    // Leave a continuous pedestrian crossing between the west exit and site edge.
+    g.fillStyle = "#e4dac7";
+    g.fillRect(-8, 75.9, 37, 3.5);
+    g.fillRect(-47, 75.9, 11, 3.5);
+    for (let x = -36; x < -8; x += 1.4) g.fillRect(x, 75.9, .7, 3.5);
+    g.fillStyle = "#ffe29b";
+    for (let x = -35; x < -8; x += 1.4) g.fillRect(x, 75.3, 1.4, .18);
+    g.strokeStyle = "#e2e1d0";
+    g.lineWidth = .14;
+    for (const x of [-34, -15, 151, 172])
+      for (let z = 24; z < 123; z += 3) if (x > 0 || z < 72 || z >= 81) g.strokeRect(x, z, 5.5, 3);
+    for (let x = 15; x < 157; x += 3)
+      if (x < 86 || x > 104) g.strokeRect(x, 146, 3, 5.5);
+    g.fillStyle = "#ccc9bd";
+    g.fillRect(91, 135, 10, 26);
+    for (let z = 125; z < 135; z += 1.5) g.fillRect(91, z, 10, .7);
+    // Subtle grain breaks up the large planes without any extra draw calls.
+    let noise = 239;
+    for (let i = 0; i < 48000; i++) {
+      noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+      g.fillStyle = noise & 1 ? "#162d2515" : "#ffe9bc15";
+      g.fillRect((noise >>> 16) / 65536 * 236 - 47, (noise & 65535) / 65536 * 280 - 119, .35, .32);
+    }
   });
-  const grounds = new THREE.Mesh(new THREE.PlaneGeometry(236,280), new THREE.MeshStandardMaterial({map:site}));
+  const grounds = new THREE.Mesh(new THREE.PlaneGeometry(236, 280), new THREE.MeshStandardMaterial({ map: site }));
   grounds.name = "grounds";
-  grounds.rotation.x = -Math.PI/2;
-  grounds.position.set(71,-.75,21);
+  grounds.rotation.x = -Math.PI / 2;
+  grounds.position.set(71, -.75, 21);
   grounds.receiveShadow = true;
-  grounds.visible = false;
   group.add(grounds);
-  box(71, 59, 156, 133, -2.2, 1.17, "#4a5066");
-  box(71, 59, 155.8, 132.8, -1.03, 0.35, "#85998a");
-  box(76, 57, 106, 102, -0.68, 0.55, "#c3bfb4");
-  box(73, 108, 93, 4, -0.68, 0.55, "#c3bfb4");
-  box(22, 11, 46, 25, -0.68, 0.55, "#c3bfb4");
-  box(129, 62, 30, 73, -0.68, 0.55, "#c3bfb4");
-  box(76, 113, 102, 10, -0.68, 0.22, "#bbb8af");
-  box(96, 119, 13, 13, -0.6, 0.32, "#dedad0");
+  box(71, 21, 236, 280, -2.2, 1.38, "#495949");
+  for (const x of [19, 125]) {
+    for (const side of [-1, 1]) box(x, -62 + side * 3, .2, .2, -.75, 8, "#fff5bb");
+    box(x, -62, .2, 6, 2.2, .2, "#fff5bb");
+  }
+  // Small parked vehicles give scale. All pieces share the building batch.
+  const paints = ["#f3eee1", "#c24d53", "#485067", "#3484a4", "#cdd3e3", "#26334e"];
+  function vehicle(x: number, z: number, across: boolean, index: number) {
+    if ((index * 13 + 7) % 17 > 8) return;
+    const paint = paints[index % paints.length];
+    const part = (w: number, d: number, base: number, height: number, tint: string) =>
+      box(x, z, across ? d : w, across ? w : d, base, height, tint);
+    part(1.72, 3.9, -.75, .35, "#283342");
+    part(1.84, 4.35, -.4, .65, paint);
+    part(1.66, 2.63, .25, .49, "#20374b");
+    part(1.58, 2.12, .74, .11, paint);
+  }
+  for (const [i,x] of [-31.25,-12.25,153.75,174.75].entries())
+    for (let z = 25.5; z < 123; z += 3)
+      if (x > 0 || z < 73 || z >= 81) vehicle(x,z,true, i*37 + (z-25.5)/3);
+  for (let x = 16.5; x < 157; x += 3)
+    if (x < 86 || x > 104) vehicle(x,148.75,false, (x-16.5)/3 + 155);
+  // The numbered row north of the science corridor on the first-floor plan.
+  for (const x of [62, 78, 94]) {
+    box(x, -8, 15, 7.5, -.75, 3.5, "#d5cec0");
+    box(x, -8, 15.3, 7.8, 2.75, .25, "#82939b");
+    for (const side of [-1, 1]) box(x + side * 4, -4.2, 3, .14, .4, 1.45, glass[2]);
+  }
+  box(76, 113, 102, 10, -0.75, 0.29, "#bbb8af");
+  box(96, 119, 13, 13, -0.75, 0.47, "#dedad0");
   for (let i = 0; i < 5; i++) box(58, 107 + i * 0.48, 8, 0.5, -0.55, 1.01 - i * 0.17, cream);
   // Layered canopy clusters, planted borders and the entrance pavement.
   // These decorative details are illustrative and never used for routing.
   let seed = 823;
   const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   const clusters: { x: number; y: number; z: number; r: number; tint: string }[] = [];
+  const border = Array.from({ length: 21 }, (_, i) => [
+    -33 + i * 10 + rand() * 3, -113 + rand() * 3, 2.35 + rand() * 1.55,
+  ]);
   for (const [x, z, r] of [
+    ...border,
     [11, 37, 3],
     [11, 52, 3.7],
-    [10, 76, 4],
+    [10, 69, 4],
     [12, 85, 3],
     [18, 100, 3.7],
     [22, 115, 3],
@@ -287,11 +378,11 @@ export function buildModel() {
     [137, 18, 3.4],
     [135, 26, 3.2],
     [49, -2, 2.4],
-    [89, -2, 2.7],
+    [105, -3, 2.7],
     [116, -2, 2.4],
   ]) {
-    box(x, z, 0.4, 0.4, -0.68, r * 2, "#6e5542");
-    for (let i = 0; i < 46; i++) {
+    box(x, z, 0.4, 0.4, -0.75, r * 2, "#6e5542");
+    for (let i = 0; i < 28; i++) {
       const theta = rand() * Math.PI * 2,
         offset = Math.sqrt(rand()) * r,
         height = rand() * r;
@@ -302,11 +393,11 @@ export function buildModel() {
         r: r * (0.29 + rand() * 0.25),
         tint: x % 3 === 0
           ? height > r * .56 ? "#ec9956" : "#a34949"
-          : height > r * .56 ? "#99ab5c" : rand() > .5 ? "#286652" : "#4c8360",
+          : height > r * .56 ? "#a9cc59" : rand() > .5 ? "#147361" : "#389768",
       });
     }
   }
-  for (const x of [35, 42, 49, 68, 76, 84, 111, 119]) {
+  for (const x of [35, 42, 54, 68, 76, 84, 111, 119]) {
     box(x, 111, 6.8, 2.1, -0.46, 0.33, "#79766e");
     for (let i = 0; i < 42; i++)
       clusters.push({
@@ -350,7 +441,7 @@ export function buildModel() {
   gravel.wrapS = gravel.wrapT = THREE.RepeatWrapping;
   gravel.repeat.set(0.12, 0.12);
   shell.material[0].map = gravel;
-  shell.material[0].color.set("#f3f1ec");
+  shell.material[0].color.set("#e3edff");
   // Contact shading along the perimeter and the raised roof sections.
   for (const [x, z, w, d] of [
     [65, 66, 37, 25],

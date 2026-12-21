@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
-import { buildSpaces, courseDetail, spaceOf } from "./spaces";
+import { filterSpacePosts, buildSpaces, courseDetail, spaceOf } from "./spaces";
 
 const today = "2026-12-16";
 const item = (extra: Partial<Item>): Item =>
   ({ id: "x", title: "t", content: "", source: "announcements", date_posted: "2026-12-10", priority: "medium", ...extra } as Item);
 
 describe("spaces", () => {
+  it("searches within the selected feed including hidden post text", () => {
+    const posts = [item({ title: "Photos", content: "Meet at the library" }), item({ sender: "Council" })];
+    expect(filterSpacePosts(posts, "  LIBRARY ")).toEqual([posts[0]]);
+    expect(filterSpacePosts(posts, "council")).toEqual([posts[1]]);
+    expect(filterSpacePosts(posts, "photos")).toEqual([posts[0]]);
+    expect(filterSpacePosts(posts, " ")).toEqual(posts);
+  });
   it("puts each item in its class, club or the school space", () => {
     expect(spaceOf(item({ source: "classroom", course: "P1 - Grade 10 Computer Technology TEJ2O1-1 (26/27-S1)" })))
       .toEqual({ id: "class-p1-grade-10-computer-technology-tej2o1-1-26-27-s1", kind: "class", name: "Grade 10 Computer Technology" });

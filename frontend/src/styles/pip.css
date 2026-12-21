@@ -47,8 +47,8 @@
 .pip-badge.is-break { background: var(--jade); }
 
 .pip-panel {
-  position: fixed; z-index: 46; width: 300px;
-  padding: 16px 16px 12px; border-radius: 22px;
+  position: fixed; z-index: 46; width: min(272px, 100vw - 16px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 10px 14px 14px; border-radius: 18px;
   background: #221d33f2; color: var(--porcelain);
   border: 1px solid #ffffff14;
   box-shadow: 0 18px 50px #0b071499, inset 0 1px 0 #ffffff0d;
@@ -58,13 +58,17 @@
 .pip-panel.is-above { transform-origin: 50% 100%; }
 .pip-panel.is-below { transform-origin: 50% 0; }
 @keyframes pip-panel-in { from { opacity: 0; transform: translateY(8px) scale(0.94); } }
-.pip-say { font-size: 15px; font-weight: 650; line-height: 1.45; }
+.pip-say {
+  font-size: 13.5px; font-weight: 550; line-height: 1.45; margin: 4px 0 0;
+  max-height: 4.35em; overflow-y: auto; overflow-wrap: anywhere; padding-right: 4px;
+  overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--iris) var(--raised);
+}
 .pip-link {
   display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 0;
   border: 0; background: none; color: var(--iris); font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
 }
 .pip-link:hover { text-decoration: underline; }
-.pip-row { display: flex; gap: 8px; margin-top: 14px; }
+.pip-row { display: flex; gap: 8px; margin-top: 9px; }
 .pip-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   height: 38px; padding: 0 14px; border-radius: 999px; cursor: pointer;
@@ -73,23 +77,22 @@
 }
 .pip-btn.is-main { flex: 1; color: #17122a; background: var(--iris); border-color: transparent; }
 .pip-btn:hover { filter: brightness(1.08); }
-.pip-btn:focus-visible, .pip-link:focus-visible, .pip-foot button:focus-visible { outline: 3px solid var(--iris); outline-offset: 2px; }
-.pip-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; font-size: 12px; color: var(--faint); }
-.pip-foot button { border: 0; background: none; padding: 4px 2px; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
-.pip-foot button:hover { color: var(--porcelain); }
+.pip-btn:focus-visible, .pip-link:focus-visible, .pip-caption button:focus-visible { outline: 3px solid var(--iris); outline-offset: 2px; }
+.pip-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--jade); }
+.pip-caption button { border: 0; background: none; padding: 7px 2px; color: var(--muted); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.pip-caption button:hover { color: var(--porcelain); }
 
 /* Tucked away: Pip peeks in from the right edge. */
 .pip-peek {
   position: fixed; right: 0; bottom: 28%; z-index: 45;
   padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%;
-  transform: translateX(46%) rotate(-24deg);
+  transform: translateX(32%) rotate(-18deg);
   transition: transform 0.25s var(--spring);
 }
 .pip-peek:hover, .pip-peek:focus-visible { transform: translateX(18%) rotate(-10deg); outline: none; }
 .pip-peek .axi { display: block; filter: drop-shadow(0 4px 8px #0b071466); }
 .pip-peek .axi-shadow { display: none; }
 
-@media (max-width: 760px) { .pip-panel { width: min(300px, calc(100vw - 24px)); } }
 @media print { .pip, .pip-panel, .pip-peek { display: none; } }
 @media (prefers-reduced-motion: reduce) {
   .pip-art, .pip-panel, .pip.is-open .axi-arm-r, .pip .axi-body, .pip .axi { animation: none !important; }

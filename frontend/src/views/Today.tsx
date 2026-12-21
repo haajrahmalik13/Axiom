@@ -1,8 +1,9 @@
+import { StudyPlanner } from "../components/StudyPlanner";
 import { Sticker } from "../components/Sticker";
 import { daylight, nextSky, type SkyLight } from "../lib/daylight";
-import { nextSchoolDay } from "../lib/schoolInfo";
+import { bellCountdown, nextSchoolDay } from "../lib/schoolInfo";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { Item, Proposal, ReconcileAction, Status } from "../types";
+import type { Item, Proposal, ReconcileAction, Status, StudyBlock } from "../types";
 import { Icon, type IconName } from "../components/Icon";
 import { DayScene } from "../components/DayScene";
 
@@ -38,6 +39,7 @@ interface Props {
   onDismissWelcome: () => void;
   onOpen: (id: string) => void;
   onStatus: (id: string, status: Status) => void;
+  onSavePlan: (blocks: StudyBlock[]) => Promise<void>;
   onAdd: (start: ComposerStart) => void;
   onFocus: (id: string) => void;
   onStudy: (course: string) => void;
@@ -78,9 +80,10 @@ function dayWord(date: string, today: string): string {
 }
 
 export function Today({
-  sky, previewSky, progress, lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
+  onSavePlan, sky, previewSky, progress, lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
   proposals, deciding, onDecide, onStudy, onCalendar,
 }: Props) {
+  const [planning, setPlanning] = useState(false);
   const days = useMemo(() => week(items, today), [items, today]);
   const [events, setEvents] = useState<GoogleEvent[]>([]);
   const [calendarState, setCalendarState] = useState<"loading" | "ready" | "unavailable">("loading");
@@ -167,6 +170,7 @@ export function Today({
   const next = nextToday(todayEvents, todayMeetings, now);
   const priority = next ? next.item : firstTask?.item;
   const headline = priority ? presentTitle(priority).title : next?.title;
+  const bell = bellCountdown(today, now);
   const back = useMemo(() => nextSchoolDay(today), [today]);
   const summary = [
     count && `${count} due${eventCount ? "" : " today"}`,
@@ -191,13 +195,17 @@ export function Today({
       <header className="day-header">
         <DayScene light={sky ?? daylight(now)} onFly={() => previewSky(nextSky(daylight(now), sky))} destination={nextRoom?.name} onMap={() => onDirections(nextRoom)} />
         <div className="day-intro">
-          <button className="day-date" onClick={() => onCalendar(today)} title="Open calendar">
-            <Icon name="calendar" size={17}/>{longDate(today)}
-          </button>
-          <h1 style={{ "--letters": Array.from(name || "there").length + 1 } as React.CSSProperties}>
-            Hey, <em>{name || "there"}!<svg viewBox="0 0 260 20" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M4 16 Q103 -5 253 9 Q135 7 61 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
-          </svg></em></h1>
+          <div className="day-dateline">
+            <button className="day-date" onClick={() => onCalendar(today)} title="Open calendar">
+              {longDate(today)}
+            </button>
+            {bell && <button className="day-bell" onClick={() => onNavigate("school")} title="School bell schedule">
+              <Icon name="bell" size={15}/>{bell}
+            </button>}
+          </div>
+          <h1 style={{ "--letters": Array.from(name || "there").length + 5 } as React.CSSProperties}>
+            Hey, <span>{name.trim() || "there"}!</span>
+          </h1>
           <p aria-live="polite">{update ? buddy.text : summary || (back && back !== today ? `Back to class ${back === addDays(today, 1) ? "tomorrow" : shortDate(back)}.` : late.length ? "Nothing scheduled today." : quietWeek ? "A clear week ahead." : buddy.text)}</p>
           <div className="day-choices">
             {headline ? <button className="day-headline" onClick={() => priority ? onOpen(priority.id) : onCalendar(today)}>
@@ -233,6 +241,13 @@ export function Today({
           <section className="day-agenda" aria-label="Schedule">
             <div className="tl-head">
               <h2><Sticker page="calendar" />My week</h2>
+              <button className="plan-launch" aria-haspopup="dialog" onClick={() => setPlanning(true)}>
+                <Icon name="book" size={17} /><span>Plan study time</span>
+              </button>
+              {planning && <StudyPlanner items={items} today={today} now={now} events={events}
+                school={schoolDates} calendarState={calendarState} onSave={onSavePlan}
+                onClose={() => setPlanning(false)} onFocus={onFocus}
+                onAdd={() => onAdd({ date: addDays(today, 1) })} />}
               {visible.length > 0 && <button className="add-btn" onClick={() => onAdd({ date: selected })} title="Add your own (n)">
                 <Icon name="plus" size={16} />Add
               </button>}

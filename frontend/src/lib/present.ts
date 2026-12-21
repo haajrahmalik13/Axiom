@@ -146,19 +146,26 @@ export function matchesMessage(item: Item, words: string[]): boolean {
 
 export type Tone = "urgent" | "soon" | "calm" | "past";
 
-/** A short label for when something is due or happening. */
-export function whenLabel(item: Item, today: string): { label: string; tone: Tone } | null {
+/** A signup can close before the event. Keep the upcoming event visible afterwards. */
+export function messageDates(item: Item, today: string) {
   const deadline = deadlineOf(item);
   const event = eventOf(item);
+  const featured = deadline && (!event || deadline >= today || event < today) ? deadline : event;
+  return { deadline, event, featured };
+}
 
-  if (deadline && (!event || deadline >= today || event < today)) {
+/** A short label for when something is due or happening. */
+export function whenLabel(item: Item, today: string): { label: string; tone: Tone } | null {
+  const { deadline, event, featured } = messageDates(item, today);
+  if (deadline && featured === deadline) {
     const days = daysBetween(today, deadline);
     if (days < 0 && isSchoolworkOrTask(item)) return { label: `Due ${shortDate(deadline)}`, tone: "past" };
     if (days < 0) return { label: `Closed ${shortDate(deadline)}`, tone: "past" };
-    if (days === 0) return { label: "Due today", tone: "urgent" };
-    if (days === 1) return { label: "Due tomorrow", tone: "urgent" };
-    if (days < 7) return { label: `Due ${dayName(deadline, today)}`, tone: "soon" };
-    return { label: `Due ${shortDate(deadline)}`, tone: "calm" };
+    const action = deadline === item.registration_deadline ? "Sign up by" : "Due";
+    if (days === 0) return { label: `${action} today`, tone: "urgent" };
+    if (days === 1) return { label: `${action} tomorrow`, tone: "urgent" };
+    if (days < 7) return { label: `${action} ${dayName(deadline, today)}`, tone: "soon" };
+    return { label: `${action} ${shortDate(deadline)}`, tone: "calm" };
   }
   if (event) {
     const days = daysBetween(today, event);

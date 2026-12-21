@@ -10,7 +10,7 @@
 import type { Item } from "../types";
 import type { IconName } from "../components/Icon";
 import { colorFor } from "./day";
-import { cleanCourse, isClosed, isNoise, nextDate } from "./present";
+import { presentTitle, cleanCourse, isClosed, isNoise, nextDate } from "./present";
 
 export type SpaceKind = "class" | "club" | "school";
 
@@ -45,6 +45,13 @@ export function spaceOf(item: Item): { id: string; kind: SpaceKind; name: string
     return { id: SCHOOL_ID, kind: "school", name: "School news" };
   }
   return null;
+}
+
+export function filterSpacePosts(posts: Item[], query: string) {
+  const term = query.trim().toLowerCase();
+  if (!term) return posts;
+  return posts.filter(item => [presentTitle(item).title, item.title, item.sender, item.content]
+    .some(value => value?.toLowerCase().includes(term)));
 }
 
 export function buildSpaces(items: Item[], today: string): Space[] {

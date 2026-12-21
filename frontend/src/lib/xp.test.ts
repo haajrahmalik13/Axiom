@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FocusSessionLog, Item } from "../types";
-import { levelFor, levelSize, progress, streakOf, XP } from "./xp";
+import { levelFor, levelSize, progress, questsFor, streakOf, sweptDay, XP } from "./xp";
 
 const item = (id: string, done_on?: string): Item => ({
   id, title: id, content: "", source: "me", date_posted: "2026-12-01", priority: null,
@@ -41,8 +41,11 @@ describe("progress", () => {
     const p = progress(items, sessions, "2026-12-17");
     expect(p.tasks).toBe(2);
     expect(p.focusMinutes).toBe(90);
-    expect(p.xp).toBe(2 * XP.task + 90 * XP.focusMinute + 2 * XP.focusDay);
-    expect(p.todayXp).toBe(2 * XP.task + 25 * XP.focusMinute + XP.focusDay);
+    // Dec 17 clears all three quests (a sweep); Dec 16 has focus but no task.
+    expect(p.xp).toBe(2 * XP.task + 90 * XP.focusMinute + 2 * XP.focusDay + XP.sweep);
+    expect(p.todayXp).toBe(2 * XP.task + 25 * XP.focusMinute + XP.focusDay + XP.sweep);
+    expect(p.sweeps).toBe(1);
+    expect(p.quests.every((q) => q.done)).toBe(true);
     expect(p.streak).toBe(2);
     const earned = p.badges.filter((b) => b.earned).map((b) => b.id);
     expect(earned).toEqual(expect.arrayContaining(["first", "ice", "deep", "hour"]));
@@ -52,5 +55,22 @@ describe("progress", () => {
     const p = progress([], [], "2026-12-17");
     expect(p).toMatchObject({ xp: 0, level: 1, streak: 0, todayXp: 0 });
     expect(p.badges.every((b) => !b.earned)).toBe(true);
+  });
+});
+
+describe("daily quests", () => {
+  it("needs a task, a focus session and 50 XP for a sweep", () => {
+    expect(questsFor(0, 0, 0).map((q) => q.done)).toEqual([false, false, false]);
+    // One task and one short session: 25 + 10 + 2*5 = 45 XP, just short.
+    const short = questsFor(1, 5, 1);
+    expect(short.map((q) => q.done)).toEqual([true, true, false]);
+    expect(short[2]).toMatchObject({ have: 45, need: 50 });
+    expect(sweptDay({ tasks: 1, minutes: 5, sessions: 1 })).toBe(false);
+    expect(sweptDay({ tasks: 1, minutes: 10, sessions: 1 })).toBe(true);
+  });
+  it("lists today's quests even before anything is done", () => {
+    const p = progress([], [], "2026-12-17");
+    expect(p.quests).toHaveLength(3);
+    expect(p.sweeps).toBe(0);
   });
 });

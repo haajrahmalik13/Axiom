@@ -2,7 +2,7 @@ import type { GoogleCalendarResult } from "./lib/gcal";
 import type { Card, StudyDay } from "./lib/study";
 import type { ClubList, SchoolEvents } from "./lib/trudeau";
 import type { Attachment, CardDraft, ExplainResult, FoundResult, QuizResult, SolveResult } from "./lib/studyAI";
-import type { FocusSummary, Item, MyData, Proposal, ReconcileAction, Status, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
+import type { FocusSummary, Item, MyData, Proposal, ReconcileAction, Status, StudyBlock, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
 const BASE = "/api";
@@ -64,6 +64,8 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify({ status, day }),
     }),
+  saveStudyPlan: (blocks: StudyBlock[]) =>
+    request<Item[]>("/study/plan", { method: "POST", body: JSON.stringify({ blocks }) }),
   addTask: (input: TaskInput) => request<Item>("/tasks", { method: "POST", body: JSON.stringify(input) }),
   editTask: (id: string, input: TaskInput) =>
     request<Item>(`/tasks/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }),

@@ -62,30 +62,30 @@ export function look(from: { x: number; y: number }, to: { x: number; y: number 
   return { x: (dx / d) * k, y: (dy / d) * k };
 }
 
-export interface Note { text: string; mood: Mood; itemId: string | null }
+export interface Note { label: string; text: string; mood: Mood; itemId: string | null }
 
 /** What Pip says when you tap it: the timer if it's going, else your day. */
 export function pipNote(items: Item[], today: string, timer: focus.Timer, now: number): Note {
   if (focus.running(timer)) {
     const left = focus.clock(focus.remaining(timer, now));
     return timer.phase === "focus"
-      ? { mood: "calm", text: `${left} left. You're doing great, keep going.`, itemId: timer.itemId }
-      : { mood: "happy", text: `Break: ${left} left. Stretch and drink some water.`, itemId: null };
+      ? { mood: "calm", label: "Focus", text: `${left} left`, itemId: timer.itemId }
+      : { mood: "happy", label: "Break", text: `${left} left · Stretch and hydrate`, itemId: null };
   }
   const open = daySlots(items, today).filter((s) => !s.done);
   const first = open.find((s) => s.kind === "deadline") ?? open[0];
   if (first) {
     const more = open.length - 1;
     return { mood: "curious", itemId: first.item.id,
-      text: `Today: ${presentTitle(first.item).title}${more > 0 ? `, and ${more} more` : ""}.` };
+      label: more ? `Today · +${more} more` : "Today", text: presentTitle(first.item).title };
   }
   const next = ideasFor(items, today)[0];
   if (next) {
     const when = dayName(next.due, today);
     return { mood: "calm", itemId: next.item.id,
-      text: `Nothing due today. Next: ${presentTitle(next.item).title}, ${when === "Tomorrow" ? "tomorrow" : when}.` };
+      label: `Up next · ${when}`, text: presentTitle(next.item).title };
   }
-  return { mood: "happy", text: "Nothing due this week. Enjoy it!", itemId: null };
+  return { mood: "happy", label: "This week", text: "Nothing due. Enjoy it!", itemId: null };
 }
 
 const KEY = "axiom:pip";

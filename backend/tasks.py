@@ -69,4 +69,68 @@ def analysis(task: TaskIn, item_id: str, posted: str, keep: dict | None = None) 
     }
     if keep:
         result["status"] = keep.get("status", "open")
+        if is_event and keep.get("study_for"):
+            result["study_for"] = keep["study_for"]
     return result
+
+
+class StudyBlock(TaskIn):
+    kind: Literal["event"]
+    start: time
+    end: time
+    study_for: str = Field(min_length=1, max_length=500)
+    deadline: date
+    due_time: str | None = None
+
+    @model_validator(mode="after")
+    def _duration(self):
+        for t in (self.start, self.end):
+            if t.tzinfo or t.second or t.microsecond:
+                raise ValueError("Use local clock times in minutes.")
+        if (self.end.hour - self.start.hour) * 60 + self.end.minute - self.start.minute != 25:
+            raise ValueError("Study sessions last 25 minutes.")
+        return self
+
+
+class StudyPlan(BaseModel):
+    blocks: list[StudyBlock] = Field(min_length=1, max_length=28)
+
+    @model_validator(mode="after")
+    def _check_breaks(self):
+        ordered = sorted(self.blocks, key=lambda b: (b.date, b.start))
+        for a, b in zip(ordered, ordered[1:]):
+            if a.date == b.date and (b.start.hour - a.end.hour) * 60 + b.start.minute - a.end.minute < 5:
+                raise ValueError("Allow five minutes between sessions.")
+        return self
+
+
+def plan_changes(plan: StudyPlan, records: dict[str, dict], posted: str) -> list[dict]:
+    """Validate the complete preview before staging any rows. Reuse exact retries."""
+    personal = [i for i in records.values() if i.get("source") == SOURCE and i.get("event_time")
+                and i.get("status") != "dismissed"]
+    results = []
+    for block in plan.blocks:
+        parent = records.get(block.study_for) or {}
+        due = parent.get("deadline") or parent.get("due_date")
+        if (due != block.deadline.isoformat() or parent.get("due_time") != block.due_time
+                or parent.get("status", "open") != "open" or parent.get("merged_into")
+                or parent.get("submission_state") in {"TURNED_IN", "RETURNED"}):
+            raise ValueError("Your deadlines changed. Refresh Today and check your plan.")
+        if block.date > block.deadline or (block.date == block.deadline and not block.due_time):
+            raise ValueError("Choose a time before the deadline.")
+        proposed = analysis(block, new_id(), posted)
+        proposed["study_for"] = block.study_for
+        for existing in personal:
+            if existing.get("event_date") != proposed["event_date"]:
+                continue
+            start = time.fromisoformat(existing["event_time"])
+            end = time.fromisoformat(existing["end_time"]) if existing.get("end_time") else None
+            if (existing.get("study_for") == block.study_for and start == block.start and end == block.end):
+                proposed = existing
+                continue
+            finish = end.hour * 60 + end.minute if end else start.hour * 60 + start.minute + 60
+            if (start.hour * 60 + start.minute < block.end.hour * 60 + block.end.minute + 5
+                    and block.start.hour * 60 + block.start.minute < finish + 5):
+                raise ValueError("Your schedule changed. Refresh Today to find new times.")
+        results.append(proposed)
+    return results

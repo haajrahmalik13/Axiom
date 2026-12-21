@@ -49,7 +49,7 @@
 .listing strong { color: var(--amber); gap: 7px; font-size: 13px; margin-bottom: 17px; }
 .listing a { color: var(--accent); gap: 7px; margin-top: auto; padding: 13px 0 0; font-size: 14px; font-weight: 750; width: 100%; border-top: 1px solid var(--line-2); text-decoration: none; }
 .listing a:hover { text-decoration: underline; }
-.discovery-empty { padding: 44px 8px; text-align: center; }
+.discovery-empty { margin-top: 16px; padding: 32px 16px; border-radius: 18px; background: var(--midnight); text-align: center; }
 .discovery-empty button { margin-top: 12px; color: var(--iris); }
 .past-offers summary { cursor: pointer; margin: 20px 0; color: var(--text-2); }
 .horizon .opp-body { min-width: 0; overflow-wrap: anywhere; }

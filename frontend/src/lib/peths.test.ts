@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { byId, places, stairs } from "./school";
 import { routes } from "./directions";
-import { floorPath, outline, planScale, stepPath } from "./peths";
+import { displayPath, floorPath, outline, planScale, stepPath, walkingLine } from "./peths";
 
 const main = byId.get("Main entrance")!;
 const art = byId.get("213")!;
@@ -57,4 +57,21 @@ describe("PETHS model", () => {
     expect(floorPath(routes(art, byId.get("255")!)[0], 1)).toEqual([]);
     expect(floorPath(routes(main, byId.get("Office")!)[0], 2)).toEqual([]);
   });
+});
+
+it("rounds a tight turn within half the short leg and preserves both ends", () => {
+  expect(walkingLine([])).toBe("");
+  expect(walkingLine([[0, 0]])).toBe("");
+  expect(walkingLine([[0, 0], [40, 0], [40, 8]])).toBe("M0,0 L36,0 Q40,0 40,4 L40,8");
+  expect(walkingLine([[10, 20], [10, 40]])).toBe("M10,20 L10,40");
+});
+
+it("connects the route to the library stair recess in both directions", () => {
+  const forward = routes(main, art)[0], reverse = routes(art, main)[0];
+  const [, y, , depth] = stairs.find(s => s.upper === "207")!.box;
+  expect(displayPath(forward, 1).at(-1)?.[1]).toBe(y + depth);
+  expect(displayPath(forward, 2)[0]).toEqual(displayPath(forward, 1).at(-1));
+  for (const floor of [1, 2] as const)
+    expect(displayPath(reverse, floor)).toEqual(displayPath(forward, floor).reverse());
+  expect(displayPath(undefined, 1)).toEqual([]);
 });
