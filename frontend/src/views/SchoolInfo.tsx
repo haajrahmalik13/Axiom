@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { Sticker } from "../components/Sticker";
+import { useEffect, useRef, useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO } from "../lib/time";
@@ -38,6 +39,14 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
   const back = schoolToday ? null : nextSchoolDay(today);
   const dayOff = nextDayOff(today);
   const [tab, setTab] = useState<Tab>("Bells");
+  const tiles = useRef<HTMLElement>(null);
+  function selectTab(id: Tab) {
+    setTab(id);
+    // Keep the selected tab and the top of its content together on short screens.
+    const nav = tiles.current;
+    if (nav && nav.getBoundingClientRect().bottom > window.innerHeight - 260)
+      nav.scrollIntoView({ block: "start" });
+  }
   const color = TABS.find((t) => t[0] === tab)![3];
   const libraryOpen = schoolToday && minutes >= LIBRARY.open && minutes < LIBRARY.close;
 
@@ -59,26 +68,29 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
   return (
     <div className="view school-info">
       <header className="si-head">
-        <span className="voice-eyebrow"><Icon name="building" size={15} />School info</span>
-        <h1 className="display">{SCHOOL.name}</h1>
-        <p>{SCHOOL.address} · {SCHOOL.grades}</p>
-        <button className="btn si-mapbtn" onClick={onMap}><Icon name="map" size={15} />School map</button>
+        <h1 className="display"><Sticker page="school" />School info</h1>
+        <p>{SCHOOL.name} · {SCHOOL.grades}</p>
+        <div className="si-shortcuts">
+          <a href={tel(SCHOOL.phones[0])}>Call office</a>
+          <a href={tel(SCHOOL.attendance.phone, SCHOOL.attendance.ext)}>Attendance</a>
+          <button onClick={onMap}><Icon name="map" size={16} />Map</button>
+        </div>
       </header>
 
       <div className="si-now">
         <div><span>Right now</span><b>{status.big}</b><small>{status.small}</small>
           {through !== null && <i className="si-through" style={{ "--pct": `${through}%` } as React.CSSProperties} aria-label={`${through}% through`} />}</div>
-        <div><span>Library</span><b>{libraryOpen ? "Open" : "Closed"}</b><small>{LIBRARY.hours}</small></div>
-        {dayOff && <div>
-          <span>Next day off</span>
+        <button onClick={() => selectTab("Library")}><span>Library <Icon name="chevronRight" size={12} /></span><b>{libraryOpen ? "Open" : "Closed"}</b><small>{LIBRARY.hours}</small></button>
+        {dayOff && <button onClick={() => selectTab("Dates")}>
+          <span>Next day off <Icon name="chevronRight" size={12} /></span>
           <b>{dayOff.name}</b>
           <small>{range(dayOff.from, dayOff.to)}</small>
-        </div>}
+        </button>}
       </div>
 
-      <nav className="si-tiles" aria-label="School info sections">
+      <nav ref={tiles} className="si-tiles" aria-label="School info sections">
         {TABS.map(([id, label, icon, c]) => (
-          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)} style={{ "--c": c } as React.CSSProperties}>
+          <button key={id} aria-pressed={tab === id} onClick={() => selectTab(id)} style={{ "--c": c } as React.CSSProperties}>
             <span><Icon name={icon} size={22} /></span>{label}
           </button>
         ))}
@@ -101,6 +113,7 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
         {tab === "Contact" && <section id="si-Contact" tabIndex={-1} className="si-card">
           <h2><Icon name="bell" size={17} />Contact</h2>
           <dl className="si-facts">
+            <div><dt>Address</dt><dd>{SCHOOL.address}</dd></div>
             <div><dt>Main office</dt><dd><a href={tel(SCHOOL.phones[0])}>{SCHOOL.phones[0]}</a> or <a href={tel(SCHOOL.phones[1])}>{SCHOOL.phones[1]}</a></dd></div>
             <div><dt>Away today?</dt><dd><a href={tel(SCHOOL.attendance.phone, SCHOOL.attendance.ext)}>{SCHOOL.attendance.phone}, ext. {SCHOOL.attendance.ext}</a><small>The attendance line. Away 3 or more days? Ask the main office for an Extended Absences Form.</small></dd></div>
             <div><dt>Email</dt><dd><a href={`mailto:${SCHOOL.email}`}>{SCHOOL.email}</a></dd></div>

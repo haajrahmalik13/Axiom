@@ -1,3 +1,4 @@
+import type { SkyLight } from "./lib/daylight";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
 import type { FocusSessionLog, FocusSummary, Item, Proposal, ReconcileAction, Status, TaskInput } from "./types";
@@ -43,6 +44,7 @@ export default function App() {
   const [deciding, setDeciding] = useState<string | null>(null);
   const [connected, setConnected] = useState<boolean | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
+  const [sky, previewSky] = useState<SkyLight>();
   const [accountOpen, setAccountOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
@@ -416,8 +418,8 @@ export default function App() {
   return (
     <>
     {doors}
-    <div className="app">
-      {view !== "today" && <SchoolBackdrop />}
+    <div className="app" data-section={view}>
+      {view !== "today" && <SchoolBackdrop light={sky ?? "evening"} />}
       <Sidebar
         view={view}
         counts={counts}
@@ -439,7 +441,7 @@ export default function App() {
 
       <main className="workspace" ref={workspace}>
         {view === "today" && (
-          <Today progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
+          <Today sky={sky} previewSky={previewSky} progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
             {...shared}
             name={name}
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
@@ -472,7 +474,7 @@ export default function App() {
         </Suspense>}
         {view === "voice" && <Voice today={today} />}
         {view === "school" && <SchoolInfo today={today} onMap={() => navigate("map")} />}
-        {view === "recap" && <Recap {...shared} progress={prog} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
+        {view === "recap" && <Recap onCalendar={showCalendar} {...shared} progress={prog} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={showCalendar} onDirections={showMap} onAdd={setComposer} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>

@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Item, Status } from "../types";
 import { LOGIN_URL, api } from "../api";
@@ -150,7 +151,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
     <div className="view calendar">
       <header className="view-head compact cal-head">
         <div className="cal-period">
-          <h1 className="display">{mode === "Deadlines" ? "Deadlines" : <>{title} <span className="year">{year}</span></>}</h1>
+          <h1 className="display"><Sticker page="calendar" />{mode === "Deadlines" ? "Deadlines" : <>{title} <span className="year">{year}</span></>}</h1>
         </div>
         {mode !== "Deadlines" && <div className="cal-arrows">
           <button className="icon-btn" onClick={() => move(-1)} aria-label={`Previous ${unit}`}><Icon name="chevronLeft" size={20}/></button>

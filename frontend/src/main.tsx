@@ -5,6 +5,7 @@ import { Privacy } from "./views/Privacy";
 import "./styles/app.css";
 import "./styles/reading.css";
 import "./styles/intro.css";
+import "./styles/bulletin.css";
 
 // Walk with camera loads three.js, so it's fetched only when opened.
 const Walk = lazy(() => import("./views/Walk"));

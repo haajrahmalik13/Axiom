@@ -10,6 +10,7 @@ import {
   roofStairs,
   roofWings,
   positionLabel,
+  showMapLabel,
   type Bounds,
   type Marker,
 } from "../lib/mapLabels";
@@ -20,6 +21,7 @@ import { disposeModel } from "./modelKit";
 interface Props {
   level: Floor | "exterior";
   grounds: boolean;
+  labels: boolean;
   from?: Place;
   to?: Place;
   route?: Route;
@@ -33,6 +35,9 @@ interface Props {
 type Command = "in" | "out" | "reset" | "entrance";
 const major = new Set(["Library", "Cafeteria", "Guidance", "Office", "Gym A", "Gym B", "Gym C", "213", "207", "218"]);
 const details: Record<string, string> = {
+  "Portable 1": "P1",
+  "Portable 2": "P2",
+  "Portable 3": "P3",
   "172": "172\nWeights",
   "178": "178\nTheatre",
   "213": "213 · Art",
@@ -42,8 +47,8 @@ const details: Record<string, string> = {
   "Staff office": "Staff\noffice",
   "Gym office": "Gym\noffice",
 };
-const outsideDirection = new THREE.Vector3(-0.41, 0.73, 1).normalize();
-const insideDirection = new THREE.Vector3(-0.065, 1, 0.46).normalize();
+const outsideDirection = new THREE.Vector3(0.34, 0.59, 1).normalize();
+const insideDirection = new THREE.Vector3(-0.1, 1, 0.56).normalize();
 
 function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebGLRenderer) {
   let state = initial;
@@ -281,7 +286,10 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
 
     // Screen-space collision checks keep labels upright, even after a rotation.
     const used: Bounds[] = [];
-    const overview = !state.route && (h * 955) / (0.555 * controls.getDistance()) < 500;
+    const overview = !state.route && (h * 955) / (0.555 * controls.getDistance()) < 545;
+    // At the low entrance angle, distant roof markers would float across the doors.
+    const street = state.level === "exterior" && controls.getPolarAngle() > 1.32;
+    host.classList.toggle("at-entrance", street);
     for (const tag of tags) {
       const { element, at, width, height, place, priority, kind, leader } = tag;
       const [px, py] = projection(at);
@@ -290,7 +298,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       element.style.visibility = "hidden";
       if (leader) leader.style.visibility = "hidden";
       tag.bounds = undefined;
-      if (!bounds || (tag.overviewOnly && !overview) || (overview && place && priority < 5)) continue;
+      if (!bounds || !showMapLabel(kind, priority, state.labels, overview, tag.overviewOnly)) continue;
+      if (street && kind !== "entry") continue;
+      if (overview && place && priority < 5) continue;
       const [l, t, r, b] = bounds;
       const x = (l + r) / 2,
         y = (t + b) / 2;
@@ -420,9 +430,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   function command(key: Command) {
     if (key === "reset") return fit(true);
     if (key === "entrance") {
-      const centre = new THREE.Vector3(154, 32, 368);
+      const centre = new THREE.Vector3(143, 31, 352);
       return move(
-        centre.clone().addScaledVector(new THREE.Vector3(0.36, 0.15, 1), Math.max(305, 365 / camera.aspect)),
+        centre.clone().addScaledVector(new THREE.Vector3(0.38, 0.115, 1), Math.max(244, 310 / camera.aspect)),
         centre,
         true,
       );
@@ -440,6 +450,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
 
   function update(next: Props) {
     const swap = !model || state.level !== next.level;
+    const labelsChanged = state.labels !== next.labels;
     const changed =
       swap || next.grounds !== state.grounds ||
       next.step !== state.step ||
@@ -451,7 +462,10 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       next.pin?.radius !== state.pin?.radius;
     const reframe = swap || state.grounds !== next.grounds || state.route !== next.route || state.step !== next.step;
     state = next;
-    if (!changed) return;
+    if (!changed) {
+      if (labelsChanged) schedule();
+      return;
+    }
     if (swap) {
       if (model) {
         scene.remove(model);
@@ -460,6 +474,8 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       interior = next.level === "exterior" ? undefined : buildFloor(next.level);
       model = interior?.group ?? buildModel();
       scene.add(model);
+      sun.color.set(interior ? "#fff6e4" : "#ffdfac");
+      sun.position.set(interior ? -750 : -830, interior ? 960 : 620, 440);
       renderer.shadowMap.needsUpdate = true;
       controls.maxPolarAngle = interior ? 1.04 : 1.47;
     }
@@ -590,6 +606,7 @@ export default function Building3D(props: Props) {
     <>
       <div
         className="b3d"
+        data-level={props.level}
         ref={host}
         role="group"
         aria-label={props.level === "exterior" ? "PETHS exterior" : "Floor " + props.level + " interactive cutaway"}

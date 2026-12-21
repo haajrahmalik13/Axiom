@@ -1,6 +1,6 @@
 // Coordinates describe a view across the front loop. These are illustration
 // proportions from the entrance photos, separate from the routing plan.
-export type SkyLight = "morning" | "day" | "evening";
+import type { SkyLight } from "../lib/daylight";
 type Paint = string | CanvasGradient | CanvasPattern;
 type Point = [number, number];
 
@@ -12,7 +12,7 @@ export function campusFrame(width: number, height: number) {
 }
 
 // Draw on resize or when the light changes. No per-frame terrain generation.
-export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: number, height: number) {
+export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: number, height: number, lit = false) {
   const surface = canvas.getContext("2d", { alpha: false });
   if (!surface || !width || !height) return;
   let c: CanvasRenderingContext2D = surface;
@@ -66,10 +66,10 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
   // Atmospheric scattering and long banks of backlit, broken clouds.
   const skyEnd = top + (320 - top) * 0.87;
   const sky = night
-    ? ["#0c1031", "#1e2755", "#3b4986", "#836cb5", "#f48d94"]
+    ? ["#121744", "#313675", "#5759ad", "#cd749e", "#ffad78"]
     : dawn
       ? ["#2e3a74", "#466fa7", "#8cc6e0", "#ffdbb0", "#ffe3ac"]
-      : ["#32356e", "#6563ac", "#ca86b5", "#ffae88", "#ffe7ad"];
+      : ["#3e4197", "#9171cd", "#f98b9c", "#ffb366", "#ffeeb6"];
   rect(left - 2, top - 2, span + 5, 545 - top, vertical(top, skyEnd, ...sky));
   const sunset = Math.max(top + 60, top + (210 - top) * (top < -230 ? 0.82 : 0.65));
   const sunX = 891 + left * 0.43;
@@ -80,14 +80,14 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
     oval(x, y, random() * 1.25 + 0.4, 1.15, "#fff6e0" + (n % 5 === 0 ? "da" : "77"));
   }
   function cloud(x: number, y: number, rx: number, ry: number) {
-    const tint = night ? "#594d84" : dawn ? "#fee9de" : "#f2a0ab";
+    const tint = night ? "#76518b" : dawn ? "#fee9de" : "#f2a0ab";
     for (let i = 0; i < 33; i++) {
       const f = random() * 2 - 1;
       const px = x + rx * f,
         py = y - (1 - f * f) * ry * random();
       const w = rx * (0.09 + random() * 0.35),
         h = ry * (0.07 + random() * 0.35);
-      oval(px, py + 2, w, h, night ? "#fb9f8e42" : "#ffe5ba60", -0.035);
+      oval(px, py + 2, w, h, night ? "#ffaa9657" : "#ffe5ba60", -0.035);
       oval(px, py, w, h, tint + "75", -0.035);
     }
     for (let j = 0; j < 18; j++) {
@@ -135,6 +135,7 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
     }
   }
   function glass(x: number, y: number, w: number, h: number, panes: number, warm: boolean) {
+    warm = warm || lit;
     rect(x - 2, y - 3, w + 4, h + 6, "#615064");
     rect(
       x,
@@ -143,7 +144,7 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
       h,
       warm
         ? vertical(y, y + h, "#ab5650", "#fda65f", "#ffda95", "#c76950")
-        : vertical(y, y + h, "#252747", "#4f4e78", "#9881a1", "#282138"),
+        : vertical(y, y + h, "#222747", "#3b5082", "#ae93ba", "#2c294d"),
     );
     if (warm) {
       glow(x + w * 0.55, y + h * 0.4, w * 0.79, "#ffb05048");
@@ -160,6 +161,7 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
       rect(a - 1.3, y, 2.6, h, "#312b44");
       rect(a + 1, y, 1, h, "#ffc7a180");
     }
+    line("#fff4dd90", 1, [x + 1, y + 2], [x + w - 1, y + 2]);
     rect(x, y, w, 6, "#210f344f");
     rect(x - 2, y + h, w + 4, 2, "#ecd1b6");
   }
@@ -177,7 +179,7 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
     for (const x of [97, 198, 286, 384]) glass(x, 89, 26, 60, 2, false);
   });
   plane(652, 214, -0.1, () => {
-    wall(0, 0, 429, 214, vertical(0, 215, "#f8ceac", "#c79384", "#926070"), 14, 26);
+    wall(0, 0, 429, 214, vertical(0, 215, "#fff1d2", "#dbbfb2", "#96798b"), 14, 26);
     rect(0, -3, 429, 4, "#fff0cc");
     for (let i = 0; i < 5; i++) {
       const x = 13 + i * 81;
@@ -187,10 +189,17 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
       for (const y of [86, 138]) {
         poly("#3b29498a", [x - 1, y], [x + 76, y], [x + 72, y + 22], [x - 2, y + 20]);
         poly("#ffe6ba", [x + 2, y - 1], [x + 77, y - 1], [x + 70, y + 12], [x - 7, y + 12]);
-        rect(x - 7, y + 12, 77, 3, "#af8590");
+        // White projecting blades and their narrow, angled brackets.
+        for (let blade = 0; blade < 4; blade++) {
+          const a = x + 2 - blade * 2;
+          rect(a, y + blade * 3, 75, 1.2, "#b4a0a7");
+          rect(a, y + blade * 3 + 1.2, 75, 1.2, "#fff9e5");
+        }
+        rect(x - 7, y + 12, 77, 3, "#fff1df");
+        line("#ffecd8", 2, [x + 67, y - 20], [x + 60, y + 13]);
       }
-      rect(x - 9, 29, 8, 181, "#ffdeb7");
-      rect(x - 1, 29, 4, 181, "#765368");
+      rect(x - 9, 29, 8, 181, "#fff0da");
+      rect(x - 1, 29, 4, 181, "#725678");
     }
   });
   poly("#956c72", [1081, 169], [1142, 196], [1142, 415], [1081, 409]);
@@ -230,12 +239,14 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
     oval(x, 312, 6, 2, "#fff3c5");
     glow(x, 313, 25, "#ffac54b3");
   }
-  rect(1213, 300, 6, 112, "#f9d7af");
+  rect(1213, 300, 6, 112, "#fff1df");
   rect(1219, 300, 3, 112, "#846074");
-  poly(vertical(260, 309, "#ffebca", "#d8aaa1"), [1010, 261], [1270, 275], [1270, 304], [1010, 311]);
+  poly(vertical(260, 309, "#fff9ea", "#f2e3e0", "#d4c4d0"), [1010, 261], [1270, 275], [1270, 304], [1010, 311]);
   for (let x = 1019; x < 1270; x += 29) rect(x, 262 + (x - 1010) * 0.053, 1, 48 - (x - 1010) * 0.08, "#98718198");
   line("#fff1cd", 3, [1010, 262], [1270, 275]);
-  line("#a3797b", 1, [1010, 276], [1270, 284]);
+  line("#b99ea4", 1, [1010, 276], [1270, 284]);
+  line("#fff8d9", 2, [1010, 311], [1270, 304]);
+  line("#553846", 2, [1078, 312], [1270, 305]);
   // Stone pier stands in front of the canopy.
   wall(1041, 110, 26, 300, vertical(110, 410, "#fddab2", "#d7a58e", "#b8887a"), 12, 26);
   poly("#89616c", [1067, 110], [1079, 116], [1079, 409], [1067, 410]);
@@ -257,7 +268,10 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
   }
   line("#513953", 7, [320, 486], [786, 449], [1090, 452], [1442, 460], [1610, 478]);
   line("#f3b99e", 3, [320, 482], [786, 446], [1090, 449], [1442, 457], [1610, 475]);
-  glow(1155, 354, 108, "#ff9b505c");
+  // Small amber reflections on the curb give the doors a clear sightline.
+  line("#fff2cc80", 2, [1072, 414], [1220, 414]);
+  line("#ffe2aa90", 1, [1082, 419], [1200, 419]);
+  glow(1155, 354, 92, "#ff9b503d");
 
   // Small leaf clusters catch warm rim light along their upper edges.
   // Stamp a small collection of leaf clusters instead of repainting every
@@ -321,8 +335,8 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
   for (let x = 300; x < 1600; x += 30)
     if (x < 1002 || x > 1245) crown(x, 404 + random() * 5, 13 + random() * 9, true);
   tree(647, 429, 200);
-  tree(1360, 424, 193);
-  tree(1513, 431, 236);
+  tree(1380, 424, 152);
+  tree(1532, 431, 218);
   tree(486, 458, 272, true);
   tree(1641, 501, 424, true);
   // Foreground shadows and lamp by the front walk.
@@ -331,7 +345,7 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
   rect(804, 427, 10, 13, "#1f1830");
   rect(814, 252, 23, 7, "#3e2a42");
   rect(816, 259, 19, 3, "#fffbd4");
-  glow(826, 261, 43, "#ffb04bbf");
+  if (night) glow(826, 261, 36, "#ffb04bbf");
   for (let x = 0; x < 1600; x += 36) if (x < 670 || x > 1455) crown(x, 543, 25 + random() * 36, true);
   // Light film grain unifies the material textures, without a live SVG filter.
   const grain = document.createElement("canvas");
@@ -340,16 +354,24 @@ export function paintCampus(canvas: HTMLCanvasElement, light: SkyLight, width: n
   const data = ctx.createImageData(128, 128);
   for (let i = 0; i < data.data.length; i += 4) {
     data.data[i] = data.data[i + 1] = data.data[i + 2] = random() > 0.5 ? 255 : 0;
-    data.data[i + 3] = random() * 18;
+    data.data[i + 3] = random() * 11;
   }
   ctx.putImageData(data, 0, 0);
   if (night) {
-    rect(left, top, span, 545 - top, vertical(top, 540, "#13124805", "#15165947", "#18174399"));
+    rect(left, top, span, 545 - top, vertical(top, 540, "#13124803", "#15165920", "#1817436b"));
     for (const x of [786, 946, 1107, 1152, 1192, 1280, 1550]) {
       glow(x, x < 1000 ? 246 : 351, 65, "#ff984242");
     }
     glow(1150, 405, 112, "#ffb85629");
     glow(826, 261, 57, "#ffb34088");
+  }
+  if (lit) {
+    for (const x of [700, 782, 864, 946, 1028]) {
+      const y = 272 - (x - 652) * .1;
+      glow(x, y, 78, "#ffb45470");
+      glow(x, y + 120, 65, "#ffad395b");
+    }
+    glow(1150, 397, 135, "#ffc96b70");
   }
   c.resetTransform();
   rect(0, 0, canvas.width, canvas.height, c.createPattern(grain, "repeat")!);

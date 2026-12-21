@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { practiceSets, remix } from "../lib/quickPractice";
 import type { Quiz } from "../lib/studyAI";
 import { Icon, type IconName } from "./Icon";
@@ -50,8 +50,11 @@ export function PracticeStart({ set, onSelect, onStart }: {
 
 /** Axi's reading corner. All the art scales with the available space. */
 function StudyDesk() {
-  return <div className="desk-art" aria-hidden="true">
-    <svg viewBox="0 0 340 236" fill="none">
+  const [lit, setLit] = useState(true);
+  return <div className="desk-art">
+    <button className="desk-switch" aria-label="Study lamp" aria-pressed={lit}
+      title="Study lamp" onClick={() => setLit(!lit)} />
+    <svg aria-hidden="true" viewBox="0 0 340 236" fill="none">
       <defs>
         <linearGradient id="deskBeam" x1=".4" y1="0" x2=".7" y2="1">
           <stop stopColor="#fff1ad" stopOpacity=".77"/><stop offset="1" stopColor="#f6a769" stopOpacity=".06"/>
@@ -72,7 +75,7 @@ function StudyDesk() {
       </g>
       <circle cx="290" cy="95" r="9" fill="#9680d4" stroke="#d9d0ff" strokeWidth="3"/>
       <path d="M222 195q1-16 34-16t34 16" fill="#b49af2"/><path d="M222 195h68" stroke="#8066bd" strokeWidth="6" strokeLinecap="round"/>
-      <path d="M243 95 187 52 42 191Q123 209 231 198Z" fill="url(#deskBeam)"/>
+      <path opacity={lit ? 1 : 0} d="M243 95 187 52 42 191Q123 209 231 198Z" fill="url(#deskBeam)"/>
       <g transform="rotate(36 224 63)">
         <rect x="212" y="25" width="22" height="28" rx="8" fill="#ffa07d"/>
         <circle cx="223" cy="83" r="13" fill="#fff9bf"/>

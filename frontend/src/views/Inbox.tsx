@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, SourceGlyph, WhenChip, cx } from "../components/ui";
@@ -75,7 +76,7 @@ export function Inbox({ items, today, filters, selectedId, onFilters, onOpen }: 
   return (
     <div className="view inbox">
       <header className="inbox-head">
-        <h1 className="display">Inbox</h1>
+        <h1 className="display"><Sticker page="inbox" />Inbox</h1>
         <label className="message-search">
           <Icon name="search" size={18} />
           <input

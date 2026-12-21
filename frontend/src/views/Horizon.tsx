@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useMemo, useState } from "react";
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
@@ -81,9 +82,8 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar,
   return (
     <div className="view horizon">
       <header className="view-head compact">
-        <h1 className="display">At Trudeau</h1>
-        <p className="briefing">Find a club, see what’s coming up or explore opportunities across the GTA.</p>
-        <p className="unofficial-note">Unofficial: gathered from public school pages by a student. Check dates with the club or office.</p>
+        <h1 className="display"><Sticker page="horizon" />At Trudeau</h1>
+        <p className="unofficial-note">Student-run listings · Confirm dates with the club or office.</p>
       </header>
       <div className="discover-tabs" role="group" aria-label="Opportunity source">
         {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); clear(); }}>

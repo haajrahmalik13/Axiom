@@ -1,3 +1,4 @@
+import { Sticker } from "./Sticker";
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_URL, type Account } from "../api";
 import { VIEWS, pathFor, type NavGroup, type View } from "../lib/routes";
@@ -66,12 +67,13 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
               {shown.filter((v) => v.group === group).map((v) => (
                 <li key={v.id}>
                   <a
+                    data-section={v.id}
                     href={v.id === "today" ? "/" : `/${v.id}`}
                     className={cx("nav-item", view === v.id && !spaceId && "is-active")}
                     aria-current={view === v.id && !spaceId ? "page" : undefined}
                     onClick={(event) => { event.preventDefault(); onNavigate(v.id); }}
                   >
-                    <Icon name={v.icon} size={20} />
+                    <Sticker page={v.id} />
                     <span>{v.label}</span>
                     {counts[v.id] ? <span className="nav-count">{counts[v.id]}</span> : null}
                   </a>
@@ -150,7 +152,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             className={cx("tab", view === v.id && "is-active")}
             onClick={() => onNavigate(v.id)}
           >
-            <Icon name={v.icon} size={20} />
+            <Sticker page={v.id} />
             <span>{v.short ?? v.label}</span>
           </button>
         ))}
@@ -163,7 +165,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
           <button onClick={onSearch}><Icon name="search" />Search</button>
           {shown.filter(v => !primary.includes(v.id)).map(v => (
             <button key={v.id} aria-current={view === v.id ? "page" : undefined} onClick={() => onNavigate(v.id)}>
-              <Icon name={v.icon} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
+              <Sticker page={v.id} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
             </button>
           ))}
           {connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>

@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { byId, stairs } from "./school";
-import { entrances, floorHeadings, positionLabel, roofStairs, roofWings } from "./mapLabels";
+import { showMapLabel, entrances, floorHeadings, positionLabel, roofStairs, roofWings } from "./mapLabels";
 
 describe("School map labels", () => {
+  it("keeps routes legible in the reduced-label and zoomed-out views", () => {
+    for (const labels of [true, false]) {
+      expect(showMapLabel("stair", 8, labels, true, false)).toBe(true);
+      expect(showMapLabel("entry", 6, labels, true, false)).toBe(true);
+      expect(showMapLabel("fixed", 9, labels, true, false)).toBe(true);
+      expect(showMapLabel("room", 3, labels, true, false)).toBe(false);
+      expect(showMapLabel("wing", 5, labels, false, true)).toBe(false);
+      expect(showMapLabel("wing", 5, labels, true, true)).toBe(labels);
+      expect(showMapLabel("room", 3, labels, false, false)).toBe(labels);
+    }
+    expect(floorHeadings(1).some(w => w.name === "Portables")).toBe(true);
+    expect(floorHeadings(2).some(w => w.name === "Portables")).toBe(false);
+  });
+
   it("has a separate roof marker for each pair of landings", () => {
     expect(stairs).toHaveLength(8);
     const points = stairs.map(({ upper }) => roofStairs[upper]);

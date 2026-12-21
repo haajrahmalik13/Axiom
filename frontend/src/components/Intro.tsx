@@ -1,3 +1,4 @@
+import type { SkyLight } from "../lib/daylight";
 import { CampusPainting } from "./DayScene";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Building, DOOR_FOCUS, DOORWAY, Foreground, Hallway, LEAVES, MULLION, SCENE, Sky } from "./SchoolScene";
@@ -176,11 +177,11 @@ export function Intro({ name }: { name?: string | null }) {
 }
 
 /** The school at dusk, faint, part of the app's background. */
-export function SchoolBackdrop() {
+export function SchoolBackdrop({ light }: { light: SkyLight }) {
   return (
     <div className="school-backdrop" aria-hidden="true" style={FOCUS}>
       <div className="sb-scene">
-        <CampusPainting light="evening" />
+        <CampusPainting light={light} />
       </div>
     </div>
   );

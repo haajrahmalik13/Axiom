@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useEffect, useState } from "react";
 import { api, LOGIN_URL, VoiceBlocked, type VoiceAnswer, type VoiceAudience, type VoiceFeed, type VoiceKind, type VoicePost } from "../api";
 import { Icon, type IconName } from "../components/Icon";
@@ -94,8 +95,8 @@ export function Voice({ today }: { today: string }) {
     <div className="view voice">
       <header className="voice-head">
         <span className="voice-eyebrow"><Icon name="heart" size={15} />Student Voice</span>
-        <h1 className="display">Suggestion box</h1>
-        <p>Help make Trudeau better. Suggest a change, flag something that needs fixing, or ask a question other students can answer. Nobody sees who posted.</p>
+        <h1 className="display"><Sticker page="voice" />Suggestion box</h1>
+        <p>Suggest a change at Trudeau or ask other students a question.</p>
       </header>
 
       {signedOut ? <SignInReminder /> : <>

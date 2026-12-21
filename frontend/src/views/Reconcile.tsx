@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useState } from "react";
 import type { Proposal, ReconcileAction } from "../types";
 import { Icon, type IconName } from "../components/Icon";
@@ -25,9 +26,9 @@ export function Reconcile({ today, proposals, busyId, onDecide, onOpen }: Props)
   return (
     <div className="view reconcile">
       <header className="view-head compact">
-        <div className="stamp">UPDATES{proposals.length ? ` · ${proposals.length} TO CHECK` : ""}</div>
-        <h1 className="display">Updates</h1>
-        <p className="briefing">When two messages give different details for the same thing, you choose which one is right.</p>
+        {!!proposals.length && <div className="stamp">{proposals.length} to check</div>}
+        <h1 className="display"><Sticker page="reconcile" />Updates</h1>
+        <p className="briefing">Two messages disagree? Pick the details to keep.</p>
       </header>
 
       {proposals.length > 0 && (

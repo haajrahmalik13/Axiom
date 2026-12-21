@@ -1,4 +1,5 @@
-import { daylight } from "../lib/daylight";
+import { Sticker } from "../components/Sticker";
+import { daylight, nextSky, type SkyLight } from "../lib/daylight";
 import { nextSchoolDay } from "../lib/schoolInfo";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Item, Proposal, ReconcileAction, Status } from "../types";
@@ -25,6 +26,8 @@ import type { View } from "../lib/routes";
 import type { ComposerStart } from "../components/Composer";
 
 interface Props {
+  sky?: SkyLight;
+  previewSky: (sky?: SkyLight) => void;
   progress: Progress;
   lastSynced: number | null;
   items: Item[];
@@ -75,7 +78,7 @@ function dayWord(date: string, today: string): string {
 }
 
 export function Today({
-  progress, lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
+  sky, previewSky, progress, lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
   proposals, deciding, onDecide, onStudy, onCalendar,
 }: Props) {
   const days = useMemo(() => week(items, today), [items, today]);
@@ -166,7 +169,7 @@ export function Today({
   const headline = priority ? presentTitle(priority).title : next?.title;
   const back = useMemo(() => nextSchoolDay(today), [today]);
   const summary = [
-    count && `${count} due today`,
+    count && `${count} due${eventCount ? "" : " today"}`,
     eventCount && `${eventCount} event${eventCount === 1 ? "" : "s"} today`,
   ].filter(Boolean).join(" · ");
   return (
@@ -186,20 +189,11 @@ export function Today({
       )}
 
       <header className="day-header">
-        <DayScene light={daylight(now)} destination={nextRoom?.name} onMap={() => onDirections(nextRoom)} />
+        <DayScene light={sky ?? daylight(now)} onFly={() => previewSky(nextSky(daylight(now), sky))} destination={nextRoom?.name} onMap={() => onDirections(nextRoom)} />
         <div className="day-intro">
           <button className="day-date" onClick={() => onCalendar(today)} title="Open calendar">
             <Icon name="calendar" size={17}/>{longDate(today)}
           </button>
-          <div className="day-hud" aria-label="Your progress">
-            <button className="hud-chip is-level" onClick={() => onNavigate("recap")} title={`${progress.size - progress.into} XP to level ${progress.level + 1}`}>
-              <b>LV {progress.level}</b><i style={{ "--pct": `${Math.round(progress.into / progress.size * 100)}%` } as React.CSSProperties}/>
-            </button>
-            <span className={progress.streak ? "hud-chip is-streak is-lit" : "hud-chip is-streak"} title="School days in a row. Weekends and days off never break it.">
-              <Icon name="flame" size={16}/><b>{progress.streak}</b>
-            </span>
-            <span className="hud-chip is-xp" title="XP earned today"><Icon name="sparkle" size={15}/><b>+{progress.todayXp}</b></span>
-          </div>
           <h1 style={{ "--letters": Array.from(name || "there").length + 1 } as React.CSSProperties}>
             Hey, <em>{name || "there"}!<svg viewBox="0 0 260 20" preserveAspectRatio="none" aria-hidden="true">
             <path d="M4 16 Q103 -5 253 9 Q135 7 61 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
@@ -238,7 +232,7 @@ export function Today({
 
           <section className="day-agenda" aria-label="Schedule">
             <div className="tl-head">
-              <h2>My week</h2>
+              <h2><Sticker page="calendar" />My week</h2>
               {visible.length > 0 && <button className="add-btn" onClick={() => onAdd({ date: selected })} title="Add your own (n)">
                 <Icon name="plus" size={16} />Add
               </button>}
@@ -248,7 +242,10 @@ export function Today({
             </div>
             <div className="agenda-date">
               <b>{word}</b>
-              {doneHere > 0 && <span>{doneHere} done</span>}
+              {day.slots.length > 0 && <span className="day-tally" aria-live="polite">
+                <progress max={day.slots.length} value={doneHere} aria-label="Day progress" />
+                {doneHere === day.slots.length ? "All done!" : `${doneHere}/${day.slots.length} done`}
+              </span>}
               {hasGaps && calendarState !== "loading" && <button aria-pressed={showGaps} onClick={() => setShowGaps(!showGaps)}>
                 {showGaps ? "Hide free time" : "Show free time"}
               </button>}
@@ -353,8 +350,8 @@ export function Today({
         </div>
 
         <aside className="day-tools" aria-label="Student tools">
+          <AtSchool minutes={now} list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={onCalendar} />
           <PlayerCard progress={progress} onRecap={() => onNavigate("recap")} />
-          <AtSchool list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={onCalendar} />
           <section className="campus">
             <details className="campus-guide" open={quietWeek || undefined}>
               <summary>New to PETHS? Start here</summary>

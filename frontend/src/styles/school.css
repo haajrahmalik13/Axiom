@@ -263,3 +263,32 @@
 @media (prefers-reduced-motion: reduce) {
   .floor-plan.has-focus .room.to rect { animation: none; }
 }
+
+/* Keep controls on the edges and a clear field for the rotating model. */
+.app .map-canvas {
+  background-color: #201d34;
+  background-image: radial-gradient(#c7baff20 1px, transparent 1.2px), linear-gradient(160deg, #302a4b, #1b182b);
+  background-size: 20px 20px, auto;
+}
+.map-canvas footer .label-switch {
+  font-size: 12px; border: 1px solid var(--line-2); padding: 7px 10px;
+  border-radius: 10px; color: var(--text-2); background: #231e38;
+}
+.map-canvas footer .label-switch[aria-pressed=true] { background: #323653; color: #9dffe6; }
+.b3d .map-tag.wing-tag { border-color: #978ab8; background: #231e38; color: #fff7ee; }
+.b3d .map-tag.entry-tag { background: #184439; border-color: #87ffcd; color: #f1fffa; }
+.b3d .map-tag.room-tag { background: #fffaf1; font-size: 12px; }
+.b3d .map-tag.stairs-tag { border: 1px solid #fff6c1; box-shadow: 0 2px 0 #643c26; }
+.b3d canvas { filter: drop-shadow(0 12px 9px #0c081a85); }
+@media (max-width: 1280px) { .map-canvas footer .map-gesture-hint { display: none; } }
+@media (max-width: 600px) {
+  .b3d,.b3d-fallback { height: clamp(260px,min(86vw,100dvh - 552px),435px); }
+  .map-canvas footer .label-switch { padding-inline: 6px; }
+  .map-canvas footer { gap: 4px; }
+  .map-canvas footer span:last-child { flex: 1; }
+}
+.b3d.at-entrance {
+  border-radius: 15px;
+  background: linear-gradient(#403c86, #a584c5 21%, #ffbe8b 44%, #604765 48%, #302a46);
+}
+.map-canvas:has(.at-entrance) .map-gesture-hint { display: none; }

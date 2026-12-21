@@ -1,0 +1,197 @@
+/* A student's colour-coded binder. Page accents mark controls and destinations.
+   Assignment, event and deadline colours keep their own meanings. */
+.app {
+  --porcelain: #fffaf4;
+  --text-2: #e6e2f4;
+  --muted: #c2bdd6;
+  --faint: #aba6c2;
+  --panel: #211f33;
+  --midnight: #211e34;
+  --raised: #312c48;
+  --iris: #c1b2ff;
+  --line: #e8dcff17;
+  --line-2: #e8dcff26;
+  --accent: var(--iris);
+}
+[data-section="today"], [data-section="recap"] { --accent: #ffda76; }
+[data-section="inbox"], [data-section="school"] { --accent: #80d5ff; }
+[data-section="calendar"] { --accent: #ff9c93; }
+[data-section="spaces"], [data-section="map"] { --accent: #6eedc6; }
+[data-section="horizon"], [data-section="reconcile"] { --accent: #ffb86a; }
+[data-section="voice"] { --accent: #ff97bf; }
+[data-section="study"] { --accent: #c8aeff; }
+[data-section="focus"] { --accent: #81e6ff; }
+.app .sidebar { background: #191729; }
+.app .sidebar-brand { padding-bottom: 16px; }
+.app .sidebar .wordmark { letter-spacing: .085em; }
+.app .sidebar .nav-label { margin: 19px 12px 7px; font-size: 11px; color: #b2accb; letter-spacing: .16em; }
+.app .nav { gap: 3px; }
+.app .sidebar .nav-item:not(.space-link) {
+  border-radius: 12px; padding-block: 6px; font-weight: 650;
+}
+.app .nav-item:not(.space-link).is-active {
+  color: #fff; background: color-mix(in srgb, var(--accent) 15%, #191729);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 36%, transparent);
+}
+.app .nav-item.is-active::before { background: var(--accent); left: -8px; width: 4px; }
+.app .sidebar .nav-count {
+  border-radius: 7px; background: var(--accent); color: #221c36;
+  padding: 2px 7px; font-size: 12px; font-weight: 800;
+}
+.section-sticker {
+  vertical-align: middle; flex: none;
+  transform: rotate(-7deg);
+  filter: drop-shadow(0 2px 0 #100d28) drop-shadow(0 3px 2px #0e08284d);
+}
+.app .nav .section-sticker { width: 26px; height: 26px; }
+.app .tab .section-sticker, .more-tools .section-sticker { width: 23px; height: 23px; }
+.app .tab[aria-current=page] { color: var(--accent); }
+.display > .section-sticker, .tl-head h2 > .section-sticker {
+  width: 1.14em; height: 1.14em; vertical-align: -.18em; margin-right: .29em;
+}
+.workspace .view > header h1.display { letter-spacing: -.045em; line-height: 1.18; }
+.app .workspace .btn-primary, .app .day-agenda .add-btn, .app .focus-stage.phase-focus .focus-main {
+  color: #21152f; background: var(--accent); border-color: transparent;
+  box-shadow: 0 3px color-mix(in srgb, var(--accent) 53%, #261437), inset 0 1px #ffffff8c;
+  font-weight: 800;
+}
+.app .workspace .btn-primary:hover, .app .day-agenda .add-btn:hover, .app .focus-main:hover {
+  background: color-mix(in srgb, var(--accent) 75%, white);
+}
+.app :is(.inbox-tabs,.discover-tabs,.study-tabs) button:is([aria-pressed=true],[aria-selected=true]) {
+  color: var(--accent); border-color: var(--accent);
+}
+.app .inbox-tabs [aria-pressed=true] .mono, .app .cal-mode button[aria-pressed=true],
+.app .map-controls button[aria-pressed=true] { background: var(--accent); color: #21192f; }
+.app :is(button,a,summary):focus-visible { outline: 3px solid #ffdf87; outline-offset: 2px; }
+.app .view > .view-head { margin-bottom: 24px; }
+.app .today-v { --desk: #181627; }
+.app .today-layout { max-width: 1750px; }
+.app .day-header { padding-inline: max(var(--pad), (100% - 1750px) / 2 + var(--pad)); }
+.app .day-headline {
+  background: #ffcf6b;
+  box-shadow: 0 4px #b86640, inset 0 1px #fff6c3;
+}
+.app .day-headline:hover { background: #ffe39f; }
+.app .day-quick { background: #272044df; }
+.app .day-agenda .week-strip button:hover { background: #ffffff09; }
+.app .day-agenda .week-strip [aria-pressed=true] b::before { background: #ffdb7c; }
+.app .day-agenda .week-strip [aria-pressed=true] { color: #ffdc83; }
+.app .day-agenda .day-tally { color: var(--jade); font-weight: 700; }
+.app .today-foot { display: grid; gap: 10px; }
+.app .tl-card { border-radius: 15px; }
+.app .message-list { background: #201d30; }
+.app .message-row:is(:hover,:focus-visible) { background-color: #302d45; }
+.app .message-subject { font-size: clamp(16px,1.3vw,19px); line-height: 1.4; }
+.app .message-row .message-byline { font-weight: 700; }
+.app .cal-week button[aria-pressed=true] {
+  background: #512f49; box-shadow: inset 0 0 0 2px var(--accent);
+}
+.app .cal-week button[aria-pressed=true] b { color: #ffccc2; }
+.app .space-card {
+  border-radius: 8px 18px 18px 8px; border-left: 6px solid var(--c);
+  background: linear-gradient(110deg, color-mix(in srgb,var(--c) 12%,#1c192a), #211e33);
+  box-shadow: 0 4px #100e1d;
+}
+.app .space-icon { color: #21192f; background: var(--c); border-radius: 9px; }
+.app .space-card-name { font-size: 18px; line-height: 1.3; }
+.app .space-card-foot { color: #ccc5e0; }
+
+/* Direct contact actions, then the bell and directory tools. */
+.si-shortcuts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+.si-shortcuts > :is(a,button) {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+  border-radius: 12px; background: var(--raised); color: var(--text-2);
+  padding: 8px 14px; text-decoration: none; font-size: 14px; font-weight: 750;
+}
+.si-shortcuts > a:first-child { background: var(--accent); color: #171629; }
+.si-shortcuts a:hover, .si-shortcuts button:hover { text-decoration: underline; }
+.app .si-now > button { text-align: left; align-items: start; }
+.app .si-now > button:hover { background: #ffffff0b; }
+.app .si-tiles button[aria-pressed=true] { background: var(--c); color: #191327; box-shadow: 0 3px #0f0d20; }
+.app .si-tiles button[aria-pressed=true] span { background: #22163220; color: #191327; }
+.app .si-tiles button { min-height: 48px; }
+.app .si-panel .si-card, .app .voice-compose { background-color: #201d32; }
+.app .timecheck details summary { cursor: pointer; color: var(--iris); font-weight: 700; font-size: 14px; padding: 8px 0; }
+.app .timecheck details { margin-top: 6px; }
+.app .timecheck .timecheck-start { font-size: 15px; }
+.app .focus-side .bubble { color: var(--text-2); background: #24203a; border-left: 4px solid var(--accent); border-radius: 4px 16px 16px 4px; }
+.app .recap-hero {
+  border-radius: 18px; border-color: #735c90; box-shadow: 0 5px #100c21;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 16px,#fcddff0c 16px 20px),
+    linear-gradient(110deg, #47377e 0 58%, #352a5f 58%);
+}
+.app .rh-score b { background: none; color: #ffe382; -webkit-text-fill-color: currentColor; }
+.app .rh-sub { color: #eee5ff; }
+@media (max-width: 740px) {
+  .app .si-tiles { display: flex; flex-wrap: wrap; gap: 7px; }
+  .app .si-tiles button { flex: 1 0 auto; flex-direction: row; padding: 7px 9px; gap: 5px; }
+  .app .si-tiles button span { width: 24px; height: 24px; background: none; }
+  .app .si-tiles button svg { width: 18px; }
+  .si-shortcuts > :is(a,button) { padding-inline: 11px; }
+  .app .day-tally progress { width: 32px; }
+  .app .day-agenda .day-tally { font-size: 12px; }
+  .app .day-agenda .agenda-date { gap: 6px; }
+  .app .day-agenda .agenda-date button { font-size: 12px; }
+}
+@media (max-width: 520px) {
+  .app :is(.school, .calendar, .study) h1 .section-sticker { width: .95em; height: .95em; }
+  .app .school h1.display { font-size: 23px; }
+  .app .si-shortcuts { gap: 6px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-item .section-sticker, .app .tab .section-sticker { transition: transform .23s var(--spring); }
+  .app :is(.nav-item,.tab):is(:hover,:focus-visible,[aria-current=page]) .section-sticker { transform: rotate(6deg) scale(1.13); }
+  .app .display .section-sticker { animation: stick .42s var(--spring) both; }
+  .app :is(.btn-primary,.add-btn,.day-headline,.focus-main,.si-tiles button):active { transform: translateY(2px) scale(.98); }
+  .player progress::-webkit-progress-value, .day-tally progress::-webkit-progress-value { transition: width .32s var(--ease); }
+}
+@keyframes stick {
+  from { transform: rotate(-24deg) scale(.75); }
+  to { transform: rotate(-7deg) scale(1); }
+}
+
+/* The cube responds to a tap without changing the selected timer. */
+.focus-ice { position: relative; }
+.ice-switch { position: absolute; inset: 21% 20%; border-radius: 34%; pointer-events: auto; }
+.ice-switch[aria-pressed=true] + .ice { filter: hue-rotate(77deg) saturate(1.5); }
+.app .focus-stage:has(.ice-switch[aria-pressed=true]) {
+  background: radial-gradient(ellipse 48% 38% at 50% 25%, #a368ce88, transparent),
+    linear-gradient(160deg,#382559,#1f1d37 72%);
+}
+.app button.rw-day { border-radius: 12px; }
+.app button.rw-day:hover { background: #fff1be14; }
+.app .voice-compose .vc-seg [aria-checked=true] { background: #ffb4ce; color: #28162e; }
+.app .voice-compose .vc-chips [aria-checked=true] { border-color: #ffb4ce; color: #ffd1e2; background: #502943; }
+.app .rb:not(.is-earned) b { color: #c5bed6; }
+.app .rb:not(.is-earned) .badge { color: #b1a6d4; }
+.app .rb { background-color: #211f33e6; }
+.app .pip-peek:focus-visible { outline: 2px solid var(--accent); }
+@media (prefers-reduced-motion: no-preference) {
+  .ice-switch + .ice { transition: filter .4s, transform .3s var(--spring); }
+  .ice-switch:hover + .ice { transform: translateY(-4px); }
+  .ice-switch:active + .ice { transform: translateY(2px) scale(.97); }
+}
+@media (max-width: 440px) {
+  .app .inbox-head h1.display { font-size: 25px; white-space: nowrap; }
+  .app .inbox-head { gap: 10px; }
+  .app .inbox-head .source-select { min-width: 0; }
+  .app .inbox-head .source-select select { width: 148px; padding-inline: 30px 22px; text-overflow: ellipsis; }
+  .app .inbox-head .source-select svg:first-child { left: 8px; }
+  .app .inbox-head .source-select svg:last-child { right: 6px; }
+  .app .rh-side { gap: 10px; }
+  .app .player-ring { width: 55px; height: 55px; }
+}
+/* Long assignment names belong inside the task selector, even in a narrow column. */
+.focus-side, .focus-block { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.focus-side .bubble, .focus-chosen { min-width: 0; overflow-wrap: anywhere; }
+.app .focus-chosen-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
+.app .si-tiles { scroll-margin-block-start: 18px; }
+@media (max-width: 460px) {
+  .app .school-info .si-tiles button { font-size: 13px; }
+  .app .timecheck .timecheck-start { font-size: 14px; }
+  .app .timecheck-head { gap: 8px; }
+  .app .timecheck-head h3 { font-size: 16px; }
+  .app .timecheck .st-label { letter-spacing: .05em; }
+}

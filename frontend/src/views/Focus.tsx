@@ -252,6 +252,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
   const fill = 1 - left / timer.length;
   // The ice melts through a focus round and freezes back over the break.
   const melt = timer.phase === "focus" ? fill : 1 - fill;
+  const [aurora, setAurora] = useState(false);
   const prize = focusXp(Math.round(timer.length / 60), !stats?.today_sessions);
 
   return (
@@ -261,9 +262,11 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
         <section className={cx("focus-stage", `phase-${timer.phase}`, isRunning && "is-running")}>
           {chosen && chosenTitle && <button className="focus-target" onClick={() => onOpen(chosen.id)}>{chosenTitle}</button>}
           {timer.phase === "focus" && <span className="focus-prize" title="What you earn when the ice is gone">
-            <Icon name="sparkle" size={15} />Melt it: <b>+{prize} XP</b>
+            <Icon name="timer" size={15} />Finish for <b>+{prize} XP</b>
           </span>}
           <div className="focus-ice">
+            <button className="ice-switch" aria-label="Aurora ice" title="Aurora ice" aria-pressed={aurora}
+              onClick={() => setAurora(!aurora)} />
             <IceMelt melt={melt} dripping={isRunning && timer.phase === "focus"} />
           </div>
           <div className="focus-center">

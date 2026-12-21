@@ -113,29 +113,79 @@ export function buildModel() {
   // Stone surround, blue-grey glass, vertical fins and the tall square pier.
   box(77.8, 108.33, 26.1, 0.6, 0, 10.25, stone);
   box(78.4, 106.5, 27.3, 4.5, 9.4, 0.92, stone);
-  for (let i = 0; i < 10; i++) {
-    const x = 67.55 + 2.42 * i;
-    for (let j = 0; j < 6; j++) {
-      box(x, 108.72, 2.36, 0.15, 0.4 + j * 1.42, 1.37, glass[(i + Math.floor(j / 3)) % 5]);
-      box(x, 108.89, 2.42, 0.14, 0.34 + j * 1.42, 0.07, cream);
+  // The photo shows five pairs of windows, a narrow central band and
+  // sunshades between the piers. One baked reflection serves all the panes.
+  const reflection = painted(512, 256, g => {
+    const sky = g.createLinearGradient(0, 0, 0, 256);
+    sky.addColorStop(0, "#253854");
+    sky.addColorStop(.38, "#6385a8");
+    sky.addColorStop(.72, "#deb2a2");
+    sky.addColorStop(1, "#423952");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, 512, 256);
+    for (let x = 0; x < 512; x += 2) {
+      const height = 26 + 19 * Math.sin(x * .054) + 14 * Math.cos(x * .021) + 10 * Math.cos(x * .9);
+      g.fillStyle = "#201f3a96";
+      g.fillRect(x, 256 - height, 2, height);
     }
-    box(x - 1.2, 108.97, 0.14, 0.85, 0.35, 8.6, cream);
+    for (let i = 0; i < 10; i++) {
+      g.fillStyle = i % 3 ? "#ffd59435" : "#18224e40";
+      g.fillRect(i * 51.2, 0, 51.2, 256);
+      g.fillStyle = "#fff6ce9a";
+      g.fillRect(i * 51.2 + 7, 38, 35, 4);
+    }
+  });
+  const glazing = new THREE.MeshStandardMaterial({ map: reflection, roughness: .28, metalness: .18 });
+  function ribbon(x: number, z: number, y: number, width: number, height: number) {
+    const windows = new THREE.Mesh(new THREE.PlaneGeometry(width, height), glazing);
+    windows.position.set(x, y + height / 2, z);
+    windows.receiveShadow = true;
+    group.add(windows);
   }
-  for (const y of [3.2, 3.55, 3.9]) box(78.45, 109.25, 24.55, 1.1, y, 0.09, cream);
-  box(95.65, 112.68, 9.9, 0.34, 0.15, 8.8, glass[3]);
-  for (const x of [94.05,95.22,96.48,97.65]) {
-    box(x,113.02,1.16,.23,.04,2.82,"#b0b1a9");
-    box(x,113.18,.83,.07,1.29,1.09,glass[4]);
-    box(x,113.24,.7,.08,1.09,.05,metal);
+  for (const [y, height] of [[.35, 2.6], [3.62, 1.33], [5.88, 2.05]]) {
+    ribbon(78.44, 108.78, y, 24.2, height);
+    box(78.44, 108.92, 24.35, .32, y - .08, .11, cream);
   }
-  for (const x of [90.82, 93.32, 95.72, 98.12, 100.48]) box(x, 112.97, 0.135, 0.27, 3, 6, cream);
-  box(90.6, 112.5, 2.25, 3.65, 0, 12.7, stone);
-  box(90.6, 112.5, 2.36, 3.77, 12.7, 0.13, cream);
-  box(96.5, 114.4, 13.9, 4.8, 3.33, .82, "#faf9f3");
-  box(96.5,116.8,13.9,.1,4.15,.09,metal);
-  for(let i=0;i<10;i++) box(90.3+1.38*i,116.82,.028,.07,3.33,.82,"#b2b6bc");
-  box(100.2,116,.23,.23,0,3.33,cream);
-  for(const x of [91,94,97,100]) box(x,115,.7,.4,3.28,.06,"#fff4cd");
+  for (let i = 0; i <= 10; i++) {
+    const x = 66.34 + 2.42 * i;
+    if (i % 2) {
+      box(x, 108.85, .085, .13, .35, 7.6, metal);
+      continue;
+    }
+    box(x, 109.03, .28, .93, 0, 8.23, "#f8f2e6");
+    if (i === 10) continue;
+    for (const y of [3, 5.12]) {
+      for (let blade = 0; blade < 5; blade++)
+        box(x + 2.42, 108.94 + blade * .21, 4.64, .19, y + .2 - blade * .049, .08, "#fff8e9");
+      for (const offset of [.38, 4.46]) box(x + offset, 109.35, .07, 1, y - .06, .13, cream);
+    }
+  }
+  for (let i = 0; i < 5; i++) box(77.8, 108.64, 26, .035, 8.33 + i * .38, .022, "#988e87");
+  // The four doors sit below a recessed transom, with one slim canopy support.
+  box(95.65, 112.68, 9.9, .34, .15, 8.8, stone);
+  ribbon(95.65, 112.9, 4.47, 9.62, 2.21);
+  ribbon(95.65, 112.91, .08, 9.6, 3.23);
+  for (const x of [94.05, 95.22, 96.48, 97.65]) {
+    box(x, 113.02, 1.16, .23, .04, 2.68, "#d1cdc1");
+    box(x, 113.18, .83, .07, 1.21, 1.1, dark);
+    box(x, 113.22, .75, .04, 1.25, 1.03, glass[3]);
+    box(x, 113.26, .74, .08, 1.05, .065, metal);
+    box(x, 113.16, 1.04, .04, .05, .19, metal);
+  }
+  for (const x of [90.82, 93.32, 95.72, 98.12, 100.48]) box(x, 112.97, .11, .21, 4.4, 2.33, cream);
+  box(90.6, 112.5, 1.58, 3.65, 0, 12.7, stone);
+  for (let i = 1; i < 26; i++) box(90.6, 112.5, 1.6, 3.67, i * .48, .022, "#90887b");
+  box(90.6, 112.5, 1.7, 3.77, 12.7, .13, cream);
+  box(96.5, 114.4, 13.9, 4.8, 3.33, 1.04, "#fffaf7");
+  box(96.5, 116.8, 13.9, .1, 4.37, .085, "#cfced5");
+  box(96.5, 116.82, 13.9, .07, 3.85, .023, "#b2b6bc");
+  for (let i = 0; i < 10; i++) box(90.3 + 1.38 * i, 116.82, .028, .07, 3.33, 1.04, "#b2b6bc");
+  box(100.2, 116, .23, .23, 0, 3.33, cream);
+  for (const x of [91,94,97,100]) box(x,115,.7,.4,3.28,.06,"#fff4cd");
+  // Concrete joints lead from the curb to the entrance.
+  for (let i = 0; i < 6; i++) box(96, 114 + i * 2, 13, .038, -.28, .02, "#a09c9b");
+  for (const x of [92, 94, 96, 98, 100]) box(x, 119, .028, 13, -.28, .02, "#aaa5a2");
+  box(96, 125, 13, .32, -.33, .095, cream);
 
   // Mechanical penthouse, gym roof, coping and louvred air handlers.
   for (const [x, z, w, d, h] of [
@@ -144,7 +194,11 @@ export function buildModel() {
     [107, 42, 12, 9, 1.5],
   ]) {
     box(x, z, w, d, 9.35, h, "#817c74");
-    box(x, z, w + 0.3, d + 0.3, 9.35 + h, 0.18, "#b7b4ae");
+    box(x, z, w + .3, d + .3, 9.35 + h, .18, "#a7aab4");
+    for (const sign of [-1, 1]) {
+      box(x, z + sign * d / 2, w + .35, .25, 9.53 + h, .28, cream);
+      box(x + sign * w / 2, z, .25, d, 9.53 + h, .28, cream);
+    }
   }
   for (const [x, z] of [
     [20, 11],
@@ -157,7 +211,11 @@ export function buildModel() {
     [87, 94],
   ]) {
     box(x, z, 6, 3, 9.4, 1.55, "#b9b8b1");
-    for (let i = 0; i < 3; i++) box(x + 2 * i - 2, z, 1.48, 1.48, 10.95, 0.07, metal);
+    for (let i = 0; i < 3; i++) {
+      const at = x + 2 * i - 2;
+      box(at, z, 1.48, 1.48, 10.95, .07, metal);
+      for (let j = -2; j <= 2; j++) box(at, z + j * .27, 1.45, .085, 11.02, .095, stone);
+    }
   }
   // Single textured surface for context from the aerial and plans.
   // Approximate extents only. No exterior routing or inferred entrances.
@@ -220,6 +278,7 @@ export function buildModel() {
     [22, 115, 3],
     [34, 121, 2.8],
     [72, 121, 2.6],
+    [108, 120, 2.7],
     [128, 117, 3.3],
     [136, 110, 3.5],
     [143, 102, 3.2],
@@ -241,7 +300,9 @@ export function buildModel() {
         z: z + Math.sin(theta) * offset,
         y: r * 2 + height - offset * 0.48,
         r: r * (0.29 + rand() * 0.25),
-        tint: height > r * 0.56 ? "#879558" : rand() > 0.5 ? "#546d43" : "#68804c",
+        tint: x % 3 === 0
+          ? height > r * .56 ? "#ec9956" : "#a34949"
+          : height > r * .56 ? "#99ab5c" : rand() > .5 ? "#286652" : "#4c8360",
       });
     }
   }
@@ -276,12 +337,15 @@ export function buildModel() {
   box(74.5, 117.9, 103, 0.2, -0.6, 0.24, cream);
   for (let i = 0; i < 42; i++) box(24 + 2.45 * i, 115, 0.023, 5.7, -0.46, 0.02, "#968c82");
   const gravel = painted(256, 256, (g) => {
-    g.fillStyle = "#87878a";
+    g.fillStyle = "#797d8a";
     g.fillRect(0, 0, 256, 256);
     for (let i = 0; i < 18000; i++) {
-      g.fillStyle = rand() > 0.5 ? "#9c9c9c" : "#737373";
+      g.fillStyle = rand() > 0.5 ? "#9699a8" : "#696e7c";
       g.fillRect(rand() * 256, rand() * 256, 2, 2);
     }
+    g.fillStyle = "#52576966";
+    for (let i = 0; i < 4; i++) g.fillRect(i * 64, 0, 2, 256);
+    g.fillRect(0, 0, 256, 1);
   });
   gravel.wrapS = gravel.wrapT = THREE.RepeatWrapping;
   gravel.repeat.set(0.12, 0.12);

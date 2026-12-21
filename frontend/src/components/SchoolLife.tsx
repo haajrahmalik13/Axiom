@@ -1,3 +1,4 @@
+import { BELLS, bellNow, isSchoolDay } from "../lib/schoolInfo";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Icon, type IconName } from "./Icon";
@@ -75,55 +76,71 @@ function when(e: SchoolEvent, today: string): string {
 }
 
 /** Spirit days, food sales, shows and games this week, then the school calendar. */
-export function AtSchool({ list, today, dates, onOpen, onAll, onCalendar }: {
+export function AtSchool({ list, today, minutes, dates, onOpen, onAll, onCalendar }: {
   dates: SchoolEvent[];
+  minutes: number;
   list: Happening[]; today: string; onOpen: (id: string) => void; onAll: () => void; onCalendar: (date: string) => void;
 }) {
+  const [bells, setBells] = useState(false);
+  const current = isSchoolDay(today) ? bellNow(minutes).now : null;
   const days = [...new Set(list.map((h) => h.date))].slice(0, 4);
   return (
-    <section className="at-school" aria-label="Happening at school">
-      <div className="at-school-head">
-        <h3>On campus</h3>
-        <button className="text-btn" onClick={onAll}>All news <Icon name="arrow" size={13} /></button>
-      </div>
-      {days.map((date) => (
-        <div key={date} className="at-school-day">
-          <small>{dayName(date, today)}</small>
-          {list.filter((h) => h.date === date).map((h) => (
-            <button key={h.key} className={`is-${h.kind}`} onClick={() => onOpen(h.itemId)}>
-              <span className="at-school-icon" title={KIND[h.kind].label}><Icon name={KIND[h.kind].icon} size={15} /></span>
-              <span className="at-school-text">
-                <b>{h.title}</b>
-                {(h.detail || h.time || h.place) && (
-                  <small>{[h.kind === "spirit" ? h.detail : null, clock(h.time), h.place].filter(Boolean).join(" · ") || h.detail}</small>
-                )}
-              </span>
-            </button>
-          ))}
+    <section className={cx("at-school", bells && "on-reverse")} aria-label={bells ? "Bell schedule" : "Happening at school"}>
+      <button className="note-pin" onClick={() => setBells(!bells)}
+        aria-label={bells ? "Flip to campus news" : "Flip to bell times"}>
+        <span>{bells ? "News" : "Bells"}</span>
+      </button>
+      {bells ? <div className="note-bells">
+        <h3>Bell times</h3>
+        <ol>
+          {BELLS.map((b, i) => <li key={b.name} aria-current={current === i ? "time" : undefined}>
+            <b>{b.name}</b><span>{formatTime(b.start)} – {formatTime(b.end)}</span>
+          </li>)}
+        </ol>
+      </div> : <>
+        <div className="at-school-head">
+          <h3>On campus</h3>
+          <button className="text-btn" onClick={onAll}>All news <Icon name="arrow" size={13} /></button>
         </div>
-      ))}
-      {dates.length > 0 && (
-        <div className="at-school-day at-school-dates">
-          <small>School calendar</small>
-          {dates.slice(0, 3).map((e) => {
-            const kind = eventKind(e);
-            return (
-              <button key={e.id} className={`is-cal-${kind}`} onClick={() => onCalendar(e.start < today ? today : e.start)}>
-                <span className="at-school-icon"><Icon name={kind === "noschool" ? "sun" : kind === "exam" ? "pencil" : "calendar"} size={15} /></span>
+        {days.map((date) => (
+          <div key={date} className="at-school-day">
+            <small>{dayName(date, today)}</small>
+            {list.filter((h) => h.date === date).map((h) => (
+              <button key={h.key} className={`is-${h.kind}`} onClick={() => onOpen(h.itemId)}>
+                <span className="at-school-icon" title={KIND[h.kind].label}><Icon name={KIND[h.kind].icon} size={15} /></span>
                 <span className="at-school-text">
-                  <b>{e.title.replace(/\s*-\s*(no school|school holiday)/i, "")}</b>
-                  <small>{when(e, today)}{e.time && " · " + clock(e.time)}{kind === "noschool" ? " · no school" : ""}</small>
+                  <b>{h.title}</b>
+                  {(h.detail || h.time || h.place) && (
+                    <small>{[h.kind === "spirit" ? h.detail : null, clock(h.time), h.place].filter(Boolean).join(" · ") || h.detail}</small>
+                  )}
                 </span>
               </button>
-            );
-          })}
-        </div>
-      )}
-      {!days.length && !dates.length && (
-        <p className="at-school-empty">
-          Nothing announced for this week yet. Spirit days, food sales and events from the morning slides show up here.
-        </p>
-      )}
+            ))}
+          </div>
+        ))}
+        {dates.length > 0 && (
+          <div className="at-school-day at-school-dates">
+            <small>School calendar</small>
+            {dates.slice(0, 3).map((e) => {
+              const kind = eventKind(e);
+              return (
+                <button key={e.id} className={`is-cal-${kind}`} onClick={() => onCalendar(e.start < today ? today : e.start)}>
+                  <span className="at-school-icon"><Icon name={kind === "noschool" ? "sun" : kind === "exam" ? "pencil" : "calendar"} size={15} /></span>
+                  <span className="at-school-text">
+                    <b>{e.title.replace(/\s*-\s*(no school|school holiday)/i, "")}</b>
+                    <small>{when(e, today)}{e.time && " · " + clock(e.time)}{kind === "noschool" ? " · no school" : ""}</small>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+        {!days.length && !dates.length && (
+          <p className="at-school-empty">
+            No announcements yet this week.
+          </p>
+        )}
+      </>}
     </section>
   );
 }

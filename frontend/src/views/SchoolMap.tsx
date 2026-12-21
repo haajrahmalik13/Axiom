@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useLocation } from "./useLocation";
 import { floorPath, stepPath } from "../lib/peths";
 import { useMapMotion } from "../lib/mapMotion";
@@ -160,8 +161,9 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
   const [target, setTarget] = useState<End>("to");
   const [floor, setFloor] = useState<Floor>(1);
   const [model, setModel] = useState(true);
+  const [labels, setLabels] = useState(true);
   const [grounds, setGrounds] = useState(false);
-  const [outside, setOutside] = useState(!destination);
+  const [outside, setOutside] = useState(false);
   const { viewport, zoom, reset, zoomBy, gestures } = useMapMotion();
   const location = useLocation(floor, () => setOutside(false));
   const [choice, setChoice] = useState(0);
@@ -171,6 +173,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
 
   function showFloor(level: Floor, focus?: Step) {
     setOutside(false);
+    setGrounds(false);
     setFloor(level);
     setStep(focus);
   }
@@ -224,8 +227,8 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
   return (
     <div className="view school">
       <header>
-        <div><h1 className="display">School map</h1>
-          <p>Pierre Elliott Trudeau High School <span>· Markham</span></p>
+        <div><h1 className="display"><Sticker page="map" />School map</h1>
+          <p>100s on floor 1 · 200s on floor 2</p>
         </div>
         <div className="map-controls">
           <div>{[true, false].map(in3D => (
@@ -255,7 +258,6 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
               {to && <button className="text-btn" onClick={() => change(to, undefined)}>Start next route here <Icon name="arrow" size={15}/></button>}
               <small>{temporary ? "Saved until you leave the map." : "Saved on this browser for your account."}</small>
             </>}
-            {!saved.length && !to && <small>Choose a destination to save it here for your next class.</small>}
           </div>
         </div>
         <section ref={canvasPanel} className="map-canvas" aria-label="Floor plans">
@@ -273,7 +275,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
             </div>}
           </div>
           {model && <Suspense fallback={<div className="b3d-fallback">Loading PETHS…</div>}>
-            <Building3D grounds={outside && grounds} level={outside ? "exterior" : floor} from={from} to={to} route={route}
+            <Building3D labels={labels} grounds={outside && grounds} level={outside ? "exterior" : floor} from={from} to={to} route={route}
               step={step} pin={location.pin} onPick={pickRoom} onLevel={showFloor} onFallback={() => setView(false)} />
           </Suspense>}
           <div className="map-scroll" hidden={model} ref={viewport} {...gestures}>
@@ -287,7 +289,10 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
           <footer>
             {outside ? <button onClick={() => setGrounds(!grounds)} aria-pressed={grounds}><Icon name="map"/>{grounds ? "Building" : "Grounds"}</button> :
               <span className="stair-key"><i aria-hidden="true" />Stairs</span>}
-            {model && <span className="map-gesture-hint">{outside && grounds ? "Approximate grounds" : outside ? "Gold markers show indoor stairs" : "Drag to rotate · Pinch or scroll to zoom"}</span>}
+            {model && !(outside && grounds) && <button className="label-switch" aria-pressed={labels} onClick={() => setLabels(!labels)}>
+              Labels {labels ? "on" : "off"}
+            </button>}
+            {model && <span className="map-gesture-hint">{outside && grounds ? "Approximate grounds" : outside ? "Gold markers show indoor stairs" : "Drag to rotate · Zoom for rooms"}</span>}
             {outside ? <button onClick={() => showFloor(from?.floor ?? 1)}>
               {route ? "See route" : "Go inside"} <Icon name="arrow" size={14} />
             </button> : stair ? <button onClick={switchFloor}>

@@ -5,11 +5,11 @@ import { modelKit, painted } from "./modelKit";
 
 export const world = (x: number, y: number, h = 0) => new THREE.Vector3(x - 490, h, y - 385);
 const finishes = {
-  class: "#9e99cf",
-  science: "#77afc4",
-  sports: "#cf9960",
-  arts: "#cd929a",
-  services: "#86b9ae",
+  class: "#967be9",
+  science: "#47b7e5",
+  sports: "#e6a056",
+  arts: "#ee8397",
+  services: "#4acaa1",
   entry: "#d3c5b5",
 };
 
@@ -29,7 +29,7 @@ export function buildFloor(floor: Floor) {
   const tiles = painted(256, 256, (g) => {
     for (let j = 0; j < 8; j++)
       for (let i = 0; i < 8; i++) {
-        g.fillStyle = i === 1 && j % 2 === 0 ? (j === 4 ? "#80615b" : "#b79280") : "#e9dfcf";
+        g.fillStyle = i === 1 && j === 4 ? "#c6b8b5" : "#f1e9df";
         g.fillRect(i * 32, j * 32, 32, 32);
         g.strokeStyle = "#d1c5bb";
         g.strokeRect(i * 32, j * 32, 32, 32);
@@ -40,7 +40,7 @@ export function buildFloor(floor: Floor) {
   // One tiled mesh for all corridors. Align the UVs at intersections.
   const positions: number[] = [], uv: number[] = [], indices: number[] = [];
   function hall(x: number, y: number, w: number, d: number) {
-    box(x + w / 2, y + d / 2, w, d, -13, 12.8, "#817465");
+    box(x + w / 2, y + d / 2, w, d, -13, 12.8, "#595279");
     const i = positions.length / 3;
     for (const z of [y, y+d]) for (const x1 of [x, x+w]) {
       positions.push(x1, 0, z);
@@ -75,12 +75,12 @@ export function buildFloor(floor: Floor) {
     const cx = x + w / 2,
       cy = y + d / 2;
     open = [place, count()];
-    box(cx, cy, w + 3, d + 3, -13, 12, "#635e65");
+    box(cx, cy, w + 3, d + 3, -13, 12, "#443c60");
     rooms.set(place, box(cx, cy, w, d, -1, 1.5, finishes[place.zone]));
     for (const p of roomWalls(place)) {
       const a = p.x + p.w / 2,
         b = p.y + p.d / 2;
-      box(a, b, p.w, p.d, 0.5, 13, "#c5b5a2");
+      box(a, b, p.w, p.d, 0.5, 13, "#b0a9b8");
       box(a, b, p.w + 0.65, p.d + 0.65, 13.5, 1.5, "#fff6dc");
       box(a, b, p.w + 0.3, p.d + 0.3, 0.5, 1.3, "#79695e");
     }

@@ -31,7 +31,8 @@ export interface Wing {
 export function floorHeadings(level: Floor): Wing[] {
   return [
     { name: level === 1 ? "English" : "French", target: [160, 126], label: [160, -12] },
-    { name: "Science", target: [571, 210], label: [562, 20] },
+    { name: "Science", target: [571, 210], label: level === 1 ? [742, 31] : [562, 20] },
+    ...(level === 1 ? [{ name: "Portables", target: [544, 25] as Point, label: [544, 25] as Point, overviewOnly: true }] : []),
     ...((level === 2
       ? [
           { name: "Math", target: [380, 205], label: [380, 15] },
@@ -96,6 +97,12 @@ const shifts: Record<Marker, Point[]> = {
     [15, -16],
     [0, -34],
     [0, -46],
+    [0, -60],
+    [0, -80],
+    [18, 12],
+    [-18, 12],
+    [-26, -35],
+    [26, -35],
   ],
   room: [
     [0, 0],
@@ -130,4 +137,12 @@ export function positionLabel(
       continue;
     return [left, top, right, bottom];
   }
+}
+
+// Keep orientation markers, route endpoints and the current position visible
+// even when room labels are switched off to inspect the model.
+export function showMapLabel(kind: Marker, priority: number, labels: boolean, overview: boolean, overviewOnly: boolean) {
+  if (kind === "entry" || kind === "stair" || priority >= 7) return true;
+  if (!labels || (overviewOnly && !overview)) return false;
+  return kind !== "room" || !overview;
 }

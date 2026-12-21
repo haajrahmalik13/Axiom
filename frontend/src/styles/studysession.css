@@ -37,7 +37,7 @@
 }
 .desk-art { position: absolute; z-index: -1; width: min(44%,370px); right: 1%; top: 49%; transform: translateY(-50%); }
 .desk-art::before { position: absolute; inset: -20%; content: ""; background: radial-gradient(#ffe1ac44 1px,transparent 1.6px) 0 0/22px 22px; mask-image: radial-gradient(black,transparent 70%); }
-.desk-art > svg:first-child { display: block; width: 100%; position: relative; }
+.desk-art > svg:first-of-type { display: block; width: 100%; position: relative; }
 .desk-art .axi { position: absolute; top: 34%; left: 18%; width: 27%; height: auto; transform: rotate(-5deg); }
 .quick-label { font-weight: 700; font-size: 14px; color: #dcd4ff; gap: 7px; }
 .quick-copy { width: 59%; }
@@ -104,4 +104,27 @@
   .study-pop { padding: 18px; }
   .clock-btn { font-size: 14px; gap: 6px; padding-inline: 10px; }
   .study-pop-row { gap: 10px; }
+}
+
+/* Keep the desk behind the quiz links. Only the lampshade is a switch. */
+.quick-start .desk-art { z-index: auto; pointer-events: none; }
+.desk-switch {
+  position: absolute; left: 50%; top: 9%; width: 36%; height: 38%;
+  min-width: 44px; min-height: 44px; border-radius: 50%; pointer-events: auto; z-index: 1;
+}
+.quick-start:has(.desk-switch[aria-pressed=false]) { background: #191933; }
+.desk-switch[aria-pressed=false] ~ svg { filter: brightness(.78) hue-rotate(23deg); }
+.desk-switch[aria-pressed=false] ~ .axi { filter: brightness(.8); }
+.timecheck-start > button:first-child {
+  min-width: 0; flex: 1; text-align: left; font-weight: 700;
+  overflow-wrap: anywhere; line-height: 1.4;
+}
+.timecheck-start > button:first-child:hover { text-decoration: underline; }
+.timecheck-start > button:last-child {
+  display: flex; align-items: center; gap: 5px; padding: 10px; border-radius: 10px;
+  color: #cff3ff; background: #283b58; font-weight: 700; flex: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .desk-art svg, .desk-art .axi { transition: filter .3s ease, transform .28s var(--spring); }
+  .desk-switch:hover ~ .axi { transform: translateY(-5px) rotate(7deg); }
 }

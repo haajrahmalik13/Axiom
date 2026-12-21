@@ -28,7 +28,7 @@
 }
 .vc-seg button:hover { color: var(--porcelain); }
 .vc-seg button[aria-checked=true] { background: var(--raised); color: var(--porcelain); box-shadow: 0 1px 0 #ffffff14 inset, 0 4px 14px #0004; }
-.vc-seg button[aria-checked=true] svg { color: var(--iris); }
+.vc-seg button[aria-checked=true] svg { color: currentColor; }
 .vc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .vc-chips button {
   min-height: 36px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--line-2); background: none;
@@ -135,8 +135,8 @@
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(184px,100%), 1fr)); margin-bottom: 18px; border-radius: 22px; overflow: hidden;
   border: 1px solid var(--iris-line); background: radial-gradient(ellipse at 0 0, rgba(169, 155, 255, .16), transparent 70%), var(--midnight);
 }
-.si-now > div { display: flex; flex-direction: column; gap: 3px; padding: 18px 22px; min-width: 0; }
-.si-now > div + div { border-left: 1px solid var(--line-2); }
+.si-now > :is(div,button) { display: flex; flex-direction: column; gap: 3px; padding: 18px 22px; min-width: 0; }
+.si-now > :is(div,button) + button { border-left: 1px solid var(--line-2); }
 .si-now span { font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
 .si-now b { font-size: 22px; letter-spacing: -.02em; }
 .si-now small { color: var(--text-2); font-size: 14px; }
@@ -225,7 +225,7 @@
 @media (max-width: 860px) {
   .si-cols { grid-template-columns: minmax(0, 1fr); }
   .si-now { grid-template-columns: 1fr; }
-  .si-now > div + div { border-left: 0; border-top: 1px solid var(--line-2); }
+  .si-now > :is(div,button) + button { border-left: 0; border-top: 1px solid var(--line-2); }
 }
 @media (max-width: 480px) {
   .si-facts > div { grid-template-columns: 1fr; gap: 2px; }
@@ -254,14 +254,14 @@
 .school-info section { scroll-margin-top: 24px; }
 .si-jump { padding: 9px 11px; border-radius: 10px; font-size: 14px; font-weight: 650; color: var(--text-2); }
 .si-jump:hover { color: var(--porcelain); background: var(--raised); }
-.si-now > div:first-child b { color: var(--jade); }
-.si-now > div:last-child:not(:first-child) b { color: var(--amber); }
+.si-now > :is(div,button):first-child b { color: var(--jade); }
+.si-now > :is(div,button):last-child:not(:first-child) b { color: var(--amber); }
 .si-card h2 svg { width: 32px; height: 32px; padding: 7px; border-radius: 10px; background: var(--iris-soft); }
 @media (max-width: 560px) {
   .si-head .display { font-size: 30px; }
   .si-actions { gap: 2px; }
   .si-jump { padding-inline: 9px; min-height: 40px; }
-  .si-now > div { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 10px; padding: 12px 16px; }
+  .si-now > :is(div,button) { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 0 10px; padding: 12px 16px; }
   .si-now b { font-size: 17px; text-align: right; }
   .si-now small { grid-column: 1/-1; text-align: right; font-size: 13px; }
   .si-card { padding: 16px; }
@@ -270,7 +270,6 @@
 }
 
 /* Tiles that switch sections, one thing at a time. */
-.si-mapbtn { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; }
 .si-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
 .si-tiles button {
   display: grid;

@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Item, TaskInput } from "../types";
 import { api, type AIStatus } from "../api";
@@ -149,7 +150,7 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
   return (
     <div className="view study">
       <header className="view-head compact">
-        <h1 className="display">{round?.mixed ? "Daily review" : solving && live ? "Study Hub" : inSession ? quick?.together ? "Play together" : deckLabel(quick?.deck ?? deck) : "Study Hub"}</h1>
+        <h1 className="display"><Sticker page="study" />{round?.mixed ? "Daily review" : solving && live ? "Study Hub" : inSession ? quick?.together ? "Play together" : deckLabel(quick?.deck ?? deck) : "Study Hub"}</h1>
         <div className="study-tools">
         {!inSession && live && <button className="btn" onClick={() => { setSolving(true); workspaceTop(); }}>
           <Icon name="camera" size={17} />Stuck on a problem
@@ -164,7 +165,7 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
       {!inSession && !!cards?.length && tab === "practise" && <StudyToday cards={cards} days={days} events={events} classes={classes} today={today}
         onReview={() => start({ mode: "flip", queue: mixedReview(cards, today), mixed: true })}
         onPick={(name) => { pick(name); setTab("practise"); }} />}
-      {!inSession && tab === "practise" && <TimeCheck items={items} today={today} daysOff={daysOff} onOpen={onOpen} />}
+      {!inSession && tab === "practise" && <TimeCheck onFocus={onFocus} items={items} today={today} daysOff={daysOff} onOpen={onOpen} />}
 
       <div className={cx("study-layout", inSession && "in-session")} ref={top}>
         {!inSession && <nav className="study-classes" aria-label="Decks">

@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import type { Item } from "../types";
 import { Icon } from "../components/Icon";
 import { Empty, ItemLine, cx } from "../components/ui";
@@ -25,8 +26,7 @@ export function Spaces({ spaces, spaceId, today, selectedId, onOpen, onSpace }: 
   return (
     <div className="view spaces">
       <header className="view-head compact">
-        <h1 className="display">Classes &amp; clubs</h1>
-        <p className="briefing">Choose a class to see marks and assignments, or a club or team for meetings and announcements.</p>
+        <h1 className="display"><Sticker page="spaces" />Classes &amp; clubs</h1>
       </header>
 
       {spaces.length === 0 ? (

@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { PaperPlane } from "../components/DayScene";
+import { nextSky, type SkyLight } from "../lib/daylight";
 import { LOGIN_URL } from "../api";
 import { Icon, Logo } from "../components/Icon";
 import { Board, HallPass, Lockers } from "../components/LandingBoard";
@@ -60,6 +62,7 @@ function useParallax() {
 export function Landing({ native = false }: { native?: boolean }) {
   const walk = useWalk();
   const hero = useParallax();
+  const [sky, setSky] = useState<SkyLight>();
   const [wishes, setWishes] = useState<{ id: number; x: number; y: number }[]>([]);
   const [played, setPlayed] = useState(false);
 
@@ -90,7 +93,7 @@ export function Landing({ native = false }: { native?: boolean }) {
       <section className="lp-hero" ref={hero} style={FOCUS}>
         <div className="lp-scene" onClick={play} aria-hidden="true">
           <div className="lp-stage">
-            <div className="lp-layer is-sky"><Sky /></div>
+            <div className="lp-layer is-sky"><Sky light={sky} stars={!sky} /></div>
             <div className="lp-layer is-clouds"><span /><span /><span /></div>
             <div className="lp-layer is-building">
               <Building />
@@ -107,6 +110,7 @@ export function Landing({ native = false }: { native?: boolean }) {
           {wishes.map(w => <span key={w.id} className="lp-wish" style={{ left: w.x, top: w.y }} />)}
         </div>
 
+        {!native && <PaperPlane onFly={() => setSky(nextSky("evening", sky))} />}
         <header className="lp-header">
           <div className="lp-brand"><Logo size={32}/>PETHS BULLETIN</div>
           <a href="/privacy"><Icon name="shield" size={17}/>Privacy</a>

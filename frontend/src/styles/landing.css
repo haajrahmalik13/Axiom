@@ -377,3 +377,14 @@
 @media (prefers-reduced-motion: reduce) {
   .lp *, .lp *::before, .lp *::after { animation: none !important; transition: none !important; }
 }
+
+.lp-hero > .bulletin-plane {
+  left: 46%; top: 9%; width: clamp(110px, 15vw, 245px);
+  transform: translateY(calc(var(--p) * -70svh));
+}
+@media (max-width: 760px) {
+  .lp-hero > .bulletin-plane { left: auto; right: 8%; top: 48%; width: clamp(96px, 23vw, 158px); }
+}
+@media (max-width: 760px) and (max-height: 714px) {
+  .lp-hero > .bulletin-plane { top: 55%; }
+}

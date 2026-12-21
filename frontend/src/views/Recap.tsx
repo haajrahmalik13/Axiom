@@ -1,3 +1,4 @@
+import { Sticker } from "../components/Sticker";
 import { useEffect, useMemo, useState } from "react";
 import type { FocusWeek, Item } from "../types";
 import { api } from "../api";
@@ -18,10 +19,11 @@ interface Props {
   onOpen: (id: string) => void;
   onSpace: (id: string) => void;
   onFocusPage: () => void;
+  onCalendar: (day: string) => void;
   progress: Progress;
 }
 
-export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, progress }: Props) {
+export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, onCalendar, progress }: Props) {
   const thisWeek = weekStart(today);
   const [start, setStart] = useState(thisWeek);
   const [focus, setFocus] = useState<FocusWeek | null>(null);
@@ -38,7 +40,9 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
   const maxMinutes = Math.max(1, ...recap.days.map((d) => d.minutes));
   const due = recap.met.length + recap.missed.length;
   const stillOpen = [...recap.missed, ...recap.ahead];
-  const weekXp = recap.finished.length * XP.task + recap.focusMinutes * XP.focusMinute + recap.focusDays * XP.focusDay;
+  const taskPoints = recap.finished.length * XP.task;
+  const focusPoints = recap.focusMinutes * XP.focusMinute + recap.focusDays * XP.focusDay;
+  const weekXp = taskPoints + focusPoints;
   const xpShown = useCountUp(weekXp);
   const finishedShown = useCountUp(recap.finished.length, 700);
   const minutesShown = useCountUp(recap.focusMinutes, 900);
@@ -47,8 +51,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
     <div className="view recap">
       <header className="view-head compact recap-head">
         <div>
-          <div className="stamp">WEEKLY RECAP</div>
-          <h1 className="display">{recap.isCurrent ? "Your week" : start === addDays(thisWeek, -7) ? "Last week" : `Week of ${shortDate(start)}`}</h1>
+          <h1 className="display"><Sticker page="recap" />{recap.isCurrent ? "Your week" : start === addDays(thisWeek, -7) ? "Last week" : `Week of ${shortDate(start)}`}</h1>
         </div>
         <div className="week-nav" role="group" aria-label="Choose a week">
           <button className="icon-btn" onClick={() => setStart(addDays(start, -7))} title="Week before"><Icon name="chevron" size={16} className="turn-left" /></button>
@@ -62,11 +65,11 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
         <div className="rh-score">
           <small>{recap.isCurrent ? "XP this week" : "XP that week"}</small>
           <b>{xpShown.toLocaleString()}</b>
-          <span className="rh-sub">{weekXp ? "Every task and focus minute counts." : "Tick something off to get on the board."}</span>
+          <span className="rh-sub">Tasks +{taskPoints} · Focus +{focusPoints}</span>
         </div>
         <div className="rh-side">
           <div className="player-ring" style={{ "--pct": Math.round(progress.into / progress.size * 100) } as React.CSSProperties}><b>{progress.level}</b></div>
-          <div><small>Level {progress.level}</small><b>{progress.title}</b><span>{progress.size - progress.into} XP to go</span></div>
+          <div><small title={`${progress.xp.toLocaleString()} XP this school year`}>Level {progress.level}</small><b>{progress.title}</b><span>{progress.size - progress.into} XP to go</span></div>
           <div className={progress.streak ? "rh-streak is-lit" : "rh-streak"}><Icon name="flame" size={22} /><b>{progress.streak}</b><span>day streak</span></div>
         </div>
       </section>
@@ -96,20 +99,21 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
 
       <section className={cx("recap-week", recap.isCurrent && !recap.focusMinutes && !recap.finished.length && "is-empty")} aria-label="Day by day">
         {recap.days.map((d) => (
-          <div key={d.date} className={cx("rw-day", d.isToday && "is-today", d.isFuture && "is-future")}
-            title={`${d.minutes} min focus · ${d.done} done`}>
+          <button key={d.date} onClick={() => onCalendar(d.date)} className={cx("rw-day", d.isToday && "is-today", d.isFuture && "is-future")}
+            title="Open in calendar"
+            aria-label={`Open ${shortDate(d.date)} in calendar · ${d.minutes} min focus · ${d.done} done`}>
             <b>{fromISO(d.date).toLocaleDateString("en-US", { weekday: "short" })}</b>
-            <div className="rw-stamp">
+            <span className="rw-stamp">
               <svg viewBox="0 0 48 48" fill="none" strokeWidth="3.5" aria-hidden="true">
                 <circle cx="24" cy="24" r="21" stroke="var(--line-2)" />
                 {d.minutes > 0 && <circle cx="24" cy="24" r="21" stroke="var(--iris)" strokeLinecap="round"
                   pathLength="100" strokeDasharray={`${100*d.minutes/maxMinutes} 100`} transform="rotate(-90 24 24)" />}
               </svg>
               <span className="mono">{fromISO(d.date).getDate()}</span>
-            </div>
+            </span>
             <span className="rw-min mono">{d.minutes ? `${d.minutes}m` : "–"}</span>
             <span className="rw-done">{d.done > 0 && <><Icon name="check" size={13} />{d.done}</>}</span>
-          </div>
+          </button>
         ))}
         {recap.isCurrent && !recap.focusMinutes && !recap.finished.length && (
           <div className="rw-empty">

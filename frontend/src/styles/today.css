@@ -247,7 +247,7 @@
 .day-recent h3, .day-plan .next-days h3 {font-size:21px;letter-spacing:-.035em;}
 .day-tools { gap:19px; padding-top:6px; }
 .day-tools .at-school {
-  position:relative; z-index:0; margin:0 5px 9px; padding:28px 23px 23px; color:#372333;
+  position:relative; z-index:0; margin:10px 5px 9px; padding:32px 23px 23px; color:#372333;
   background:linear-gradient(115deg,#fff2c6,#ffdc97); border:0; border-radius:4px 5px 20px 4px;
   box-shadow:0 10px 22px #09081559, inset 0 1px #fff5d9; transform:rotate(1.3deg);
 }
@@ -255,8 +255,8 @@
   position:absolute; content:""; inset:0; border-radius:inherit; pointer-events:none;
   background:repeating-linear-gradient(transparent 0 26px,#b55c4615 26px 27px);
 }
-.at-school::after {
-  content:""; position:absolute; width:25px; height:23px; top:-11px; left:calc(50% - 12px); border-radius:50%;
+.note-pin::before {
+  content:""; position:absolute; width:25px; height:23px; top:10px; left:10px; border-radius:50%;
   background:radial-gradient(circle at 35% 21%,#fff8d9 2%,#ff9577 13%,#f54a49 39%,#ad2739 70%,#6b1734 93%);
   box-shadow:0 3px #7f2933,2px 7px 4px #73223875,6px 10px 8px #4f204146;
 }
@@ -311,4 +311,42 @@
   .day-agenda {padding:0;}
   .day-agenda .week-strip button { gap:4px; }
   .day-agenda .week-strip b {line-height:34px;}
+}
+
+/* The cord hangs from the top of the scene, clear of the plane on narrow screens. */
+.campus-light {
+  position: absolute; right: 5%; top: 0; width: clamp(46px,4cqw,70px);
+  z-index: 1; padding: 0 4px; filter: drop-shadow(1px 2px 3px #22123e8c);
+}
+.campus-light svg { display: block; width: 100%; transform-origin: top; }
+.campus-light[aria-pressed=true] { filter: drop-shadow(0 7px 12px #ffcf57); }
+@container bulletin (max-width:739px) {
+  .campus-light { right: 24%; width: 44px; }
+  .day-intro .day-date { max-width: 66%; text-align: left; }
+}
+.note-pin {
+  position: absolute; top: -20px; left: calc(50% - 22px); min-height: 44px;
+  border-radius: 15px; font-weight: 800; font-size: 12px; color: #623045;
+  padding: 15px 0 0 43px;
+}
+.note-pin span { display: block; padding: 6px 0 3px; }
+.note-pin:hover span { text-decoration: underline; }
+.day-tools .at-school.on-reverse { background: #baf5de; transform: rotate(-1deg); }
+.note-bells ol { padding: 0; margin: 8px 0 0; }
+.note-bells li {
+  display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+  font-size: 13px; font-weight: 600; padding: 9px 0; border-top: 1px solid #35344922;
+}
+.note-bells li[aria-current] {
+  background: #145d51; color: white; border-radius: 6px; padding-inline: 7px; margin-inline: -7px;
+}
+.app .at-school button:focus-visible { outline-color: #5b3161; }
+@media (prefers-reduced-motion:no-preference) {
+  .campus-light:hover svg { transform: rotate(8deg); }
+  .campus-light:active svg { transform: scaleY(1.15); }
+  .campus-light svg, .note-pin::before { transition: transform .22s var(--spring); }
+  .note-pin:hover::before { transform: translateY(-2px) scale(1.12); }
+  .at-school { transition: transform .33s var(--spring); }
+  .note-bells, .at-school-head { animation: turn-paper .36s var(--ease); }
+  @keyframes turn-paper { from { transform: perspective(460px) rotateX(-27deg); opacity: .3; } }
 }
