@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Icon } from "../components/Icon";
+import { Icon, type IconName } from "../components/Icon";
 import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO } from "../lib/time";
 import {
@@ -19,6 +19,17 @@ function useMinutes() {
   return now;
 }
 
+type Tab = "Bells" | "Contact" | "Guidance" | "Library" | "Dates" | "Council" | "Staff";
+const TABS: [Tab, string, IconName, string][] = [
+  ["Bells", "Bells", "clock", "#5ac8ff"],
+  ["Contact", "Contact", "bell", "#ff8a3d"],
+  ["Guidance", "Guidance", "heart", "#ff4f86"],
+  ["Library", "Library", "book", "#3ee6a4"],
+  ["Dates", "Days off", "calendar", "#ffc23d"],
+  ["Council", "Council", "spaces", "#a77bff"],
+  ["Staff", "Staff", "person", "#7be0ff"],
+];
+
 export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void }) {
   const minutes = useMinutes();
   const schoolToday = isSchoolDay(today);
@@ -26,8 +37,12 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
   const off = offOn(today);
   const back = schoolToday ? null : nextSchoolDay(today);
   const dayOff = nextDayOff(today);
+  const [tab, setTab] = useState<Tab>("Bells");
+  const color = TABS.find((t) => t[0] === tab)![3];
   const libraryOpen = schoolToday && minutes >= LIBRARY.open && minutes < LIBRARY.close;
 
+  const current = schoolToday && bell.now !== null ? BELLS[bell.now] : null;
+  const through = current ? Math.round(((minutes - current.start) / (current.end - current.start)) * 100) : null;
   let status: { big: string; small: string };
   if (!schoolToday) {
     status = { big: off ? off.name : "No school today", small: back ? `Back ${daysBetween(today, back) === 1 ? "tomorrow" : short(back)}` : "" };
@@ -47,20 +62,12 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
         <span className="voice-eyebrow"><Icon name="building" size={15} />School info</span>
         <h1 className="display">{SCHOOL.name}</h1>
         <p>{SCHOOL.address} · {SCHOOL.grades}</p>
-        <div className="si-actions">
-          <button className="btn" onClick={onMap}><Icon name="map" size={15} />School map</button>
-          {["Contact", "Guidance", "Library", "Dates", "Council", "Staff"].map(label =>
-            <button key={label} className="si-jump" onClick={() => {
-              const section = document.getElementById("si-" + label);
-              section?.focus({ preventScroll: true });
-              section?.scrollIntoView({ block: "start" });
-            }}>{label}</button>
-          )}
-        </div>
+        <button className="btn si-mapbtn" onClick={onMap}><Icon name="map" size={15} />School map</button>
       </header>
 
       <div className="si-now">
-        <div><span>Right now</span><b>{status.big}</b><small>{status.small}</small></div>
+        <div><span>Right now</span><b>{status.big}</b><small>{status.small}</small>
+          {through !== null && <i className="si-through" style={{ "--pct": `${through}%` } as React.CSSProperties} aria-label={`${through}% through`} />}</div>
         <div><span>Library</span><b>{libraryOpen ? "Open" : "Closed"}</b><small>{LIBRARY.hours}</small></div>
         {dayOff && <div>
           <span>Next day off</span>
@@ -69,8 +76,16 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
         </div>}
       </div>
 
-      <div className="si-cols">
-        <section className="si-card">
+      <nav className="si-tiles" aria-label="School info sections">
+        {TABS.map(([id, label, icon, c]) => (
+          <button key={id} aria-pressed={tab === id} onClick={() => setTab(id)} style={{ "--c": c } as React.CSSProperties}>
+            <span><Icon name={icon} size={22} /></span>{label}
+          </button>
+        ))}
+      </nav>
+
+      <div className="si-panel" style={{ "--c": color } as React.CSSProperties}>
+        {tab === "Bells" && <section className="si-card">
           <h2><Icon name="clock" size={17} />Bell schedule</h2>
           <ol className="si-bells">
             {BELLS.map((b, i) => (
@@ -81,9 +96,9 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
               </li>
             ))}
           </ol>
-        </section>
+        </section>}
 
-        <section id="si-Contact" tabIndex={-1} className="si-card">
+        {tab === "Contact" && <section id="si-Contact" tabIndex={-1} className="si-card">
           <h2><Icon name="bell" size={17} />Contact</h2>
           <dl className="si-facts">
             <div><dt>Main office</dt><dd><a href={tel(SCHOOL.phones[0])}>{SCHOOL.phones[0]}</a> or <a href={tel(SCHOOL.phones[1])}>{SCHOOL.phones[1]}</a></dd></div>
@@ -92,18 +107,18 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
             <div><dt>Principal</dt><dd>{SCHOOL.principal}</dd></div>
             <div><dt>Vice-principals</dt><dd>{SCHOOL.vicePrincipals.join(", ")}</dd></div>
           </dl>
-        </section>
+        </section>}
 
-        <Guidance />
+        {tab === "Guidance" && <Guidance />}
 
-        <section id="si-Library" tabIndex={-1} className="si-card">
+        {tab === "Library" && <section id="si-Library" tabIndex={-1} className="si-card">
           <h2><Icon name="book" size={17} />Library</h2>
           <p className="si-people">{LIBRARY.staff.map(([n, r]) => <span key={n}><b>{n}</b> {r}</span>)}</p>
           <ul className="si-list">{LIBRARY.facts.map((f) => <li key={f}>{f}</li>)}</ul>
           <p className="si-note">Library Google Classroom code: <b className="mono">{LIBRARY.classroom}</b></p>
-        </section>
+        </section>}
 
-        <section id="si-Dates" tabIndex={-1} className="si-card">
+        {tab === "Dates" && <section id="si-Dates" tabIndex={-1} className="si-card">
           <h2><Icon name="calendar" size={17} />School year 2026–27</h2>
           <ol className="si-dates">
             {DATES.map((d) => {
@@ -117,19 +132,18 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
             })}
           </ol>
           <p className="si-note">From the YRDSB calendar for secondary schools. No school on PA days, holidays and breaks.</p>
-        </section>
+        </section>}
 
-        <section id="si-Council" tabIndex={-1} className="si-card">
+        {tab === "Council" && <section id="si-Council" tabIndex={-1} className="si-card">
           <h2><Icon name="spaces" size={17} />School council</h2>
           <p>{COUNCIL.about}</p>
           <ul className="si-chips">
             {COUNCIL.meetings.map((m) => <li key={m} className={cx(m < today && "is-past")}>{short(m)}</li>)}
           </ul>
           <p className="si-note">Want to get involved? Email <a href={`mailto:${COUNCIL.email}`}>{COUNCIL.email}</a>.</p>
-        </section>
+        </section>}
+        {tab === "Staff" && <Staff />}
       </div>
-
-      <Staff />
 
       <p className="voice-fine">
         Based on PETHS and YRDSB information from December 2026. School announcements take priority.

@@ -268,3 +268,50 @@
   .si-bells li { padding-inline: 6px; }
   .si-bells .mono { font-size: 13px; }
 }
+
+/* Tiles that switch sections, one thing at a time. */
+.si-mapbtn { margin-top: 14px; display: inline-flex; align-items: center; gap: 7px; }
+.si-tiles { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; margin: 0 0 18px; }
+.si-tiles button {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 14px 6px 12px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-2);
+  background: color-mix(in srgb, var(--c) 9%, #1a1628);
+  border: 1px solid color-mix(in srgb, var(--c) 22%, transparent);
+  transition: transform .2s var(--spring), background .2s, box-shadow .2s;
+}
+.si-tiles button span {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 18%, transparent);
+}
+.si-tiles button:hover { transform: translateY(-3px); color: #fff; }
+.si-tiles button[aria-pressed="true"] {
+  color: #fff;
+  background: linear-gradient(170deg, color-mix(in srgb, var(--c) 34%, #1a1628), #1a1628);
+  border-color: var(--c);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--c) 30%, transparent);
+}
+.si-tiles button[aria-pressed="true"] span { background: var(--c); color: #160f24; }
+.si-tiles button:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.si-panel { display: block; }
+.si-panel > .si-card, .si-panel > .si-staff { border-color: color-mix(in srgb, var(--c) 40%, transparent); border-top: 4px solid var(--c); }
+.si-panel .si-card h2 svg { color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+.si-panel .si-bells li.is-now { box-shadow: inset 4px 0 var(--c); }
+.si-through { display: block; height: 8px; margin-top: 8px; border-radius: 99px; background: linear-gradient(90deg, #3ee6a4 var(--pct), rgba(255, 255, 255, .1) 0); }
+@media (max-width: 860px) {
+  .si-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 520px) {
+  .si-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .si-tiles button span { width: 38px; height: 38px; }
+}

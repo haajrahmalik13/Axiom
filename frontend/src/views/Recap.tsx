@@ -7,6 +7,9 @@ import { buildRecap, nextWeek, weekStart, type Recap as RecapData } from "../lib
 import { duration } from "../lib/dayview";
 import { presentTitle } from "../lib/present";
 import { addDays, dayName, fromISO, shortDate } from "../lib/time";
+import { XP, type Progress } from "../lib/xp";
+import { useCountUp } from "../lib/countUp";
+import "../styles/game.css";
 
 interface Props {
   items: Item[];
@@ -15,9 +18,10 @@ interface Props {
   onOpen: (id: string) => void;
   onSpace: (id: string) => void;
   onFocusPage: () => void;
+  progress: Progress;
 }
 
-export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }: Props) {
+export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, progress }: Props) {
   const thisWeek = weekStart(today);
   const [start, setStart] = useState(thisWeek);
   const [focus, setFocus] = useState<FocusWeek | null>(null);
@@ -34,6 +38,10 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
   const maxMinutes = Math.max(1, ...recap.days.map((d) => d.minutes));
   const due = recap.met.length + recap.missed.length;
   const stillOpen = [...recap.missed, ...recap.ahead];
+  const weekXp = recap.finished.length * XP.task + recap.focusMinutes * XP.focusMinute + recap.focusDays * XP.focusDay;
+  const xpShown = useCountUp(weekXp);
+  const finishedShown = useCountUp(recap.finished.length, 700);
+  const minutesShown = useCountUp(recap.focusMinutes, 900);
 
   return (
     <div className="view recap">
@@ -50,15 +58,28 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
       </header>
 
 
+      <section className="recap-hero" aria-label="Week score">
+        <div className="rh-score">
+          <small>{recap.isCurrent ? "XP this week" : "XP that week"}</small>
+          <b>{xpShown.toLocaleString()}</b>
+          <span className="rh-sub">{weekXp ? "Every task and focus minute counts." : "Tick something off to get on the board."}</span>
+        </div>
+        <div className="rh-side">
+          <div className="player-ring" style={{ "--pct": Math.round(progress.into / progress.size * 100) } as React.CSSProperties}><b>{progress.level}</b></div>
+          <div><small>Level {progress.level}</small><b>{progress.title}</b><span>{progress.size - progress.into} XP to go</span></div>
+          <div className={progress.streak ? "rh-streak is-lit" : "rh-streak"}><Icon name="flame" size={22} /><b>{progress.streak}</b><span>day streak</span></div>
+        </div>
+      </section>
+
       <div className="recap-stats" aria-live="polite">
         <div className="recap-stat">
           <Icon name="check" size={18} />
-          <b className="mono">{recap.finished.length}</b>
+          <b className="mono">{finishedShown}</b>
           <span>Finished</span>
         </div>
         <div className="recap-stat is-iris">
           <Icon name="timer" size={18} />
-          <b className="mono">{duration(recap.focusMinutes)}</b>
+          <b className="mono">{duration(minutesShown)}</b>
           <span>Focus time</span>
         </div>
         <div className={cx("recap-stat", recap.missed.length ? "is-rose" : "is-jade")}>
@@ -69,7 +90,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
         <div className="recap-stat is-amber">
           <Icon name="award" size={18} />
           <b className="mono">{focus?.streak ?? 0}<small>{(focus?.streak ?? 0) === 1 ? " day" : " days"}</small></b>
-          <span>Streak · Best {focus?.best_streak ?? 0}</span>
+          <span>Focus streak · Best {focus?.best_streak ?? 0}</span>
         </div>
       </div>
 
@@ -97,6 +118,19 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
           </div>
         )}
         <p className="rw-legend"><span className="rw-key is-bar" />Focus minutes <span className="rw-key is-dot" />Finished</p>
+      </section>
+
+      <section className="recap-badges" aria-label="Badges">
+        <h3 className="group-label">Badges · {progress.badges.filter((b) => b.earned).length}/{progress.badges.length}</h3>
+        <div className="rb-shelf">
+          {progress.badges.map((b) => (
+            <div key={b.id} className={b.earned ? "rb is-earned" : "rb"}>
+              <span className={b.earned ? "badge is-earned" : "badge"}><Icon name={b.icon} size={20} /></span>
+              <b>{b.name}</b>
+              <small>{b.earned ? "Unlocked" : b.goal}</small>
+            </div>
+          ))}
+        </div>
       </section>
 
       {recap.missed.length > 0 && <p className="recap-buddy" aria-live="polite">{axiLine(recap)}</p>}

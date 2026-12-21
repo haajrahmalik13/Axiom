@@ -9,6 +9,7 @@ import { Icon } from "../components/Icon";
 import { cx } from "../components/ui";
 import { PRESETS, clock, customPlan, fresh, fromDigits, planOf, rememberCustom, remaining, running, spoken, type Timer } from "../lib/focus";
 import { IceMelt } from "../components/IceMelt";
+import { focusXp } from "../lib/xp";
 import { daySlots } from "../lib/day";
 import { ideasFor } from "../lib/dayview";
 import { presentTitle } from "../lib/present";
@@ -251,6 +252,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
   const fill = 1 - left / timer.length;
   // The ice melts through a focus round and freezes back over the break.
   const melt = timer.phase === "focus" ? fill : 1 - fill;
+  const prize = focusXp(Math.round(timer.length / 60), !stats?.today_sessions);
 
   return (
     <div className="view focus-v">
@@ -258,6 +260,9 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
         <div className="focus-left">
         <section className={cx("focus-stage", `phase-${timer.phase}`, isRunning && "is-running")}>
           {chosen && chosenTitle && <button className="focus-target" onClick={() => onOpen(chosen.id)}>{chosenTitle}</button>}
+          {timer.phase === "focus" && <span className="focus-prize" title="What you earn when the ice is gone">
+            <Icon name="sparkle" size={15} />Melt it: <b>+{prize} XP</b>
+          </span>}
           <div className="focus-ice">
             <IceMelt melt={melt} dripping={isRunning && timer.phase === "focus"} />
           </div>

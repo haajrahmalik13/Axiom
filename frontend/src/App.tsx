@@ -472,7 +472,7 @@ export default function App() {
         </Suspense>}
         {view === "voice" && <Voice today={today} />}
         {view === "school" && <SchoolInfo today={today} onMap={() => navigate("map")} />}
-        {view === "recap" && <Recap {...shared} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
+        {view === "recap" && <Recap {...shared} progress={prog} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={showCalendar} onDirections={showMap} onAdd={setComposer} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>

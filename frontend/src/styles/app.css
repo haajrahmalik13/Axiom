@@ -967,6 +967,8 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 .ice.is-dripping .ice-ripple { animation: ice-ripple 2.6s ease-out infinite; }
 .ice-ripple { opacity: 0; transform-box: fill-box; transform-origin: center; }
 @keyframes ice-drip { 0% { opacity: 0; transform: translateY(-4px); } 15% { opacity: 0.95; } 70% { opacity: 0.9; transform: translateY(10px); } 100% { opacity: 0; transform: translateY(22px); } }
+.ice-glint { transform-box: fill-box; transform-origin: center; animation: ice-glint 4.5s ease-in-out infinite; }
+@keyframes ice-glint { 0%, 100% { opacity: .35; transform: scale(.7); } 50% { opacity: 1; transform: scale(1.15); } }
 @keyframes ice-ripple { 0% { opacity: 0.7; transform: scale(0.4); } 100% { opacity: 0; transform: scale(1.25); } }
 .focus-center { display: grid; justify-items: center; gap: 6px; position: relative; }
 .focus-clock-btn { border-radius: 16px; padding: 0 12px; cursor: text; transition: background 0.2s; }
@@ -1055,7 +1057,7 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 @media (max-width: 1100px) {
   .focus-side { position: static; }
 }
-@media (prefers-reduced-motion: reduce) { .focus-stage.is-running .focus-clock, .ice .drop, .ice .ice-ripple { animation: none !important; } .ice polygon, .ice ellipse, .ice path { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .focus-stage.is-running .focus-clock, .ice .drop, .ice .ice-ripple, .ice .ice-glint { animation: none !important; } .ice polygon, .ice ellipse, .ice path { transition: none; } }
 
 .next-days { order: 6; display: grid; margin-top: 10px; }
 .next-days h3 { font-size: 18px; margin-bottom: 10px; }
