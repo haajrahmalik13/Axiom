@@ -1,4 +1,5 @@
 import { Sticker } from "../components/Sticker";
+import { LOCAL } from "../lib/mode";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Item, TaskInput } from "../types";
 import { api, type AIStatus } from "../api";
@@ -186,7 +187,7 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
             );
           })}
           {!classes.length && (
-            <p className="study-empty">Sync Classroom to add your classes.</p>
+            <p className="study-empty">{LOCAL ? "Add flashcards to start a deck for each class." : "Sync Classroom to add your classes."}</p>
           )}
         </nav>}
 

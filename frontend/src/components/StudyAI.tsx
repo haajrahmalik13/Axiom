@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LOCAL } from "../lib/mode";
 import type { Item } from "../types";
 import { api, type AIStatus } from "../api";
 import { nextExamples, remix } from "../lib/quickPractice";
@@ -44,7 +45,7 @@ function Waiting({ children }: { children: React.ReactNode }) {
 
 function Problem({ status, onRetry }: { status: Status<unknown>; onRetry: () => void }) {
   if (status.state === "off") {
-    return <p className="ai-problem" role="alert">Claude isn’t connected. Check Claude AI in Account &amp; privacy. You can still practise with your notes and saved cards.</p>;
+    return <p className="ai-problem" role="alert">{LOCAL ? "Claude help comes with the school version of PETHS Bulletin." : <>Claude isn’t connected. Check Claude AI in Account &amp; privacy.</>} You can still practise with your notes and saved cards.</p>;
   }
   if (status.state === "error") {
     return <p className="ai-problem" role="alert">{status.message} <button className="text-btn" onClick={onRetry}>Try again</button></p>;

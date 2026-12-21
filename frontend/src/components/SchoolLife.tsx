@@ -1,4 +1,5 @@
 import { BELLS, bellNow, isSchoolDay } from "../lib/schoolInfo";
+import { LOCAL } from "../lib/mode";
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Icon, type IconName } from "./Icon";
@@ -100,7 +101,7 @@ export function AtSchool({ list, today, minutes, dates, onOpen, onAll, onCalenda
       </div> : <>
         <div className="at-school-head">
           <h3>On campus</h3>
-          <button className="text-btn" onClick={onAll}>All news <Icon name="arrow" size={13} /></button>
+          {!LOCAL && <button className="text-btn" onClick={onAll}>All news <Icon name="arrow" size={13} /></button>}
         </div>
         {days.map((date) => (
           <div key={date} className="at-school-day">

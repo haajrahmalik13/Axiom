@@ -2,6 +2,9 @@ import type { GoogleCalendarResult } from "./lib/gcal";
 import type { Card, StudyDay } from "./lib/study";
 import type { ClubList, SchoolEvents } from "./lib/trudeau";
 import type { Attachment, CardDraft, ExplainResult, FoundResult, QuizResult, SolveResult } from "./lib/studyAI";
+import { LOCAL } from "./lib/mode";
+import { createLocalServer } from "./lib/localServer";
+import { todayISO } from "./lib/time";
 import type { FocusSummary, Item, MyData, Proposal, ReconcileAction, Status, StudyBlock, SyncResult, TaskInput, FocusWeek, FocusSessionLog } from "./types";
 
 /** Requests go to /api/*, which Vite forwards to the FastAPI server. */
@@ -22,7 +25,12 @@ export interface AIStatus {
 }
 export interface AuthStatus { signed_in: boolean; google_connected: boolean; gmail?: boolean; user?: Account }
 
+/** The no-sign-in version answers from this browser's storage instead of the server. */
+const local = LOCAL ? createLocalServer(localStorage, todayISO) : null;
+export const eraseThisDevice = () => local?.erase();
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (local) return local.handle(path, init) as Promise<T>;
   let response: Response;
   try {
     response = await fetch(BASE + path, {
@@ -136,6 +144,7 @@ function voicePost(text: string, kind: VoiceKind, day: string, audience: VoiceAu
 }
 
 async function checkedPost(path: string, payload: object): Promise<{ id: string }> {
+  if (local) return local.handle(path, { method: "POST", body: JSON.stringify(payload) }) as Promise<{ id: string }>;
   let response: Response;
   try {
     response = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });

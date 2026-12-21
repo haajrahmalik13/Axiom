@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { LOCAL } from "../lib/mode";
 import type { Item } from "../types";
 import { Icon, type IconName } from "./Icon";
 import { SourceGlyph, WhenChip, cx } from "./ui";
@@ -65,10 +66,10 @@ export function CommandPalette({ open, items, today, connected, onClose, onDirec
         kind: "command", id: "add", label: "Add a to-do or event", hint: "Your own plans, on your timeline (n)",
         icon: "plus", run: onAdd,
       },
-      {
-        kind: "command", id: "sign-out", label: "Sign out", hint: "Leave PETHS Bulletin on this device",
-        icon: "person", run: onSignOut,
-      },
+      ...(LOCAL ? [] : [{
+        kind: "command" as const, id: "sign-out", label: "Sign out", hint: "Leave PETHS Bulletin on this device",
+        icon: "person" as IconName, run: onSignOut,
+      }]),
     ];
     const matchingCommands = commands.filter((c) =>
       c.kind === "command" && words.every((w) => c.label.toLowerCase().includes(w)));

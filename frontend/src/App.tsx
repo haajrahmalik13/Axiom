@@ -176,6 +176,7 @@ export default function App() {
   }, []);
 
   const navigate = useCallback((next: View, space: string | null = null) => {
+    if (!VIEWS.some((v) => v.id === next)) next = "today"; // hidden in the no-sign-in version
     setCalendarDate(undefined);
     setStudyCourse(undefined);
     setMapTarget(undefined);

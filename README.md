@@ -109,6 +109,22 @@ The initial position uses the first geographic vertex and wall angle of York Reg
 
 The blue ring shows reported horizontal uncertainty. It cannot account for errors in the plan. Choose the floor manually. Optional **Adjust map alignment** lets you mark the main entrance and then the west entrance in one map visit. Alternatively, set `VITE_SCHOOL_ENTRANCES` in `frontend/.env.local` to four comma-separated decimal degrees in the order `mainLatitude,mainLongitude,westLatitude,westLongitude` using surveyed public entrances and restart Vite. This public configuration changes map alignment only. The school check always uses the building outline.
 
+## The no-sign-in version
+
+This version needs no server, no Google account and no school or board approval. It opens straight into the app.
+
+```bash
+cd frontend
+npm run dev:web     # try it at http://localhost:5175
+npm run build:web   # static files in frontend/dist-web
+```
+
+What works: Today, Calendar, the school map, School info (bells, days off), Study Hub flashcards and practice, Focus, XP, quests and Recap. Students add their own to-dos and events. Everything is saved in that browser only (`localStorage`, see `frontend/src/lib/localServer.ts`). **Erase this device's data** in the sidebar deletes all of it.
+
+What it leaves out: the Inbox, Updates, Classes & clubs, Student Voice and Claude. These need Classroom, Gmail or a shared server. The school calendar and the club list also need the server, so those screens say so.
+
+`dist-web` is plain static files. To host them, send every path (for example `/calendar`) to `index.html`. Clearing site data in the browser erases a student's work, and nothing is backed up.
+
 ## Connect Google (one-time setup)
 
 PETHS Bulletin reads Classroom and Gmail through Google's APIs, which needs a Google

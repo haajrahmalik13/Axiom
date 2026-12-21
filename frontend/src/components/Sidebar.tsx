@@ -1,6 +1,7 @@
 import { Sticker } from "./Sticker";
 import { useEffect, useRef, useState } from "react";
-import { LOGIN_URL, type Account } from "../api";
+import { LOGIN_URL, eraseThisDevice, type Account } from "../api";
+import { LOCAL } from "../lib/mode";
 import { VIEWS, pathFor, type NavGroup, type View } from "../lib/routes";
 import { conciseCourse } from "../lib/present";
 import { KIND_INFO, type Space } from "../lib/spaces";
@@ -40,6 +41,14 @@ interface Props {
   onSpace: (id: string | null) => void;
   onSync: () => void;
   onSearch: () => void;
+}
+
+/** The no-sign-in version keeps everything in this browser, so erasing is the student's "delete my account". */
+function eraseAll() {
+  if (!window.confirm("Erase your to-dos, flashcards and focus history from this device? This can't be undone.")) return;
+  eraseThisDevice();
+  for (const key of Object.keys(localStorage)) if (key.startsWith("axiom:")) localStorage.removeItem(key);
+  window.location.assign("/");
 }
 
 export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, onAccount, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
@@ -131,6 +140,16 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
               <button className="account-out" onClick={onSignOut} title="Sign out">Sign out</button>
             </div>
           )}
+          {LOCAL ? <>
+            <p className="source-status is-local" title="Nothing you add leaves this device">
+              <span className="status-dot" />
+              <span>Saved on this device</span>
+            </p>
+            <button className="sync-btn" onClick={eraseAll}>
+              <Icon name="x" size={14} />
+              <span>Erase this device's data</span>
+            </button>
+          </> : <>
           {!connected && (
             <a className="source-status is-off" href={LOGIN_URL}>
               <span className="status-dot" />
@@ -142,6 +161,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             <span>{syncing ? "Syncing…" : "Sync now"}</span>
             {lastSynced && !syncing && <span className="mono muted">{syncedAgo(lastSynced, now)}</span>}
           </button>
+          </>}
         </div>
       </nav>
 
@@ -169,7 +189,8 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
               <Sticker page={v.id} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
             </button>
           ))}
-          {connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>
+          {LOCAL ? <button onClick={eraseAll}><Icon name="x" />Erase this device's data</button>
+            : connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>
             : <a href={LOGIN_URL}><Icon name="sync" />Reconnect Google</a>}
           {account && <button onClick={onAccount}><Icon name="shield" />Account & privacy</button>}
           {account && <button onClick={onSignOut}><Icon name="person" />Sign out</button>}

@@ -200,6 +200,8 @@ kbd {
   text-decoration: none;
 }
 .source-status.is-off { color: var(--amber); }
+.source-status.is-local { margin: 0; }
+.source-status.is-local .status-dot { background: var(--jade); box-shadow: 0 0 0 3px var(--jade-soft); }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--amber); }
 .status-dot.is-on { background: var(--jade); box-shadow: 0 0 0 3px var(--jade-soft); }
 .sync-btn {

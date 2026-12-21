@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { LOCAL } from "../lib/mode";
 import { createPortal } from "react-dom";
 import { api } from "../api";
 import { Icon, type IconName } from "./Icon";
@@ -125,7 +126,7 @@ const weekday = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString(
 
 function Status({ load, what }: { load: Load<unknown>; what: string }) {
   if (load.state === "loading") return <p className="tr-quiet"><span className="tr-spinner" aria-hidden="true" />Reading {what}…</p>;
-  if (load.state === "error") return <p className="tr-quiet">{load.message}. Try again later.</p>;
+  if (load.state === "error") return <p className="tr-quiet">{load.message}.{LOCAL ? "" : " Try again later."}</p>;
   return null;
 }
 

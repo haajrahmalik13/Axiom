@@ -10,6 +10,7 @@ credentials.json
 database/*.db
 node_modules/
 frontend/dist/
+frontend/dist-web/
 database/secret.key
 database/ai-paused
 output/

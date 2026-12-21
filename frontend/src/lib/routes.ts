@@ -1,11 +1,12 @@
 import type { IconName } from "../components/Icon";
+import { LOCAL } from "./mode";
 
 export type View = "today" | "inbox" | "spaces" | "calendar" | "map" | "focus" | "recap" | "horizon" | "reconcile" | "study" | "voice" | "school";
 
 export type NavGroup = "Home" | "School" | "Study";
 
 /** In sidebar order: three short groups, so nothing feels like a wall of links. */
-export const VIEWS: { id: View; label: string; short?: string; icon: IconName; key: string; blurb: string; group: NavGroup }[] = [
+const ALL_VIEWS: { id: View; label: string; short?: string; icon: IconName; key: string; blurb: string; group: NavGroup }[] = [
   { id: "today", label: "Today", icon: "today", key: "1", blurb: "What needs you now", group: "Home" },
   { id: "inbox", label: "Inbox", icon: "inbox", key: "2", blurb: "Everything PETHS Bulletin read", group: "Home" },
   { id: "calendar", label: "Calendar", icon: "calendar", key: "4", blurb: "Every date in one place: classes, school days off, exams and Google Calendar", group: "Home" },
@@ -19,6 +20,10 @@ export const VIEWS: { id: View; label: string; short?: string; icon: IconName; k
   { id: "focus", label: "Focus", icon: "timer", key: "5", blurb: "A study timer, your focus time and streak", group: "Study" },
   { id: "recap", label: "Recap", icon: "award", key: "6", blurb: "Your week: what you finished, focus time, streaks", group: "Study" },
 ];
+
+/** Read from Classroom and Gmail (classes come from there too), or shared through the server: not in the no-sign-in version. */
+const NEEDS_SERVER: View[] = ["inbox", "reconcile", "voice", "spaces"];
+export const VIEWS = LOCAL ? ALL_VIEWS.filter((v) => !NEEDS_SERVER.includes(v.id)) : ALL_VIEWS;
 
 export function viewFromPath(path: string): View {
   const name = path.replace(/^\/+|\/+$/g, "").split("/")[0];
