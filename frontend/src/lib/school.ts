@@ -80,6 +80,16 @@ for (const floor of [1, 2] as const) {
   east.forEach((id, i) => add(floor, id, "science", [787, 84 + i * 69, 67, 67], [765, 158 + i * 49], first ? "Science" : "Computer science"));
 }
 
+// Portables 1 to 3 stand in a row outside the north doors, beside the track.
+// A path runs along them from the doors by 149 and by 121.
+halls.push(
+  { floor: 1, from: [400, 50], to: [688, 50], name: "path by the portables" },
+  { floor: 1, from: [448, 50], to: [448, 166], name: "north doors by 149" },
+  { floor: 1, from: [688, 50], to: [688, 120], name: "north doors by 121" },
+);
+[[392, 84], [480, 100], [584, 100]].forEach(([x, w], i) =>
+  add(1, `Portable ${i + 1}`, "class", [x, 6, w, 38], [x + w / 2, 50], `P${i + 1}`, "portable", "portables"));
+
 add(1, "Main entrance", "entry", [505, 716, 190, 30], [600, 704], "front doors", "main doors");
 add(1, "West entrance", "entry", [56, 514, 143, 32], [217, 530], "west parking");
 add(1, "Music entrance", "entry", [214, 716, 172, 30], [300, 694]);

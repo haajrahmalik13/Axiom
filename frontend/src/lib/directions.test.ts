@@ -11,6 +11,9 @@ describe("school map", () => {
     expect(findPlace("Gym")).toBeUndefined();
     expect(searchPlaces("Gym").length).toBeGreaterThan(2);
     expect(findPlace("Room 999")).toBeUndefined();
+    expect(findPlace("P2")?.id).toBe("Portable 2");
+    expect(findPlace("portable 3")?.floor).toBe(1);
+    expect(routes(main, byId.get("Portable 1")!)[0].steps.some(s => /portables|north doors/.test(s.text))).toBe(true);
   });
 
   it("connects all mapped destinations by corridors and at most one flight", () => {
