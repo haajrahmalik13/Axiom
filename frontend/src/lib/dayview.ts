@@ -124,3 +124,17 @@ export function duration(minutes: number): string {
   const m = minutes % 60;
   return m ? `${h}h ${m}m` : `${h}h`;
 }
+
+/** Earliest timed event left today. Prefer a school post over a calendar
+ * copy at the same time so the student can open its details. */
+export function nextToday(slots: Slot[], meetings: Pick<CalendarEntry, "sort" | "title">[], now: number) {
+  let next: { minutes: number; title: string; item?: Slot["item"] } | undefined;
+  for (const { kind, minutes, done, item } of slots) {
+    if (done || kind !== "event" || minutes === null || minutes < now) continue;
+    if (!next || minutes < next.minutes) next = { minutes, title: item.title, item };
+  }
+  for (const { sort, title } of meetings) {
+    if (sort >= now && (!next || sort < next.minutes)) next = { minutes: sort, title };
+  }
+  return next;
+}

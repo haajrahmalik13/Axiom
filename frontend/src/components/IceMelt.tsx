@@ -1,95 +1,66 @@
-/**
- * Study until the ice melts. A block of ice, drawn in code, that melts in
- * step with the focus timer: it shrinks and slumps, its corners soften, a
- * puddle spreads underneath and drops fall while the timer runs. In a break
- * the ice freezes back, ready for the next round.
- *
- * `melt` is 0 (a fresh block) to 1 (all water). Everything is worked out from
- * it, so a paused timer, a reload or a closed laptop always shows the right
- * amount of ice. The light layering on the faces does the "3D".
- */
+import { useId } from "react";
+
+/** All geometry follows elapsed study time. Only the falling drops use CSS time. */
 export function IceMelt({ melt, dripping }: { melt: number; dripping: boolean }) {
+  const id = useId();
+  const paint = (name: string) => `url(#${id}-${name})`;
   const m = Math.min(1, Math.max(0, melt));
-  // Eased so the block keeps its shape for a while, then slumps faster near the end.
-  const e = m * m * (3 - 2 * m);
-  const cx = 150, ground = 214;
-  const a = 74 * (1 - 0.5 * e);           // half the width across the corners
-  const b = a * 0.5;                       // isometric depth
-  const h = Math.max(4, 104 * (1 - 0.92 * e) * (1 - 0.18 * m)); // height
-  const round = 5 + 22 * e;                // softer corners as it melts
-
-  const BF = [cx, ground], BL = [cx - a, ground - b], BR = [cx + a, ground - b];
-  const TF = [cx, ground - h], TL = [cx - a, ground - b - h], TR = [cx + a, ground - b - h], TB = [cx, ground - 2 * b - h];
-  const pts = (...p: number[][]) => p.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(" ");
-  const outline = pts(BL, BF, BR, TR, TB, TL);
-
-  const puddle = 44 + 92 * m;             // the puddle grows as the ice goes
-  const gone = m >= 0.995;
-
+  const slump = m * m * (3 - 2 * m);
+  const width = 1 - .46 * slump;
+  const height = 1 - .54 * m - .44 * slump;
+  const pool = .5 + .5 * Math.sqrt(m);
+  const edge = "M-81 -132 Q-83 -142 -68 -148 L-13 -173 Q0 -179 14 -173 L71 -145 Q82 -140 81 -126 L78 -47 Q78 -37 66 -32 L12 -4 Q0 2 -13 -4 L-70 -32 Q-80 -38 -80 -50Z";
   return (
-    <svg className={`ice${dripping && !gone ? " is-dripping" : ""}`} viewBox="0 0 300 300" aria-hidden="true">
+    <svg viewBox="0 0 300 300" className={dripping && m < .96 ? "ice is-dripping" : "ice"} aria-hidden="true">
       <defs>
-        <linearGradient id="ice-left" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#CFEFFF" stopOpacity="0.95" />
-          <stop offset="1" stopColor="#7CC4F2" stopOpacity="0.85" />
+        <linearGradient id={id+"-ice"} x2=".75" y2="1">
+          <stop stopColor="#ecffff"/><stop offset=".34" stopColor="#92d9ff"/>
+          <stop offset=".56" stopColor="#477ac9"/><stop offset=".84" stopColor="#5273ce"/>
+          <stop offset="1" stopColor="#a1f7ff"/>
         </linearGradient>
-        <linearGradient id="ice-right" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9FD6FA" stopOpacity="0.9" />
-          <stop offset="1" stopColor="#4E9FDB" stopOpacity="0.85" />
+        <linearGradient id={id+"-lid"} x2=".35" y2="1">
+          <stop stopColor="#fff"/><stop offset=".51" stopColor="#87cedf" stopOpacity=".48"/>
+          <stop offset="1" stopColor="#e7ffff"/>
         </linearGradient>
-        <linearGradient id="ice-top" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#FFFFFF" />
-          <stop offset="1" stopColor="#D8F1FF" />
+        <linearGradient id={id+"-shine"}>
+          <stop stopColor="white" stopOpacity=".92"/><stop offset=".14" stopColor="#99eaff" stopOpacity=".53"/>
+          <stop offset=".58" stopColor="#5359ba" stopOpacity=".08"/><stop offset="1" stopColor="#dbfcff" stopOpacity=".83"/>
         </linearGradient>
-        <radialGradient id="ice-puddle" cx="0.5" cy="0.45" r="0.6">
-          <stop offset="0" stopColor="#BFE6FF" stopOpacity="0.55" />
-          <stop offset="0.7" stopColor="#7CC4F2" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#7CC4F2" stopOpacity="0" />
+        <radialGradient id={id+"-pool"}>
+          <stop stopColor="#93edff" stopOpacity=".78"/><stop offset=".48" stopColor="#6497f4" stopOpacity=".49"/>
+          <stop offset=".94" stopColor="#344783" stopOpacity=".6"/><stop offset="1" stopColor="#a9f5ff" stopOpacity=".8"/>
         </radialGradient>
-        <radialGradient id="ice-glow" cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0" stopColor="#9FD6FA" stopOpacity="0.32" />
-          <stop offset="1" stopColor="#9FD6FA" stopOpacity="0" />
+        <radialGradient id={id+"-bead"} cx=".29" cy=".26" r=".8">
+          <stop stopColor="white"/><stop offset=".29" stopColor="#b3ecff"/><stop offset=".67" stopColor="#3966ac" stopOpacity=".6"/>
+          <stop offset="1" stopColor="#e6ffff"/>
         </radialGradient>
       </defs>
-
-      {/* A cold glow behind the block, fading as it melts. */}
-      <ellipse cx={cx} cy={ground - 60} rx={130} ry={110} fill="url(#ice-glow)" opacity={1 - 0.7 * m} />
-
-      {/* The puddle, with a slow ripple. */}
-      <ellipse cx={cx} cy={ground + 4} rx={puddle} ry={puddle * 0.3} fill="url(#ice-puddle)" />
-      <ellipse className="ice-ripple" cx={cx} cy={ground + 4} rx={puddle * 0.6} ry={puddle * 0.18}
-        fill="none" stroke="#CFEFFF" strokeOpacity="0.35" strokeWidth="1.5" />
-      <ellipse cx={cx - puddle * 0.25} cy={ground + 1} rx={puddle * 0.22} ry={puddle * 0.045} fill="#FFFFFF" opacity={0.18 + 0.2 * m} />
-
-      {!gone && (
-        <g className="ice-block">
-          {/* The rounded silhouette underneath softens every corner. */}
-          <polygon points={outline} fill="#8CCBF4" fillOpacity="0.55" stroke="#8CCBF4" strokeOpacity="0.55"
-            strokeWidth={round} strokeLinejoin="round" />
-          <polygon points={pts(BL, BF, TF, TL)} fill="url(#ice-left)" stroke="url(#ice-left)" strokeWidth={round * 0.6} strokeLinejoin="round" />
-          <polygon points={pts(BF, BR, TR, TF)} fill="url(#ice-right)" stroke="url(#ice-right)" strokeWidth={round * 0.6} strokeLinejoin="round" />
-          <polygon points={pts(TL, TF, TR, TB)} fill="url(#ice-top)" stroke="url(#ice-top)" strokeWidth={round * 0.6} strokeLinejoin="round" />
-
-          {/* Light inside the ice: a frosted core, cracks and a bright edge. */}
-          <polygon points={pts(
-            [cx - a * 0.55, ground - b * 0.6 - h * 0.2], [cx - a * 0.1, ground - b * 0.1 - h * 0.2],
-            [cx - a * 0.1, ground - b * 0.1 - h * 0.75], [cx - a * 0.55, ground - b * 0.6 - h * 0.75])}
-            fill="#FFFFFF" opacity={0.22 * (1 - m)} />
-          <path d={`M${cx + a * 0.25} ${ground - b * 0.55 - h * 0.2} l${a * 0.18} ${-h * 0.28} l${-a * 0.08} ${-h * 0.2}`}
-            fill="none" stroke="#FFFFFF" strokeOpacity={0.28 * (1 - m)} strokeWidth="1.2" strokeLinecap="round" />
-          <path d={`M${TL[0] + 6} ${TL[1] + 3} L${TF[0]} ${TF[1] - 1} L${TR[0] - 6} ${TR[1] + 3}`}
-            fill="none" stroke="#FFFFFF" strokeOpacity="0.9" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d={`M${TL[0] + 3} ${TL[1] + 8} L${BL[0] + 3} ${BL[1] - 6}`}
-            stroke="#FFFFFF" strokeOpacity="0.55" strokeWidth="2" strokeLinecap="round" />
-          {/* Meltwater pooling on top. */}
-          <ellipse cx={cx} cy={TF[1] - b} rx={a * 0.55 * m} ry={b * 0.42 * m} fill="#FFFFFF" opacity={0.28 * m} />
-
-          {/* Drops running down and falling into the puddle. */}
-          <g className="ice-drops" fill="#BFE6FF">
-            <path className="drop d1" d={`M${BL[0] + a * 0.35} ${BL[1] + b * 0.35 - 4} q3 5 0 7 q-3 -2 0 -7Z`} />
-            <path className="drop d2" d={`M${BF[0] + 2} ${BF[1] - 4} q3 5 0 7 q-3 -2 0 -7Z`} />
-            <path className="drop d3" d={`M${BR[0] - a * 0.3} ${BR[1] + b * 0.3 - 4} q3 5 0 7 q-3 -2 0 -7Z`} />
-          </g>
+      <g transform={`translate(150 211) scale(${pool} ${.65 + m*.42})`}>
+        <path d="M-125 1C-133 -20 -63 -19 -46 -26S23 -39 51 -27S125 -20 128 -3S82 14 57 23S-26 36 -56 23S-121 21 -125 1Z" fill={paint("pool")}/>
+        <path d="M-120 2Q-116 10 -88 12 M-34 25Q-6 31 22 26 M91 9Q136 2 117 -9" stroke="#daffff" fill="none" strokeLinecap="round" strokeWidth="1.6"/>
+        <ellipse className="ice-ripple" rx="88" ry="17" stroke="#c2eaff" fill="none"/>
+        {[[119,16,6],[-84,25,4],[94,21,3],[-130,9,3]].map(([x,y,r])=><ellipse key={x} cx={x} cy={y} rx={r} ry={r*.55} fill={paint("bead")}/>)}
+      </g>
+      <g transform={`translate(150 219) scale(${width} ${height})`} opacity={Math.min(1, 12*(1-m))}>
+        <path d={edge} fill={paint("ice")} stroke="#b9f8ff" strokeWidth="1.5"/>
+        <path fill="#283684" opacity=".46" d="M3 -8L8 -95L75 -133L72 -44Z"/>
+        <path fill={paint("shine")} d="M-78 -132Q-50 -124 -3 -100L-2 -6L-67 -36Q-77 -42 -77 -56Z"/>
+        <path fill={paint("shine")} opacity=".72" d="M2 -100L79 -136L76 -51Q75 -40 66 -37L2 -6Z"/>
+        <path fill="#d9feff" opacity=".4" d="M-68 -104L-46 -109L-29 -46L-8 -21L-43 -45L-62 -86Z M15 -84L62 -120L46 -69L20 -36L34 -71Z"/>
+        <path fill="#dcffff" opacity=".7" d="M-73 -54L-42 -36L-24 -38L-4 -13L-39 -25L-68 -39Z M9 -13L24 -34L50 -40L71 -66L72 -45Z"/>
+        <path d="M-76 -142Q-47 -157 -7 -173Q1 -176 15 -171L75 -142Q83 -136 66 -129L10 -103Q0 -98 -13 -104L-71 -130Q-82 -135 -76 -142Z" fill={paint("lid")} stroke="white" strokeOpacity=".7"/>
+        <path d="M-62 -139L-15 -162L18 -157L53 -139L1 -123Z" fill="#79b5e9" opacity=".42"/>
+        <g fill="none" stroke="#efffff" strokeLinecap="round">
+          <path d="M-77 -117L-77 -133Q-77 -140 -63 -145L-16 -167 M-62 -128L-11 -104Q0 -100 13 -106L58 -127 M-1 -94L-1 -72 M75 -119L74 -101" strokeWidth="3"/>
+          <path d="M-46 -143L-16 -156 M-68 -50L-44 -32 M17 -16L59 -36 M30 -97L42 -85L36 -67L47 -58 M42 -85L56 -89" opacity=".75"/>
+        </g>
+        {[[59,-105,4],[61,-93,1.7],[21,-70,3],[-54,-89,5],[-50,-76,2],[-26,-63,3],[-15,-41,2],[61,-55,3],[12,-83,1.7],[-41,-93,1.6]].map(([x,y,r]) =>
+          <ellipse key={y} cx={x} cy={y} rx={r} ry={r*1.22} fill={paint("bead")}/>
+        )}
+      </g>
+      {[[-62,-26],[40,-17],[71,-34]].map(([x,y],i) =>
+        <g key={x} transform={`translate(${150+x*width} ${219+y*height})`}>
+          <path className={`drop d${i+1}`} d="M0 -8Q-7 3 0 4Q7 3 0 -8" fill={paint("bead")}/>
         </g>
       )}
     </svg>

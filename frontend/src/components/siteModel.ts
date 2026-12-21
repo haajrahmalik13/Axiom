@@ -45,8 +45,8 @@ export function buildModel() {
     strip(length / 2, 0, length + 0.1, 0.46, 9.3, 0.46, cream);
     strip(length / 2, 0, length, 0.18, 0, 1.2, "#988e85");
     for (const y of [1.2, 3.24, 7.2]) strip(length / 2, 0, length, 0.24, y, 0.14, cream);
-    // The front has its own sparse windows, auditorium sign and curtain wall.
-    if ((i >= 13 && i <= 18) || length < 6 || i === 8 || i === 12) return;
+    // The front has its own windows, brick spandrels and curtain wall.
+    if ((i >= 13 && i <= 20) || length < 6 || i === 8 || i === 12) return;
     const n = Math.floor(length / 3.85);
     for (let k = 0; k < n; k++) {
       const at = ((k + 0.5) * length) / n;
@@ -82,21 +82,34 @@ export function buildModel() {
   box(27, 76.65, 3.6, 1.8, 3, .4, cream);
   doors(47.4, 106.55, 1);
   box(47.4, 107.1, 3.55, 1.7, 3, 0.45, cream);
-  const sign = painted(1536, 100, (g) => {
-    g.font = "bold 61px sans-serif";
-    g.fillStyle = "#fffdf4";
-    g.textAlign = "center";
-    g.shadowColor = "#2d2b2b";
-    g.shadowBlur = 6;
-    g.shadowOffsetY = 5;
-    g.fillText("PIERRE ELLIOTT TRUDEAU HIGH SCHOOL", 768, 74, 1510);
+  // Recessed brick return to the right of the main doors. The white
+  // courses wrap the corner below the buff masonry of the upper floor.
+  const redWall = painted(512, 128, g => {
+    g.fillStyle = "#d4af9a";
+    g.fillRect(0, 0, 512, 128);
+    for (let row = 0; row < 16; row++) for (let i = -1; i < 22; i++) {
+      g.fillStyle = ["#974d42","#ad5f4a","#8c473d","#9c5244"][(row*7 + i*i + 3*i + 16)%4];
+      g.fillRect(i*24+(row%2)*12,row*8,23,7);
+    }
   });
-  const letters = new THREE.Mesh(
-    new THREE.PlaneGeometry(14, 0.92),
-    new THREE.MeshBasicMaterial({ map: sign, transparent: true }),
-  );
-  letters.position.set(43.8, 8.35, 106.55);
-  group.add(letters);
+  const returnWall = new THREE.Mesh(new THREE.PlaneGeometry(20.72, 4.6),
+    new THREE.MeshStandardMaterial({map:redWall}));
+  returnWall.position.set(110.91,2.32,104.01);
+  returnWall.receiveShadow = true;
+  group.add(returnWall);
+  for (const y of [0.45, 3.38, 4.58, 7.5]) box(110.91,104.1,20.72,.21,y,.16,cream);
+  for (const x of [103,108.35,113.7,119.05]) {
+    box(x,104.2,3.35,.25,.62,2.57,cream);
+    for (const side of [-1,1]) {
+      box(x+.76*side,104.37,1.43,.09,.77,2.16,glass[4]);
+      box(x+.76*side,104.45,1.43,.09,1.46,.065,cream);
+    }
+    box(x,104.38,3.48,.58,.6,.15,stone);
+  }
+  box(118.4,104.18,2.8,.17,5.47,1.86,cream);
+  for (const side of [-1,1]) box(118.4+side*.66,104.3,1.19,.12,5.6,1.59,glass[2]);
+  box(124.7,96.03,4.2,.22,0,8.95,cream);
+  for (const bottom of [.42,5.1]) box(124.7,96.21,3.9,.18,bottom,2.7,glass[1]);
   // Stone surround, blue-grey glass, vertical fins and the tall square pier.
   box(77.8, 108.33, 26.1, 0.6, 0, 10.25, stone);
   box(78.4, 106.5, 27.3, 4.5, 9.4, 0.92, stone);
@@ -110,12 +123,19 @@ export function buildModel() {
   }
   for (const y of [3.2, 3.55, 3.9]) box(78.45, 109.25, 24.55, 1.1, y, 0.09, cream);
   box(95.65, 112.68, 9.9, 0.34, 0.15, 8.8, glass[3]);
-  doors(95.7, 112.96, 4);
+  for (const x of [94.05,95.22,96.48,97.65]) {
+    box(x,113.02,1.16,.23,.04,2.82,"#b0b1a9");
+    box(x,113.18,.83,.07,1.29,1.09,glass[4]);
+    box(x,113.24,.7,.08,1.09,.05,metal);
+  }
   for (const x of [90.82, 93.32, 95.72, 98.12, 100.48]) box(x, 112.97, 0.135, 0.27, 3, 6, cream);
   box(90.6, 112.5, 2.25, 3.65, 0, 12.7, stone);
   box(90.6, 112.5, 2.36, 3.77, 12.7, 0.13, cream);
-  box(96.8, 114.4, 11.8, 4.6, 3.3, 0.35, cream);
-  for (const x of [92, 102]) box(x, 116, 0.18, 0.18, 0, 3.3, metal);
+  box(96.5, 114.4, 13.9, 4.8, 3.33, .82, "#faf9f3");
+  box(96.5,116.8,13.9,.1,4.15,.09,metal);
+  for(let i=0;i<10;i++) box(90.3+1.38*i,116.82,.028,.07,3.33,.82,"#b2b6bc");
+  box(100.2,116,.23,.23,0,3.33,cream);
+  for(const x of [91,94,97,100]) box(x,115,.7,.4,3.28,.06,"#fff4cd");
 
   // Mechanical penthouse, gym roof, coping and louvred air handlers.
   for (const [x, z, w, d, h] of [
@@ -139,7 +159,44 @@ export function buildModel() {
     box(x, z, 6, 3, 9.4, 1.55, "#b9b8b1");
     for (let i = 0; i < 3; i++) box(x + 2 * i - 2, z, 1.48, 1.48, 10.95, 0.07, metal);
   }
-  // A cropped architectural base keeps attention on the building.
+  // Single textured surface for context from the aerial and plans.
+  // Approximate extents only. No exterior routing or inferred entrances.
+  const site = painted(1024, 1200, g => {
+    g.scale(1024/236,1200/280);
+    g.translate(47,119);
+    g.fillStyle="#728961";
+    g.fillRect(-47,-119,236,280);
+    g.lineWidth=7;
+    g.strokeStyle="#ac6b50";
+    g.beginPath();
+    g.roundRect(-12,-101,168,78,39);
+    g.stroke();
+    g.strokeStyle="#f4c396";
+    g.lineWidth=.19;
+    for(const d of [-2,0,2]) {
+      g.beginPath(); g.roundRect(-12+d,-101+d,168-d*2,78-d*2,39-d); g.stroke();
+    }
+    g.strokeStyle="#e4e6cd";
+    g.lineWidth=.42;
+    g.strokeRect(21,-90,102,56);
+    g.beginPath();g.arc(72,-62,9,0,Math.PI*2);g.moveTo(72,-90);g.lineTo(72,-34);g.stroke();
+    for (const x of [21,107]) g.strokeRect(x,-80,16,36);
+    g.fillStyle="#626870";
+    g.fillRect(-36,19,28,105);
+    g.fillRect(149,9,32,115);
+    g.fillRect(9,124,159,30);
+    g.strokeStyle="#dbd4bb";
+    for (const x of [-34,-15,151,172]) for(let z=24;z<123;z+=3) g.strokeRect(x,z,5.5,3);
+    for (let x=15;x<157;x+=3) if(x<86 || x>104) g.strokeRect(x,146,3,5.5);
+    g.fillStyle="#ccc9b7";g.fillRect(91,126,10,35);
+  });
+  const grounds = new THREE.Mesh(new THREE.PlaneGeometry(236,280), new THREE.MeshStandardMaterial({map:site}));
+  grounds.name = "grounds";
+  grounds.rotation.x = -Math.PI/2;
+  grounds.position.set(71,-.75,21);
+  grounds.receiveShadow = true;
+  grounds.visible = false;
+  group.add(grounds);
   box(71, 59, 156, 133, -2.2, 1.17, "#4a5066");
   box(71, 59, 155.8, 132.8, -1.03, 0.35, "#85998a");
   box(76, 57, 106, 102, -0.68, 0.55, "#c3bfb4");

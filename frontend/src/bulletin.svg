@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+ <defs>
+  <linearGradient id="sheet" x1=".1" y1="0" x2=".8" y2="1">
+   <stop stop-color="#ffffff"/><stop offset=".6" stop-color="#fdf1db"/><stop offset="1" stop-color="#f9ce9e"/>
+  </linearGradient>
+  <radialGradient id="shine" cx=".28" cy=".2" r=".82">
+   <stop stop-color="#fff2cf"/><stop offset=".28" stop-color="#ff9d79"/><stop offset=".53" stop-color="#ff604b"/><stop offset=".85" stop-color="#c42743"/><stop offset="1" stop-color="#901231"/>
+  </radialGradient>
+  <linearGradient id="side"><stop stop-color="#af203c"/><stop offset=".27" stop-color="#ff8976"/><stop offset=".67" stop-color="#f14241"/><stop offset="1" stop-color="#971438"/></linearGradient>
+ </defs>
+ <g transform="rotate(10 32 37)">
+  <rect x="12" y="16" width="44" height="43" rx="5" fill="#7255cc"/>
+  <rect x="12" y="13" width="44" height="43" rx="5" fill="#c2afff"/>
+ </g>
+ <g transform="rotate(-9 31 38)">
+  <path d="M9 14H52V46L40 58H9Z" fill="#9e6a81"/>
+  <path d="M8 13H52V44L39 56H8Z" fill="url(#sheet)" stroke="#ffefd3"/>
+  <path d="M52 44L38 42L39 56Z" fill="#d3a295"/>
+  <path d="M52 44Q39 44 39 56L50 45Z" fill="#fff"/>
+  <path d="M16 32H42M16 39H32M16 46H27" stroke="#645494" stroke-width="3.3" stroke-linecap="round"/>
+ </g>
+ <ellipse cx="32" cy="25" rx="12" ry="4" fill="#38143a" opacity=".35"/>
+ <g transform="rotate(22 34 14)">
+  <path d="M33 20V33L36 20" fill="#68607d"/>
+  <ellipse cx="34" cy="20" rx="12" ry="5" fill="#a3153b"/>
+  <ellipse cx="34" cy="18" rx="12" ry="5" fill="url(#shine)"/>
+  <path d="M26 8H42L40 13Q40 16 44 18Q32 23 24 18Q28 16 28 13Z" fill="url(#side)"/>
+  <ellipse cx="34" cy="9" rx="10" ry="7.5" fill="url(#shine)"/>
+  <path d="M27.5 8Q29 4 35 4" stroke="#fffbee" stroke-width="2" stroke-linecap="round"/>
+ </g>
+</svg>

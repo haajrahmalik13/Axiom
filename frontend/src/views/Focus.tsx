@@ -227,7 +227,7 @@ function axiLine(timer: Timer, isRunning: boolean, title: string | null): string
   if (timer.phase !== "focus") return timer.phase === "long" ? "Long break! You earned it. Go stretch, get a snack." : "Break time. Stand up, drink some water, look away from the screen.";
   if (isRunning) return title ? `The ice is melting. You focus on “${title}”.` : "The ice is melting. Keep going until it's gone.";
   if (timer.rounds > 0) return `Nice, that's ${timer.rounds} ${timer.rounds === 1 ? "round" : "rounds"}. The ice is frozen again. Ready?`;
-  return "Study until the ice melts. Pick something to work on and press start.";
+  return "Pick a task or start a free session. The ice melts as you work.";
 }
 
 /** Focus: a calm Pomodoro timer, with what you studied and your streak. */
@@ -257,12 +257,14 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
       <div className="focus-layout">
         <div className="focus-left">
         <section className={cx("focus-stage", `phase-${timer.phase}`, isRunning && "is-running")}>
+          {chosen && chosenTitle && <button className="focus-target" onClick={() => onOpen(chosen.id)}>{chosenTitle}</button>}
           <div className="focus-ice">
             <IceMelt melt={melt} dripping={isRunning && timer.phase === "focus"} />
           </div>
           <div className="focus-center">
-            <span className="focus-phase">{PHASE_LABEL[timer.phase]}</span>
+            <h1 className="focus-phase">{PHASE_LABEL[timer.phase]}{!idle && !isRunning ? " · Paused" : ""}</h1>
             <TypedClock timer={timer} left={left} idle={idle} onChange={onChange} />
+            {!idle && <progress className="focus-elapsed" aria-label="Session progress" value={fill} max={1} />}
             <span className="focus-rounds" aria-label={`${timer.rounds % preset.every} of ${preset.every} rounds before a long break`}>
               {Array.from({ length: preset.every }, (_, i) => (
                 <i key={i} className={cx(i < timer.rounds % preset.every || (timer.phase === "long" && i < preset.every) ? "is-on" : undefined)} />

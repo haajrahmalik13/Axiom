@@ -19,6 +19,7 @@ import { disposeModel } from "./modelKit";
 
 interface Props {
   level: Floor | "exterior";
+  grounds: boolean;
   from?: Place;
   to?: Place;
   route?: Route;
@@ -51,14 +52,15 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   const camera = new THREE.PerspectiveCamera(31, 1, 4, 8000);
   const canvas = renderer.domElement;
   host.prepend(canvas);
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  const light = navigator.hardwareConcurrency <= 4 || !matchMedia("(min-width: 800px)").matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, light ? 1.25 : 1.75));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   const sun = new THREE.DirectionalLight("#fff6e4", 2.36);
   sun.position.set(-750, 960, 370);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.setScalar(light ? 1024 : 2048);
   sun.shadow.bias = -0.00018;
   sun.shadow.normalBias = 0.55;
   Object.assign(sun.shadow.camera, { left: -735, right: 735, top: 735, bottom: -735, near: 5, far: 2400 });
@@ -160,7 +162,13 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     focus = exterior ? [] : stepPath(step, level);
 
     const transfer = route?.steps.find((s) => s.from.floor !== s.to.floor);
-    for (const stair of stairs) {
+    if (exterior && state.grounds) {
+      addTag("Field & track",site([72,-62],1),"wing-tag",8);
+      addTag("West parking",site([-23,53],1),"wing-tag",6);
+      addTag("East parking",site([165,50],1),"wing-tag",6);
+      addTag("Main entrance",site(entrances["Main entrance"],1),"entry-tag",9);
+    }
+    for (const stair of exterior && state.grounds ? [] : stairs) {
       const active = transfer && transfer.from.x === stair.at[0] && transfer.from.y === stair.at[1];
       const next = exterior ? (active ? transfer.from.floor : 1) : level === 1 ? 2 : 1;
       const description = "Stairs by " + stair.lower + " and " + stair.upper + " · Open floor " + next;
@@ -180,7 +188,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       tag.dataset.stair = stair.upper;
     }
 
-    if (level !== 2) {
+    if (level !== 2 && !(exterior && state.grounds)) {
       for (const [name, point] of Object.entries(entrances)) {
         const place = byId.get(name)!;
         const position = exterior ? site(point, 1) : world(...place.stop);
@@ -198,7 +206,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       }
     }
     if (exterior) {
-      for (const wing of roofWings) {
+      for (const wing of state.grounds ? [] : roofWings) {
         addTag(
           wing.name,
           site(wing.at, 11),
@@ -210,7 +218,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
         );
       }
     } else {
-      if (pin) addTag("You", world(pin.x, pin.y, 2), "you-tag", 10);
+      if (pin) addTag("You are here", world(pin.x, pin.y, 2), "you-tag", 12);
       for (const [place, letter] of [
         [from, "A"],
         [to, "B"],
@@ -321,7 +329,12 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     | { start: number; eye: THREE.Vector3; target: THREE.Vector3; end: THREE.Vector3; goal: THREE.Vector3 }
     | undefined;
   function schedule() {
-    if (!frame) frame = requestAnimationFrame(render);
+    if (!frame && !document.hidden) frame = requestAnimationFrame(render);
+  }
+  function visibility() {
+    if (!document.hidden) return schedule();
+    cancelAnimationFrame(frame);
+    frame = 0;
   }
   function render(now: number) {
     frame = 0;
@@ -337,6 +350,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     renderer.render(scene, camera);
     drawOverlay();
   }
+  document.addEventListener("visibilitychange", visibility);
   controls.addEventListener("change", schedule);
   controls.addEventListener("start", () => {
     flight = undefined;
@@ -366,7 +380,8 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     const add = (x: number, z: number, dx: number, dz: number) => {
       for (const a of [-dx, dx]) for (const b of [-dz, dz]) corners.push(new THREE.Vector3(x + a, 0, z + b));
     };
-    if (outside) add(22, 15, 494, 410);
+    if (outside && state.grounds) add(0, -248, 789, 936);
+    else if (outside) add(22, 15, 494, 410);
     else if (state.step || path.length) {
       const section = state.step ? [state.step.from, state.step.to].map((p) => [p.x, p.y] as Point) : path;
       for (const [x, y] of section) add(x - 490, y - 385, 82, 84);
@@ -380,7 +395,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       if (state.level === 1) add(110, 320, 50, 82);
     }
     const target = new THREE.Box3().setFromPoints(corners).getCenter(new THREE.Vector3());
-    const dir = outside ? outsideDirection : insideDirection;
+    const dir = outside && !state.grounds ? outsideDirection : insideDirection;
     const right = new THREE.Vector3().crossVectors(camera.up, dir).normalize();
     const up = new THREE.Vector3().crossVectors(dir, right);
     const slope = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 0.93;
@@ -396,9 +411,9 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   function command(key: Command) {
     if (key === "reset") return fit(true);
     if (key === "entrance") {
-      const centre = new THREE.Vector3(-38, 28, 338);
+      const centre = new THREE.Vector3(154, 32, 368);
       return move(
-        centre.clone().addScaledVector(new THREE.Vector3(-0.76, 0.21, 1), Math.max(490, 670 / camera.aspect)),
+        centre.clone().addScaledVector(new THREE.Vector3(0.36, 0.15, 1), Math.max(305, 365 / camera.aspect)),
         centre,
         true,
       );
@@ -417,7 +432,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
   function update(next: Props) {
     const swap = !model || state.level !== next.level;
     const changed =
-      swap ||
+      swap || next.grounds !== state.grounds ||
       next.step !== state.step ||
       next.route !== state.route ||
       next.from !== state.from ||
@@ -425,7 +440,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       next.pin?.x !== state.pin?.x ||
       next.pin?.y !== state.pin?.y ||
       next.pin?.radius !== state.pin?.radius;
-    const reframe = swap || state.route !== next.route || state.step !== next.step;
+    const reframe = swap || state.grounds !== next.grounds || state.route !== next.route || state.step !== next.step;
     state = next;
     if (!changed) return;
     if (swap) {
@@ -439,6 +454,8 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       renderer.shadowMap.needsUpdate = true;
       controls.maxPolarAngle = interior ? 1.04 : 1.47;
     }
+    const site = model?.getObjectByName("grounds");
+    if (site) site.visible = next.grounds;
     if (interior) highlightRooms(interior, next.from, next.to);
     annotate();
     if (pendingFocus) {
@@ -511,6 +528,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     command,
     dispose() {
       cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", visibility);
       observer.disconnect();
       controls.dispose();
       if (model) disposeModel(model);
@@ -574,7 +592,7 @@ export default function Building3D(props: Props) {
         <div className="building-names" />
       </div>
       <div className="view-tools">
-        {props.level === "exterior" && <button onClick={() => viewer.current?.command("entrance")}>Entrance</button>}
+        {props.level === "exterior" && !props.grounds && <button onClick={() => viewer.current?.command("entrance")}>Entrance</button>}
         <button title="Zoom out" onClick={() => viewer.current?.command("out")}>
           −
         </button>

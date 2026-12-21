@@ -31,7 +31,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
 
   const recap = useMemo(() => buildRecap(items, focus, start, today), [items, focus, start, today]);
   const next = useMemo(() => nextWeek(items, addDays(start, 7)), [items, start]);
-  const maxMinutes = Math.max(30, ...recap.days.map((d) => d.minutes));
+  const maxMinutes = Math.max(1, ...recap.days.map((d) => d.minutes));
   const due = recap.met.length + recap.missed.length;
   const stillOpen = [...recap.missed, ...recap.ahead];
 
@@ -49,28 +49,27 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
         </div>
       </header>
 
-      <p className="bubble is-tip recap-buddy" aria-live="polite">{axiLine(recap)}</p>
 
-      <div className="recap-stats">
+      <div className="recap-stats" aria-live="polite">
         <div className="recap-stat">
           <Icon name="check" size={18} />
           <b className="mono">{recap.finished.length}</b>
-          <span>{recap.finished.length === 1 ? "thing finished" : "things finished"}</span>
+          <span>Finished</span>
         </div>
         <div className="recap-stat is-iris">
           <Icon name="timer" size={18} />
           <b className="mono">{duration(recap.focusMinutes)}</b>
-          <span>focus{recap.focusDays ? ` over ${recap.focusDays} ${recap.focusDays === 1 ? "day" : "days"}` : ""}</span>
+          <span>Focus time</span>
         </div>
         <div className={cx("recap-stat", recap.missed.length ? "is-rose" : "is-jade")}>
           <Icon name="flag" size={18} />
           <b className="mono">{due ? `${recap.met.length}/${due}` : "–"}</b>
-          <span>{due ? "deadlines met so far" : "no deadlines due yet"}</span>
+          <span>{due ? "Deadlines met" : "No deadlines due"}</span>
         </div>
         <div className="recap-stat is-amber">
           <Icon name="award" size={18} />
           <b className="mono">{focus?.streak ?? 0}<small>{(focus?.streak ?? 0) === 1 ? " day" : " days"}</small></b>
-          <span>focus streak · best {focus?.best_streak ?? 0}</span>
+          <span>Streak · Best {focus?.best_streak ?? 0}</span>
         </div>
       </div>
 
@@ -78,13 +77,17 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
         {recap.days.map((d) => (
           <div key={d.date} className={cx("rw-day", d.isToday && "is-today", d.isFuture && "is-future")}
             title={`${d.minutes} min focus · ${d.done} done`}>
-            <div className="rw-bar"><span style={{ height: `${(d.minutes / maxMinutes) * 100}%` }} /></div>
-            <span className="rw-min mono">{d.minutes ? duration(d.minutes) : ""}</span>
-            <span className="rw-done">
-              {Array.from({ length: Math.min(d.done, 5) }, (_, n) => <i key={n} />)}
-              {d.done > 5 && <em>+{d.done - 5}</em>}
-            </span>
             <b>{fromISO(d.date).toLocaleDateString("en-US", { weekday: "short" })}</b>
+            <div className="rw-stamp">
+              <svg viewBox="0 0 48 48" fill="none" strokeWidth="3.5" aria-hidden="true">
+                <circle cx="24" cy="24" r="21" stroke="var(--line-2)" />
+                {d.minutes > 0 && <circle cx="24" cy="24" r="21" stroke="var(--iris)" strokeLinecap="round"
+                  pathLength="100" strokeDasharray={`${100*d.minutes/maxMinutes} 100`} transform="rotate(-90 24 24)" />}
+              </svg>
+              <span className="mono">{fromISO(d.date).getDate()}</span>
+            </div>
+            <span className="rw-min mono">{d.minutes ? `${d.minutes}m` : "–"}</span>
+            <span className="rw-done">{d.done > 0 && <><Icon name="check" size={13} />{d.done}</>}</span>
           </div>
         ))}
         {recap.isCurrent && !recap.focusMinutes && !recap.finished.length && (
@@ -93,9 +96,10 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage }
             <button className="btn btn-primary" onClick={onFocusPage}><Icon name="timer" size={15} />Start focusing</button>
           </div>
         )}
-        <p className="rw-legend"><span className="rw-key is-bar" />focus time <span className="rw-key is-dot" />finished</p>
+        <p className="rw-legend"><span className="rw-key is-bar" />Focus minutes <span className="rw-key is-dot" />Finished</p>
       </section>
 
+      {recap.missed.length > 0 && <p className="recap-buddy" aria-live="polite">{axiLine(recap)}</p>}
       <div className="recap-cols">
         <div>
           <section className="recap-card">

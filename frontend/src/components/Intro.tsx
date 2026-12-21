@@ -1,3 +1,4 @@
+import { CampusPainting } from "./DayScene";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Building, DOOR_FOCUS, DOORWAY, Foreground, Hallway, LEAVES, MULLION, SCENE, Sky } from "./SchoolScene";
 
@@ -179,8 +180,7 @@ export function SchoolBackdrop() {
   return (
     <div className="school-backdrop" aria-hidden="true" style={FOCUS}>
       <div className="sb-scene">
-        <Building ground={false} />
-        <Foreground />
+        <CampusPainting light="evening" />
       </div>
     </div>
   );

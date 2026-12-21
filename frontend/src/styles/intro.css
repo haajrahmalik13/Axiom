@@ -210,20 +210,12 @@
 }
 @media (max-width: 860px) { .school-backdrop { left: 0; } }
 .sb-scene {
-  /* The whole building, centred (it spans 40–1600 of the 1600-wide drawing,
-     so its middle is at 51.25%). The ground is tucked below the screen. */
   position: absolute; bottom: 0; left: 50%;
-  width: min(100%, 150vh);
-  min-width: 640px;
-  aspect-ratio: 1600 / 1000;
-  translate: -51.25% 22%;
-  opacity: 0.3;
-  /* Softer, cooler colours so it reads as part of the dark plum theme. */
-  filter: saturate(0.55) brightness(0.9);
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 14%, #000 86%, transparent);
+  width: max(105%, 760px); aspect-ratio: 2.6;
+  transform: translateX(-50%); opacity: .16;
+  mask-image: linear-gradient(transparent, #000 48%);
 }
-.sb-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sb-scene canvas { width:100%; height:100%; display:block; }
 .school-backdrop::after {
   /* A soft glow rising from the school, in the theme's colours. */
   content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 60%;

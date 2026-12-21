@@ -3,7 +3,7 @@ import { Icon } from "../components/Icon";
 import { cx } from "../components/ui";
 import { daysBetween, formatTime, fromISO } from "../lib/time";
 import {
-  BELLS, BOOKING, COUNCIL, COUNSELLORS, DATES, LIBRARY, SCHOOL, SITE,
+  BELLS, BOOKING, COUNCIL, COUNSELLORS, DATES, LIBRARY, SCHOOL,
   bellNow, counsellorFor, isSchoolDay, nextDayOff, nextSchoolDay, offOn, searchStaff,
 } from "../lib/schoolInfo";
 import "../styles/voice.css";
@@ -30,7 +30,7 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
 
   let status: { big: string; small: string };
   if (!schoolToday) {
-    status = { big: off ? off.name : "No school today", small: back ? `Back ${daysBetween(today, back) === 1 ? "tomorrow" : short(back)}` : "See you next school year" };
+    status = { big: off ? off.name : "No school today", small: back ? `Back ${daysBetween(today, back) === 1 ? "tomorrow" : short(back)}` : "" };
   } else if (bell.now !== null) {
     const b = BELLS[bell.now];
     status = { big: b.name, small: `Ends at ${formatTime(b.end)}` };
@@ -38,7 +38,7 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
     const b = BELLS[bell.next];
     status = { big: minutes < BELLS[0].start ? "Before school" : "Between classes", small: `${b.name} starts at ${formatTime(b.start)}` };
   } else {
-    status = { big: "School’s out", small: "The day ended at 2:50 PM" };
+    status = { big: "School’s out", small: `The day ended at ${formatTime(BELLS[BELLS.length - 1].end)}` };
   }
 
   return (
@@ -49,18 +49,24 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
         <p>{SCHOOL.address} · {SCHOOL.grades}</p>
         <div className="si-actions">
           <button className="btn" onClick={onMap}><Icon name="map" size={15} />School map</button>
-          <a className="btn" href={tel(SCHOOL.phones[0])}><Icon name="bell" size={15} />Call the office</a>
+          {["Contact", "Guidance", "Library", "Dates", "Council", "Staff"].map(label =>
+            <button key={label} className="si-jump" onClick={() => {
+              const section = document.getElementById("si-" + label);
+              section?.focus({ preventScroll: true });
+              section?.scrollIntoView({ block: "start" });
+            }}>{label}</button>
+          )}
         </div>
       </header>
 
       <div className="si-now">
         <div><span>Right now</span><b>{status.big}</b><small>{status.small}</small></div>
         <div><span>Library</span><b>{libraryOpen ? "Open" : "Closed"}</b><small>{LIBRARY.hours}</small></div>
-        <div>
+        {dayOff && <div>
           <span>Next day off</span>
-          <b>{dayOff ? dayOff.name : "Summer"}</b>
-          <small>{dayOff ? range(dayOff.from, dayOff.to) : "After June 28"}</small>
-        </div>
+          <b>{dayOff.name}</b>
+          <small>{range(dayOff.from, dayOff.to)}</small>
+        </div>}
       </div>
 
       <div className="si-cols">
@@ -75,10 +81,9 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
               </li>
             ))}
           </ol>
-          <p className="si-note">Bell times 8:10 AM to 2:50 PM. Lunch numbers are as listed on the school’s timetable.</p>
         </section>
 
-        <section className="si-card">
+        <section id="si-Contact" tabIndex={-1} className="si-card">
           <h2><Icon name="bell" size={17} />Contact</h2>
           <dl className="si-facts">
             <div><dt>Main office</dt><dd><a href={tel(SCHOOL.phones[0])}>{SCHOOL.phones[0]}</a> or <a href={tel(SCHOOL.phones[1])}>{SCHOOL.phones[1]}</a></dd></div>
@@ -91,15 +96,14 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
 
         <Guidance />
 
-        <section className="si-card">
+        <section id="si-Library" tabIndex={-1} className="si-card">
           <h2><Icon name="book" size={17} />Library</h2>
-          <p className="si-lead">{LIBRARY.hours}</p>
           <p className="si-people">{LIBRARY.staff.map(([n, r]) => <span key={n}><b>{n}</b> {r}</span>)}</p>
           <ul className="si-list">{LIBRARY.facts.map((f) => <li key={f}>{f}</li>)}</ul>
           <p className="si-note">Library Google Classroom code: <b className="mono">{LIBRARY.classroom}</b></p>
         </section>
 
-        <section className="si-card">
+        <section id="si-Dates" tabIndex={-1} className="si-card">
           <h2><Icon name="calendar" size={17} />School year 2026–27</h2>
           <ol className="si-dates">
             {DATES.map((d) => {
@@ -115,7 +119,7 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
           <p className="si-note">From the YRDSB calendar for secondary schools. No school on PA days, holidays and breaks.</p>
         </section>
 
-        <section className="si-card">
+        <section id="si-Council" tabIndex={-1} className="si-card">
           <h2><Icon name="spaces" size={17} />School council</h2>
           <p>{COUNCIL.about}</p>
           <ul className="si-chips">
@@ -128,7 +132,7 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
       <Staff />
 
       <p className="voice-fine">
-        From the school’s website, <a href={SITE} target="_blank" rel="noreferrer">trudeau-hs.yrdsb.ca</a>, and the YRDSB school-year calendar, December 2026. If something here disagrees with the school, the school is right.
+        Based on PETHS and YRDSB information from December 2026. School announcements take priority.
         A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.
       </p>
     </div>
@@ -140,7 +144,7 @@ function Guidance() {
   const [first, setFirst] = useState("");
   const found = counsellorFor(last, first);
   return (
-    <section className="si-card si-guidance">
+    <section id="si-Guidance" tabIndex={-1} className="si-card si-guidance">
       <h2><Icon name="heart" size={17} />Guidance</h2>
       <p>Course selection, post-secondary and career plans, scholarships, study habits, and someone to talk to.</p>
       <div className="si-find">
@@ -165,7 +169,7 @@ function Staff() {
   const results = searchStaff(query);
   const total = results.reduce((n, d) => n + d.people.length, 0);
   return (
-    <section className="si-staff">
+    <section id="si-Staff" tabIndex={-1} className="si-staff">
       <div className="si-staff-head">
         <h2>Staff</h2>
         <label className="si-search">

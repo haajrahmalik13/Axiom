@@ -16,13 +16,13 @@ const finishes = {
 // Each cutaway is self-contained, including its own circulation slab and stairs.
 // Fittings communicate room types. Their individual positions are illustrative.
 export function buildFloor(floor: Floor) {
-  const { box, group, finish } = modelKit();
+  const { box, group, finishBatch } = modelKit();
   group.position.set(-490, 0, -385);
-  const rooms = new Map<Place, THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>>();
+  const rooms = new Map<Place, number>();
   const tiles = painted(256, 256, (g) => {
     for (let j = 0; j < 8; j++)
       for (let i = 0; i < 8; i++) {
-        g.fillStyle = i === 1 && j % 2 === 0 ? (j === 4 ? "#cbb7a0" : "#d1c2b2") : "#e6dfd6";
+        g.fillStyle = i === 1 && j % 2 === 0 ? (j === 4 ? "#80615b" : "#b79280") : "#e9dfcf";
         g.fillRect(i * 32, j * 32, 32, 32);
         g.strokeStyle = "#d1c5bb";
         g.strokeRect(i * 32, j * 32, 32, 32);
@@ -30,16 +30,16 @@ export function buildFloor(floor: Floor) {
   });
   tiles.wrapS = tiles.wrapT = THREE.RepeatWrapping;
   const tileMat = new THREE.MeshStandardMaterial({ map: tiles });
+  // One tiled mesh for all corridors. Align the UVs at intersections.
+  const positions: number[] = [], uv: number[] = [], indices: number[] = [];
   function hall(x: number, y: number, w: number, d: number) {
     box(x + w / 2, y + d / 2, w, d, -13, 12.8, "#817465");
-    const geo = new THREE.PlaneGeometry(w, d);
-    geo.rotateX(-Math.PI / 2);
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, (x + w * uv.getX(i)) / 25, (y + d * uv.getY(i)) / 25);
-    const surface = new THREE.Mesh(geo, tileMat);
-    surface.position.set(x + w / 2, 0, y + d / 2);
-    surface.receiveShadow = true;
-    group.add(surface);
+    const i = positions.length / 3;
+    for (const z of [y, y+d]) for (const x1 of [x, x+w]) {
+      positions.push(x1, 0, z);
+      uv.push(x1/25, z/25);
+    }
+    indices.push(i, i+2, i+1, i+1, i+2, i+3);
   }
   // Unlabelled service spaces below the science rooms on both supplied plans.
   hall(504, 234, 20, 58);
@@ -67,14 +67,7 @@ export function buildFloor(floor: Floor) {
     const cx = x + w / 2,
       cy = y + d / 2;
     box(cx, cy, w + 3, d + 3, -13, 12, "#635e65");
-    const surface = new THREE.Mesh(
-      new THREE.BoxGeometry(w, 1.5, d),
-      new THREE.MeshStandardMaterial({ color: finishes[place.zone] }),
-    );
-    surface.position.set(cx, -0.25, cy);
-    surface.receiveShadow = true;
-    group.add(surface);
-    rooms.set(place, surface);
+    rooms.set(place, box(cx, cy, w, d, -1, 1.5, finishes[place.zone]));
     for (const p of roomWalls(place)) {
       const a = p.x + p.w / 2,
         b = p.y + p.d / 2;
@@ -140,13 +133,24 @@ export function buildFloor(floor: Floor) {
     for (let i = 0; i < 7; i++) box(x, y + 11 - i * 3.6, 19, 3.6, 0.1, 0.9 + i * 1.4, "#bd8143");
     for (const a of [-11, 11]) box(x + a, y, 1.8, 25, 0, 10.5, "#f9c472");
   }
-  return { group: finish(), rooms };
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const surface = new THREE.Mesh(geometry, tileMat);
+  surface.receiveShadow = true;
+  group.add(surface);
+  return { group, rooms, batch: finishBatch() };
 }
 
 export function highlightRooms(model: ReturnType<typeof buildFloor>, from?: Place, to?: Place) {
-  for (const [place, surface] of model.rooms) {
+  const tint = new THREE.Color();
+  for (const [place, index] of model.rooms) {
     const selected = place === to ? "#ff7096" : place === from ? "#735cf5" : null;
-    surface.material.color.set(selected ?? finishes[place.zone]);
-    surface.material.emissive.set(selected ?? "#000000").multiplyScalar(0.4);
+    tint.set(selected ?? finishes[place.zone]);
+    if (selected) tint.multiplyScalar(1.4);
+    model.batch.setColorAt(index, tint);
   }
+  if (model.batch.instanceColor) model.batch.instanceColor.needsUpdate = true;
 }

@@ -83,8 +83,8 @@ export function AtSchool({ list, today, dates, onOpen, onAll, onCalendar }: {
   return (
     <section className="at-school" aria-label="Happening at school">
       <div className="at-school-head">
-        <h3>At PETHS</h3>
-        <button className="text-btn" onClick={onAll}>School news <Icon name="arrow" size={13} /></button>
+        <h3>On campus</h3>
+        <button className="text-btn" onClick={onAll}>All news <Icon name="arrow" size={13} /></button>
       </div>
       {days.map((date) => (
         <div key={date} className="at-school-day">
@@ -109,7 +109,7 @@ export function AtSchool({ list, today, dates, onOpen, onAll, onCalendar }: {
             const kind = eventKind(e);
             return (
               <button key={e.id} className={`is-cal-${kind}`} onClick={() => onCalendar(e.start < today ? today : e.start)}>
-                <span className="at-school-icon"><Icon name={kind === "noschool" ? "sparkle" : kind === "exam" ? "pencil" : "calendar"} size={15} /></span>
+                <span className="at-school-icon"><Icon name={kind === "noschool" ? "sun" : kind === "exam" ? "pencil" : "calendar"} size={15} /></span>
                 <span className="at-school-text">
                   <b>{e.title.replace(/\s*-\s*(no school|school holiday)/i, "")}</b>
                   <small>{when(e, today)}{e.time && " · " + clock(e.time)}{kind === "noschool" ? " · no school" : ""}</small>

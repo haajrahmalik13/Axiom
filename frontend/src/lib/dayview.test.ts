@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Item } from "../types";
 import type { Slot } from "./day";
 import { entriesByDay, type GoogleEvent } from "./gcal";
-import { calendarBlocks, unfinishedWork, dayEntries, duration, freeGaps, ideasFor, schoolHours } from "./dayview";
+import { calendarBlocks, nextToday, unfinishedWork, dayEntries, duration, freeGaps, ideasFor, schoolHours } from "./dayview";
 
 const DAY = "2026-12-17";
 
@@ -123,4 +123,19 @@ it("only brings back unchecked schoolwork and personal tasks, newest first", () 
     item("ignored", {...late, priority:"ignore"}), item("merged", {...late, merged_into:"assignment"}),
   ];
   expect(unfinishedWork(list, DAY).map(entry => entry.item.id)).toEqual(["personal", "assignment"]);
+});
+
+describe("Today headline", () => {
+  const assembly = slot("Assembly", "11:00");
+  const meeting = { title: "Tutoring", sort: 690 };
+  it("opens the earliest school post, including a meeting starting now", () => {
+    expect(nextToday([slot("Club", "13:00"), assembly], [meeting, { ...meeting, sort: 660 }], 660)?.item).toBe(assembly.item);
+  });
+  it("links to Calendar when the next event is personal", () => {
+    expect(nextToday([assembly], [meeting], 661)).toEqual({ title: meeting.title, minutes: 690 });
+  });
+  it("leaves room for the deadline fallback on a quiet day", () => {
+    expect(nextToday([slot("No time", null), slot("Work", "18:00", undefined, "deadline"),
+      { ...assembly, done: true }], [{ ...meeting, sort: -1 }], 600)).toBeUndefined();
+  });
 });

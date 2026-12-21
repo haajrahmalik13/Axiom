@@ -83,7 +83,7 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
   const points = floorPath(route, floor).join(" ");
   const highlight = stepPath(step, floor).join(" ");
   return (
-    <svg className="floor-plan" viewBox="0 0 1000 765" role="img" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
+    <svg className="floor-plan" viewBox="0 0 1000 765" role="group" aria-label={`Floor ${floor} plan. Use From and To to select rooms by name.`}>
       <defs>
         <pattern id="no-access" width="16" height="16" patternUnits="userSpaceOnUse">
           <path d="M0 16 16 0" stroke="#393448" strokeWidth="2" />
@@ -105,7 +105,8 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
         const size = Math.min(w > 115 ? 23 : 19, ...lines.map(line => (w - 5) / (line.length * 0.59)));
         const selected = place === from ? "from" : place === to ? "to" : "";
         return (
-          <g key={place.id} className={`room ${place.zone} ${selected}`} onClick={() => onPick(place)}>
+          <g key={place.id} className={`room ${place.zone} ${selected}`} role="button" tabIndex={0} aria-label={place.name}
+            onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(place); } }} onClick={() => onPick(place)}>
             <title>{place.name}</title>
             <rect x={x + 1} y={y + 1} rx="7" width={w - 2} height={h - 2} />
             {lines.map((line, i) => <text key={line} x={x + w / 2} y={y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.14} fontSize={size}>{line}</text>)}
@@ -119,7 +120,8 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
       </g>}
       {stairs.map(({ at: [x, y], lower, upper }) => {
         const active = route?.path.some(p => p.x === x && p.y === y && p.floor === floor);
-        return <g className="map-stair" onClick={onStairs} key={x + "-" + y} transform={`translate(${x} ${y})`}>
+        return <g className="map-stair" tabIndex={0} role="button" aria-label={`Stairs by ${floor === 1 ? lower : upper}`}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onStairs(); } }} onClick={onStairs} key={x + "-" + y} transform={`translate(${x} ${y})`}>
           <title>Stairs by {floor === 1 ? lower : upper}</title>
           <rect x="-17" y="-17" width="34" height="34" rx="7" fill={active ? "#71ffdb" : "#ffd291"} />
           <path d="M-11 10h7V3h7v-7h7v-7" strokeWidth="4" stroke="#211f30" fill="none" />
@@ -158,6 +160,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
   const [target, setTarget] = useState<End>("to");
   const [floor, setFloor] = useState<Floor>(1);
   const [model, setModel] = useState(true);
+  const [grounds, setGrounds] = useState(false);
   const [outside, setOutside] = useState(!destination);
   const { viewport, zoom, reset, zoomBy, gestures } = useMapMotion();
   const location = useLocation(floor, () => setOutside(false));
@@ -171,6 +174,15 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
     setFloor(level);
     setStep(focus);
   }
+
+  // The accuracy note expands above the map. Reveal the pin once per view, without
+  // pulling students back to the map on each new GPS reading.
+  const hasPin = Boolean(location.pin);
+  useLayoutEffect(() => {
+    if (hasPin && window.matchMedia("(max-width: 1070px)").matches) {
+      canvasPanel.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [hasPin, model]);
 
   // Centre only after the flat map has a layout box. During 3D it's hidden.
   useLayoutEffect(() => {
@@ -249,7 +261,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
         <section ref={canvasPanel} className="map-canvas" aria-label="Floor plans">
           <div className="map-controls levels">
             <div>
-              {model && <button aria-pressed={outside} onClick={() => setOutside(true)}>Exterior</button>}
+              {model && <button aria-pressed={outside} onClick={() => { setGrounds(false); setOutside(true); }}>Exterior</button>}
               {([1, 2] as const).map(level => <button key={level} aria-pressed={!outside && floor === level} onClick={() => showFloor(level)}>
                 Floor {level}
               </button>)}
@@ -261,7 +273,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
             </div>}
           </div>
           {model && <Suspense fallback={<div className="b3d-fallback">Loading PETHS…</div>}>
-            <Building3D level={outside ? "exterior" : floor} from={from} to={to} route={route}
+            <Building3D grounds={outside && grounds} level={outside ? "exterior" : floor} from={from} to={to} route={route}
               step={step} pin={location.pin} onPick={pickRoom} onLevel={showFloor} onFallback={() => setView(false)} />
           </Suspense>}
           <div className="map-scroll" hidden={model} ref={viewport} {...gestures}>
@@ -273,8 +285,9 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
             </div>
           </div>
           <footer>
-            <span className="stair-key"><i aria-hidden="true" />{outside ? "Indoor stairs" : "Stairs"}</span>
-            {model && <span className="map-gesture-hint">Drag to rotate · Pinch or scroll to zoom</span>}
+            {outside ? <button onClick={() => setGrounds(!grounds)} aria-pressed={grounds}><Icon name="map"/>{grounds ? "Building" : "Grounds"}</button> :
+              <span className="stair-key"><i aria-hidden="true" />Stairs</span>}
+            {model && <span className="map-gesture-hint">{outside && grounds ? "Approximate grounds" : outside ? "Gold markers show indoor stairs" : "Drag to rotate · Pinch or scroll to zoom"}</span>}
             {outside ? <button onClick={() => showFloor(from?.floor ?? 1)}>
               {route ? "See route" : "Go inside"} <Icon name="arrow" size={14} />
             </button> : stair ? <button onClick={switchFloor}>

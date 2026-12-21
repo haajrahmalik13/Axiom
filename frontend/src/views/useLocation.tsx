@@ -54,6 +54,10 @@ export function useLocation(floor: Floor, onLocate: () => void) {
         strokeWidth="17"
         vectorEffect="non-scaling-stroke"
       />
+      <g transform={`translate(${Math.max(135, Math.min(865, pin.x))} ${pin.y < 132 ? pin.y + 96 : pin.y - 96})`}>
+        <rect x="-130" y="-27" width="260" height="54" rx="25" fill="#134aa3" stroke="white" strokeWidth="3"/>
+        <text textAnchor="middle" fill="white" y="11" fontSize="35" fontWeight="750">You are here</text>
+      </g>
     </svg>
   );
   const controls = (

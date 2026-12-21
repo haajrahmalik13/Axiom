@@ -8,16 +8,7 @@ import { Building, Foreground, Hallway, Sky } from "../components/SchoolScene";
 import "../styles/landing.css";
 import "../styles/landing-board.css";
 
-/* The sign-in page: the front of the school at dusk, drawn in code.
-   - Scrolling walks you up to the doors; they open and you step inside,
-     where everything the app does is pinned to a board you can play with,
-     and your locker (with the sign-in inside) waits at the end.
-   - The words sit on a paper hall pass, not a template hero.
-   - Things to play with: click a window to switch its light, click the sky
-     for a shooting star, point at the doors and they open a crack.
-   - On a mouse or trackpad, the cursor is a little firefly.
-   Reduced motion turns every bit of movement off: the page just scrolls. */
-
+// A scroll through the entrance reveals the interactive bulletin board.
 const motionOK = () => !reducedMotion();
 const finePointer = () => typeof window.matchMedia === "function" && window.matchMedia("(pointer: fine)").matches;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
@@ -66,58 +57,6 @@ function useParallax() {
   return ref;
 }
 
-/** The cursor: a firefly that drifts after the pointer, leaving a few sparks.
-    It grows into a soft ring over anything you can click. */
-function Firefly() {
-  const fly = useRef<HTMLDivElement>(null);
-  const [on] = useState(() => motionOK() && finePointer());
-  useEffect(() => {
-    if (!on) return;
-    const el = fly.current!;
-    document.documentElement.classList.add("has-firefly");
-    let x = -100, y = -100, tx = -100, ty = -100, frame = 0, lastSpark = 0, sparks = 0;
-    const loop = () => {
-      x += (tx - x) * 0.22; y += (ty - y) * 0.22;
-      el.style.translate = `${x}px ${y}px`;
-      frame = requestAnimationFrame(loop);
-    };
-    const onMove = (event: PointerEvent) => {
-      const moved = Math.hypot(event.clientX - tx, event.clientY - ty);
-      tx = event.clientX; ty = event.clientY;
-      el.classList.toggle("is-hover", !!(event.target as Element).closest?.("a, button, .sc-pane, label, summary, [role=button]"));
-      el.classList.remove("is-hidden");
-      const now = performance.now();
-      if (moved > 6 && now - lastSpark > 45 && sparks < 18) {
-        lastSpark = now; sparks++;
-        const s = document.createElement("span");
-        s.className = "firefly-spark";
-        s.style.left = `${tx + (Math.random() - 0.5) * 10}px`;
-        s.style.top = `${ty + (Math.random() - 0.5) * 10}px`;
-        s.addEventListener("animationend", () => { s.remove(); sparks--; });
-        document.body.appendChild(s);
-      }
-    };
-    const onLeave = () => el.classList.add("is-hidden");
-    const onDown = () => el.classList.add("is-press");
-    const onUp = () => el.classList.remove("is-press");
-    window.addEventListener("pointermove", onMove);
-    document.addEventListener("pointerleave", onLeave);
-    window.addEventListener("pointerdown", onDown);
-    window.addEventListener("pointerup", onUp);
-    frame = requestAnimationFrame(loop);
-    return () => {
-      cancelAnimationFrame(frame);
-      document.documentElement.classList.remove("has-firefly");
-      window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerleave", onLeave);
-      window.removeEventListener("pointerdown", onDown);
-      window.removeEventListener("pointerup", onUp);
-      document.querySelectorAll(".firefly-spark").forEach(s => s.remove());
-    };
-  }, [on]);
-  return on ? <div className="firefly is-hidden" ref={fly} aria-hidden="true"><span /></div> : null;
-}
-
 export function Landing({ native = false }: { native?: boolean }) {
   const walk = useWalk();
   const hero = useParallax();
@@ -138,13 +77,20 @@ export function Landing({ native = false }: { native?: boolean }) {
     window.setTimeout(() => setWishes(w => w.filter(s => s.id !== id)), 1400);
   };
 
+  useEffect(() => {
+    const visibility = () => { document.documentElement.classList.toggle("page-hidden", document.hidden); };
+    document.addEventListener("visibilitychange", visibility);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      document.documentElement.classList.remove("page-hidden");
+    };
+  }, []);
   return <div className="lp">
-    <Firefly />
     <div className={`lp-walk${walk.moving ? " is-moving" : ""}`} ref={walk.ref}>
       <section className="lp-hero" ref={hero} style={FOCUS}>
         <div className="lp-scene" onClick={play} aria-hidden="true">
           <div className="lp-stage">
-            <div className="lp-layer is-sky"><Sky /><span className="lp-shooting" /></div>
+            <div className="lp-layer is-sky"><Sky /></div>
             <div className="lp-layer is-clouds"><span /><span /><span /></div>
             <div className="lp-layer is-building">
               <Building />
@@ -173,7 +119,7 @@ export function Landing({ native = false }: { native?: boolean }) {
         </div>
 
         <p className={`lp-tip${played ? " is-done" : ""}`} aria-hidden="true">
-          <Icon name="sparkle" size={14}/>Psst… click a window, or the sky
+          Try switching a window light
         </p>
         <div className="lp-bottom">
           {!native && <small className="lp-fine">Read-only access to Classroom and Calendar. Email stays off unless you turn it on. <a href="/privacy">See what PETHS Bulletin saves</a></small>}

@@ -6,7 +6,7 @@ import { postedAgo } from "../lib/time";
 import "../styles/voice.css";
 
 const KINDS: { id: VoiceKind; label: string; plural: string; icon: IconName; placeholder: string }[] = [
-  { id: "idea", label: "Suggestion", plural: "Suggestions", icon: "sparkle", placeholder: "Could the library stay open until 4 on Fridays?" },
+  { id: "idea", label: "Suggestion", plural: "Suggestions", icon: "flag", placeholder: "Could the library stay open until 4 on Fridays?" },
   { id: "fix", label: "Something to fix", plural: "To fix", icon: "flag", placeholder: "The water fountain by room 204 has been broken for two weeks." },
   { id: "question", label: "Question", plural: "Questions", icon: "search", placeholder: "When do course selections open for next year?" },
 ];

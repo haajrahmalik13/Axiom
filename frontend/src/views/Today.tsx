@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { daylight } from "../lib/daylight";
+import { nextSchoolDay } from "../lib/schoolInfo";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Item, Proposal, ReconcileAction, Status } from "../types";
 import { Icon, type IconName } from "../components/Icon";
 import { DayScene } from "../components/DayScene";
-import { SchoolModel } from "../components/SchoolModel";
+
 import "../styles/today.css";
 import { ConflictCard } from "../components/ConflictCard";
 import { ScheduleConflicts } from "../components/ScheduleConflicts";
@@ -15,7 +17,7 @@ import { addDays, daysBetween, formatTime, fromISO, longDate, shortDate } from "
 import { conciseCourse, endMinutes, isNoise, kindOf, presentTitle } from "../lib/present";
 import { buildRecap, weekStart } from "../lib/recap";
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
-import { calendarBlocks, unfinishedWork, dayEntries, duration, ideasFor, schoolHours, type Gap, type Idea } from "../lib/dayview";
+import { calendarBlocks, nextToday, unfinishedWork, dayEntries, duration, ideasFor, schoolHours, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
 import { byId, findPlace, type Place } from "../lib/school";
 import type { View } from "../lib/routes";
@@ -93,7 +95,19 @@ export function Today({
   }, [today, lastSynced]);
   const meetings = useMemo(() => entriesByDay([], events, loadHidden()), [events]);
   const late = useMemo(() => unfinishedWork(items, today), [items, today]);
+  const overdue = useRef<HTMLDetailsElement>(null);
   const [picked, setSelected] = useState(today);
+  const [review, setReview] = useState(false);
+  useLayoutEffect(() => {
+    if (!review) return;
+    const section = overdue.current;
+    if (section) {
+      section.open = true;
+      section.querySelector("summary")?.focus({ preventScroll: true });
+      section.scrollIntoView({ block: "nearest" });
+    }
+    setReview(false);
+  }, [review]);
   const now = useNowMinutes();
   const [showGaps, setShowGaps] = useState(false);
   const day = days.find((d) => d.date === picked) ?? days[0];
@@ -146,10 +160,13 @@ export function Today({
   const todayEvents = todaySlots.filter(s => !s.done && s.kind === "event");
   const todayMeetings = meetings.get(today) ?? [];
   const eventCount = todayEvents.length + todayMeetings.length;
-  const nextTime = Math.min(...[...todayEvents.map(s => s.minutes ?? -1), ...todayMeetings.map(e => e.sort)].filter(t => t >= now));
+  const next = nextToday(todayEvents, todayMeetings, now);
+  const priority = next ? next.item : firstTask?.item;
+  const headline = priority ? presentTitle(priority).title : next?.title;
+  const back = useMemo(() => nextSchoolDay(today), [today]);
   const summary = [
     count && `${count} due today`,
-    Number.isFinite(nextTime) ? `Next at ${formatTime(nextTime)}` : eventCount && `${eventCount} event${eventCount === 1 ? "" : "s"} today`,
+    eventCount && `${eventCount} event${eventCount === 1 ? "" : "s"} today`,
   ].filter(Boolean).join(" · ");
   return (
     <div className="view today-v">
@@ -168,16 +185,28 @@ export function Today({
       )}
 
       <header className="day-header">
-        <DayScene mood={buddy.mood} />
+        <DayScene light={daylight(now)} destination={nextRoom?.name} onMap={() => onDirections(nextRoom)} />
         <div className="day-intro">
-          <div className="stamp">{longDate(today)}</div>
-          <h1>Hi{name ? ` ${name}` : " there"}!</h1>
-          <p aria-live="polite">{update ? buddy.text : summary || (late.length ? "Past deadlines are ready to review." : quietWeek ? "Pick a day to add a plan." : buddy.text)}</p>
-          <div className="day-shortcuts">
-            <button onClick={() => onDirections(nextRoom)}><Icon name="map" size={17}/>Map</button>
+          <button className="day-date" onClick={() => onCalendar(today)} title="Open calendar">
+            <Icon name="calendar" size={17}/>{longDate(today)}
+          </button>
+          <h1 style={{ "--letters": Array.from(name || "there").length + 1 } as React.CSSProperties}>
+            Hey, <em>{name || "there"}!<svg viewBox="0 0 260 20" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M4 16 Q103 -5 253 9 Q135 7 61 18" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+          </svg></em></h1>
+          <p aria-live="polite">{update ? buddy.text : summary || (back && back !== today ? `Back to class ${back === addDays(today, 1) ? "tomorrow" : shortDate(back)}.` : late.length ? "Nothing scheduled today." : quietWeek ? "A clear week ahead." : buddy.text)}</p>
+          <div className="day-choices">
+            {headline ? <button className="day-headline" onClick={() => priority ? onOpen(priority.id) : onCalendar(today)}>
+              <b>{next ? formatTime(next.minutes) : "Due today"}</b>
+              <span>{headline}</span><Icon name="arrow" size={17}/>
+            </button> : late.length ? <button className="day-headline" onClick={() => {
+              setSelected(today);
+              setReview(true);
+            }}><Icon name="clock" size={18}/>Review overdue work<Icon name="arrow" size={16}/></button>
+            : <button className="day-headline" onClick={() => onAdd({date:today})}><Icon name="plus" size={18}/>Plan my day</button>}
             {firstTask?.item.course
-              ? <button onClick={() => onStudy(firstTask.item.course!)}><Icon name="book" size={17}/>Study</button>
-              : <button onClick={() => firstTask ? onFocus(firstTask.item.id) : onNavigate("focus")}><Icon name="timer" size={17}/>Focus</button>}
+              ? <button className="day-quick" onClick={() => onStudy(firstTask.item.course!)}><Icon name="book" size={18}/>Study</button>
+              : <button className="day-quick" onClick={() => firstTask ? onFocus(firstTask.item.id) : onNavigate("focus")}><Icon name="timer" size={18}/>Focus</button>}
           </div>
         </div>
       </header>
@@ -199,18 +228,11 @@ export function Today({
 
           <section className="day-agenda" aria-label="Schedule">
             <div className="tl-head">
-              <h2>My schedule</h2>
+              <h2>My week</h2>
               {visible.length > 0 && <button className="add-btn" onClick={() => onAdd({ date: selected })} title="Add your own (n)">
                 <Icon name="plus" size={16} />Add
               </button>}
             </div>
-            {isToday && !!late.length && <details className="day-late">
-              <summary>Past due · {late.length} unchecked</summary>
-              {late.map(({ item, date }) => <div key={item.id}>
-                <button onClick={() => onOpen(item.id)}><small>{shortDate(date)}</small>{presentTitle(item).title}</button>
-                <button aria-label={`Mark ${presentTitle(item).title} as done`} onClick={() => onStatus(item.id, "done")}><Icon name="check"/></button>
-              </div>)}
-            </details>}
             <div className="week-strip" role="group" aria-label="Next seven days">
               {days.map(d => <WeekCard key={d.date} day={d} events={meetings.get(d.date) ?? []} selected={day === d} onPick={() => setSelected(d.date)} />)}
             </div>
@@ -221,6 +243,13 @@ export function Today({
                 {showGaps ? "Hide free time" : "Show free time"}
               </button>}
             </div>
+            {isToday && !!late.length && <details className="day-late" ref={overdue}>
+              <summary>Past due · {late.length} unchecked</summary>
+              {late.map(({ item, date }) => <div key={item.id}>
+                <button onClick={() => onOpen(item.id)}><small>{shortDate(date)}</small>{presentTitle(item).title}</button>
+                <button aria-label={`Mark ${presentTitle(item).title} as done`} onClick={() => onStatus(item.id, "done")}><Icon name="check"/></button>
+              </div>)}
+            </details>}
             {showGaps && calendarState === "unavailable" && <button className="calendar-warning" onClick={() => onCalendar(selected)}>Google Calendar unavailable. Check your calendar <Icon name="arrow" size={14}/></button>}
 
             <ScheduleConflicts items={items} date={selected} onOpen={onOpen} />
@@ -264,7 +293,26 @@ export function Today({
                 );
               })}
             </ol> : <div className="blank-day">
-              <span><Icon name="calendar" size={24} /></span>
+              <svg className="free-books" viewBox="0 0 120 81" aria-hidden="true">
+                <ellipse cx="60" cy="72" rx="56" ry="7" fill="#0c0b19"/>
+                <g transform="rotate(-5 60 62)">
+                  <path d="M105 53H22Q8 53 9 64Q10 73 22 73H105" fill="#a496ff" stroke="#7464d2" strokeWidth="2"/>
+                  <path d="M101 57H34Q25 57 25 64Q25 69 34 69H101Q97 64 101 57" fill="#ffe6c6"/>
+                  <path d="M34 63H99M46 66H98" stroke="#c4967f"/>
+                  <path d="M39 60L40 78L46 74L51 78L50 60" fill="#ff8478"/>
+                </g>
+                <path d="M20 35H93Q107 35 107 44T95 54H19Z" fill="#60c6ba"/>
+                <path d="M24 39H88Q94 39 94 45T87 51H25Q29 45 24 39" fill="#ffefd5"/>
+                <path d="M25 42H83M28 46H77" stroke="#dcb49a"/>
+                <g transform="rotate(-12 28 27)">
+                  <path d="M8 26L25 21H104Q111 21 111 26Q111 31 104 31H25Z" fill="#ffc269"/>
+                  <path d="M8 26L25 21V31Z" fill="#ffebd3"/>
+                  <path d="M8 26L14 24V28Z" fill="#8d7799"/>
+                  <path d="M96 21H106A5 5 0 0 1 106 31H96Z" fill="#fa7787"/>
+                  <path d="M25 27H94" stroke="#dd8838" strokeWidth="2"/>
+                  <path d="M92 20H98V32H92Z" fill="#cbc6dc"/>
+                </g>
+              </svg>
               <div>
                 <b>No plans for {dayLabel}</b>
                 <button onClick={() => onAdd({ date: selected })}>Add a task or event <Icon name="arrow" size={14} /></button>
@@ -297,15 +345,6 @@ export function Today({
         <aside className="day-tools" aria-label="Student tools">
           <AtSchool list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={onCalendar} />
           <section className="campus">
-            <button className="map-link" onClick={() => onDirections(nextRoom)}>
-              <span className="campus-art">
-                <SchoolModel preview floor={nextRoom?.floor ?? 1} angle={-27} to={nextRoom} />
-              </span>
-              <span className="campus-text">
-                <span><b>School map</b><small>{nextRoom ? `Directions to ${nextRoom.name}` : "Find a room or plan a route"}</small></span>
-                <Icon name="arrow" size={20} />
-              </span>
-            </button>
             <details className="campus-guide" open={quietWeek || undefined}>
               <summary>New to PETHS? Start here</summary>
               <p>Rooms in the 100s are on floor 1. For the 200s, head upstairs. Pick a stop for directions from the main entrance.</p>
@@ -319,7 +358,7 @@ export function Today({
             </details>
           </section>
           {(!quietWeek || soFar.finished.length > 0) && <button className="week-link" onClick={() => onNavigate("recap")}>
-            <span className="week-link-icon"><Icon name="sparkle" size={16} /></span>
+            <span className="week-link-icon"><Icon name="award" size={18} /></span>
             <span>
               <b>Your week so far</b>
               <span>

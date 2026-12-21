@@ -50,8 +50,13 @@ type Box = readonly [number, number, number, number];
 
 const VIEW = `0 0 ${SCENE.w} ${SCENE.h}`;
 
-export function Sky({ className, stars = true }: { className?: string; stars?: boolean }) {
+export function Sky({ className, stars = true, light = "evening" }: { className?: string; stars?: boolean; light?: "morning" | "day" | "evening" }) {
   const id = useIds();
+  const palette = {
+    morning: ["#3f426f", "#937fbc", "#ffba90", "#ffe2b5", "#e29f90"],
+    day: ["#274777", "#5986b6", "#aae1f5", "#ffeed6", "#c8abba"],
+    evening: ["#151330", "#534575", "#dd8586", "#ffbc91", "#C77F86"],
+  }[light];
   const rand = seeded(7);
   const points = Array.from({ length: 80 }, () => ({
     x: rand() * SCENE.w, y: rand() * 420, r: 0.6 + rand() * 1.3, o: 0.25 + rand() * 0.6,
@@ -69,11 +74,11 @@ export function Sky({ className, stars = true }: { className?: string; stars?: b
     <svg className={className} viewBox={VIEW} aria-hidden="true">
       <defs>
         <linearGradient id={id("sky")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#14112A" />
-          <stop offset="0.38" stopColor="#2A2150" />
-          <stop offset="0.6" stopColor="#4E3770" />
-          <stop offset="0.74" stopColor="#8A5480" />
-          <stop offset="0.82" stopColor="#C77F86" />
+          <stop offset="0" stopColor={palette[0]} />
+          <stop offset="0.26" stopColor={palette[1]} />
+          <stop offset="0.48" stopColor={palette[2]} />
+          <stop offset="0.74" stopColor={palette[3]} />
+          <stop offset="0.82" stopColor={palette[4]} />
         </linearGradient>
         <radialGradient id={id("glow")}>
           <stop offset="0" stopColor="#FFC9A8" stopOpacity="0.55" />
@@ -82,8 +87,13 @@ export function Sky({ className, stars = true }: { className?: string; stars?: b
         </radialGradient>
       </defs>
       <rect width={SCENE.w} height={SCENE.h} fill={`url(#${id("sky")})`} />
-      <ellipse cx={1240} cy={600} rx={520} ry={300} fill={`url(#${id("glow")})`} />
+      <ellipse cx={1150} cy={390} rx={520} ry={300} fill={`url(#${id("glow")})`} />
       {stars && points.map((p, i) => <circle key={i} cx={p.x} cy={p.y} r={p.r} fill="#F5F3FB" opacity={p.o} />)}
+      <circle cx="1148" cy={light === "day" ? 354 : 310} r="54" fill="#ffefcc"/>
+      <g fill={light === "day" ? "#ffffff" : "#ffcfad"} opacity=".42">
+        <path d="M726 303q76-9 136-7 61-17 97-8l93 6-183 9zM993 336l136-9 96-3 113 9-100 2z"/>
+        <path d="M1143 238q60-8 91-6 67-16 116-3l180 11zM805 382l113-21 57 2 95 7z"/>
+      </g>
       <path d={skyline} fill="#2A2142" />
     </svg>
   );
@@ -95,7 +105,7 @@ export function Building({ className, ground = true }: { className?: string; gro
 
   // Which windows have the lights on. Fixed, so it looks the same each time.
   const rand = seeded(3);
-  const lit = () => rand() > 0.42;
+  const lit = () => rand() > 0.71;
 
   const pane = ([x, y, w, h]: Box, on: boolean, key: string) => (
     <g key={key} className="sc-pane" data-on={on}>
@@ -103,6 +113,8 @@ export function Building({ className, ground = true }: { className?: string; gro
       {on
         ? <rect x={x} y={y} width={w} height={h * 0.18} fill="#FFF4DC" opacity={0.35} />
         : <path d={`M${x} ${y + h * 0.75} L${x + w * 0.55} ${y} L${x + w * 0.8} ${y} L${x} ${y + h}Z`} fill="#A99BFF" opacity={0.08} />}
+      <path d={`M${x} ${y}h${w}v${h*.11}l${-w+5} 1v${h*.88}h-5Z`} fill="#11172d" opacity=".29"/>
+      <path d={`M${x} ${y+h-4}h${w}`} stroke="#f3cfb6" opacity=".52" strokeWidth="2"/>
       <rect x={x} y={y} width={w} height={h} fill="none" stroke="#1D1930" strokeOpacity={0.6} strokeWidth={1.5} />
     </g>
   );
@@ -130,7 +142,7 @@ export function Building({ className, ground = true }: { className?: string; gro
     </g>
   );
 
-  const bays = [[146, 290], [306, 450], [466, 610]] as const;
+  const bays = Array.from({ length: 5 }, (_, i) => [91+i*110, 189+i*110]);
   // Low planting along the left wing: round bushes that all sit on one line.
   const bushRand = seeded(11);
   let hedge = `M40 ${GROUND} V744`;
@@ -141,32 +153,32 @@ export function Building({ className, ground = true }: { className?: string; gro
     hedgeRim += ` M${x + 7} ${744 - h * 0.5} q10 ${-h * 0.4} 20 -2`;
   }
   hedge += ` V${GROUND} Z`;
-  const columns = [130, 290, 450, 610];
+  const columns = [78,188,298,408,518,628];
   const rightWindows = [[1088, 1128], [1168, 1248], [1288, 1328], [1388, 1468], [1508, 1532]] as const;
 
   return (
     <svg className={className} viewBox={VIEW} aria-hidden="true">
       <defs>
         <linearGradient id={id("stone")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#A99BB8" />
-          <stop offset="1" stopColor="#6F6388" />
+          <stop offset="0" stopColor="#dfc9ad" />
+          <stop offset="1" stopColor="#837785" />
         </linearGradient>
         <linearGradient id={id("stoneDark")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8F82A3" />
+          <stop offset="0" stopColor="#ae9989" />
           <stop offset="1" stopColor="#5F5478" />
         </linearGradient>
         <linearGradient id={id("pillar")} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#C1B3CD" />
-          <stop offset="0.7" stopColor="#9F91B3" />
+          <stop offset="0" stopColor="#e5d4bc" />
+          <stop offset="0.7" stopColor="#cdb399" />
           <stop offset="1" stopColor="#7A6D93" />
         </linearGradient>
         <linearGradient id={id("brick")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8E4A5C" />
+          <stop offset="0" stopColor="#b3685a" />
           <stop offset="1" stopColor="#5E2F45" />
         </linearGradient>
         <linearGradient id={id("glass")} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3B3766" />
-          <stop offset="1" stopColor="#1C1A35" />
+          <stop offset="0" stopColor="#74909b" />
+          <stop offset="1" stopColor="#142c42" />
         </linearGradient>
         <linearGradient id={id("lit")} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#FFE3AE" />
@@ -247,7 +259,11 @@ export function Building({ className, ground = true }: { className?: string; gro
         <rect x={782} y={594} width={256} height={GROUND - 594} fill="#2C2740" />
         <rect x={790} y={602} width={240} height={34} fill={u("lit")} />
         {[846, 902, 918, 974].map(x => <line key={x} x1={x} y1={602} x2={x} y2={636} stroke="#2C2740" strokeWidth={4} />)}
-        <rect x={DOORWAY.x} y={DOORWAY.y} width={DOORWAY.w} height={DOORWAY.h} fill="#2A2118" />
+        {LEAVES.map(leaf => <g key={leaf.x}>
+          <rect x={leaf.x} y={640} width={leaf.w} height={120} stroke="#2d2a42" strokeWidth={3} fill="#868092"/>
+          <rect x={leaf.x+9} y={651} width={leaf.w-18} height={41} fill={u("glass")}/>
+          <rect x={leaf.x+6} y={704} width={leaf.w-12} height={3} fill="#dad1c0"/>
+        </g>)}
         <rect x={1038} y={594} width={22} height={GROUND - 594} fill={u("brick")} />
         <rect x={1038} y={594} width={22} height={GROUND - 594} fill={u("bricks")} />
       </g>
@@ -329,22 +345,26 @@ export function Building({ className, ground = true }: { className?: string; gro
 }
 
 function tree(cx: number, top: number, r: number, key: string, fill: string, rim: string) {
-  const trunkTop = top + r * 1.5;
-  return (
-    <g key={key}>
-      <path d={`M${cx - 5} ${GROUND} L${cx - 3} ${trunkTop} M${cx + 5} ${GROUND} L${cx + 3} ${trunkTop}`} stroke="#241A2E" strokeWidth={6} />
-      <path d={`M${cx} ${trunkTop + 30} L${cx - r * 0.4} ${top + r} M${cx} ${trunkTop + 10} L${cx + r * 0.45} ${top + r * 0.9}`} stroke="#241A2E" strokeWidth={4} />
-      <g fill={fill}>
-        <circle cx={cx} cy={top + r * 0.75} r={r * 0.75} />
-        <circle cx={cx - r * 0.6} cy={top + r * 1.05} r={r * 0.6} />
-        <circle cx={cx + r * 0.62} cy={top + r * 1.0} r={r * 0.62} />
-        <circle cx={cx - r * 0.2} cy={top + r * 1.35} r={r * 0.55} />
-        <circle cx={cx + r * 0.3} cy={top + r * 1.38} r={r * 0.5} />
-      </g>
-      <path d={`M${cx - r * 0.95} ${top + r * 0.9} Q${cx - r * 0.6} ${top + r * 0.1} ${cx + r * 0.1} ${top + r * 0.05}`}
-        fill="none" stroke={rim} strokeWidth={4} strokeLinecap="round" opacity={0.5} />
-    </g>
-  );
+  const rand = seeded(cx + 81);
+  // Small, uneven silhouettes form the canopy without animating individual leaves.
+  const crown = (x: number, y: number, radius: number) =>
+    Array.from({length: 54}, (_, i) => {
+      const angle = i * Math.PI / 27, d = radius * (.76 + .32 * rand());
+      return (i ? "L" : "M") + Math.round(x + d * Math.cos(angle)) + " " + Math.round(y + d * Math.sin(angle));
+    }).join("") + "Z";
+  return <g key={key} transform={`translate(${cx} ${top})`}>
+    <path d={`M-8 ${GROUND-top} 0 ${r*.45} 8 ${GROUND-top}Z`} fill="#201a2a"/>
+    {Array.from({length: 17}, (_, i) => {
+      const a = i*2.4, d = r * Math.sqrt(i/17);
+      const x = d * Math.cos(a), y = r + d * Math.sin(a);
+      const shape = crown(x,y,r*(.33+.18*rand()));
+      return <g key={i}>
+        <path d={`M0 ${r*1.85}Q${x*.2} ${y+24} ${x} ${y}`} stroke="#282136" strokeWidth="4" fill="none"/>
+        <path fill={fill} d={shape}/>
+        <path fill={i%3 === 0 ? rim : "#131733"} opacity={i%3 === 0 ? .14 : .26} d={shape}/>
+      </g>;
+    })}
+  </g>;
 }
 
 export function Foreground({ className }: { className?: string }) {
@@ -361,7 +381,7 @@ export function Foreground({ className }: { className?: string }) {
           <stop offset="1" stopColor="#FFE2A8" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {tree(1250, 420, 118, "t1", `url(#${id("leaf")})`, "#8BE3B5")}
+      {tree(1250, 448, 102, "t1", `url(#${id("leaf")})`, "#8BE3B5")}
       {tree(1468, 452, 100, "t2", `url(#${id("leaf")})`, "#8BE3B5")}
       {tree(14, 360, 132, "t3", `url(#${id("leaf")})`, "#8BE3B5")}
       {[[372, 870], [1440, 880]].map(([x, base]) => (

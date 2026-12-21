@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { LOGIN_URL } from "../api";
+import { byId, places } from "../lib/school";
 import { Axi } from "./Axi";
 import { Icon } from "./Icon";
 import { IceMelt } from "./IceMelt";
@@ -24,27 +25,16 @@ export function HallPass({ googleMark }: { googleMark: ReactNode }) {
   }, []);
   return (
     <div className="pass">
-      <span className="pass-pin" aria-hidden="true" />
-      <div className="pass-band">
-        <span>HALL PASS</span>
-        <span className="pass-no">Nº 0001</span>
-      </div>
-      <div className="pass-body">
-        <h1>Walk in <span>ready.</span></h1>
-        <p className="pass-lede">Your assignments, clubs, school news and calendar on one board, read from Classroom, Calendar and the announcements.</p>
-        <dl className="pass-fields">
-          <div className="is-name">
-            <dt>Name</dt>
-            <dd><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} placeholder="write your name" aria-label="Your name (just for fun, not saved)" /></dd>
-          </div>
-          <div><dt>Going to</dt><dd>{name.trim() ? `${name.trim().split(" ")[0]}'s day` : "Your day"}</dd></div>
-          <div><dt>Time out</dt><dd>{time}</dd></div>
-        </dl>
-        <div className="pass-foot">
-          <a className="google-btn" href={LOGIN_URL}>{googleMark}Sign in with Google</a>
-          <span className="pass-stamp" aria-hidden="true">PETHS<br /><b>APPROVED</b><br />✦ ✦ ✦</span>
-        </div>
-      </div>
+      <div className="pass-date"><i />{today()} <span>•</span> {time}</div>
+      <h1>Walk in <em>ready.<svg aria-hidden="true" viewBox="0 0 250 21">
+        <path d="M4 17Q97 -4 246 8Q122 5 40 20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round"/>
+      </svg></em></h1>
+      <p className="pass-lede">See what’s due, find your next room and catch up on what’s happening at Trudeau.</p>
+      <a className="google-btn" href={LOGIN_URL}>{googleMark}Sign in with Google<Icon name="arrow" size={18}/></a>
+      <details className="pass-name">
+        <summary>{name.trim() ? `Welcome, ${name.trim().split(" ")[0]}` : "Add a nickname"}</summary>
+        <input value={name} maxLength={22} onChange={e => setName(e.target.value)} placeholder="First name · just for fun" aria-label="Your name (just for fun, not saved)" />
+      </details>
     </div>
   );
 }
@@ -145,19 +135,23 @@ function Flyer() {
 }
 
 function Polaroid() {
+  const destination = byId.get("204")!;
+  const [hall, door] = destination.stop;
   return (
     <figure className="pol">
-      <svg viewBox="0 0 220 170" aria-label="A school floor plan with a dotted path to room 204">
-        <rect width="220" height="170" fill="#232036" />
-        <g fill="#2f2a47" stroke="#4a4370" strokeWidth="1.5">
-          {[10, 60, 110, 160].map((x) => <rect key={`t${x}`} x={x} y="10" width="44" height="40" rx="3" />)}
-          {[10, 60, 160].map((x) => <rect key={`b${x}`} x={x} y="118" width="44" height="42" rx="3" />)}
-        </g>
-        <rect x="110" y="118" width="44" height="42" rx="3" fill="#A99BFF" opacity="0.9" />
-        <text x="132" y="144" textAnchor="middle" fontSize="13" fontWeight="800" fill="#1B1433">204</text>
-        <path d="M20 86 H120 Q132 86 132 98 V116" fill="none" stroke="#FFC37A" strokeWidth="3" strokeDasharray="2 7" strokeLinecap="round" />
-        <circle cx="20" cy="86" r="6" fill="#8BE3B5" />
-        <circle cx="20" cy="86" r="11" fill="none" stroke="#8BE3B5" opacity="0.4" />
+      <svg viewBox="606 392 380 294" role="img" aria-label="Floor 2, from Crossroads to room 204">
+        <rect x="606" y="392" width="380" height="294" fill="#232036" />
+        {places.filter(p => p.floor === 2 && p.box[0] >= 620 && p.box[1] >= 389).map(room => {
+          const [x,y,w,h] = room.box;
+          const selected = room === destination;
+          return <g key={room.id}>
+            <rect x={x+2} y={y+2} width={w-4} height={h-4} rx="7" fill={selected ? "#b8aaff" : room.zone === "arts" ? "#53324a" : "#393557"} />
+            <text x={x+w/2} y={y+h/2+7} textAnchor="middle" fontSize="21" fontWeight="800" fill={selected ? "#19152a" : "#eee9ff"}>{room.id}</text>
+          </g>;
+        })}
+        <path d={`M638 530 H${hall-14} q14 0 14 14 V${door} H${destination.box[0]}`} fill="none" stroke="#FFC37A" strokeWidth="7" strokeLinecap="round" />
+        <circle cx="638" cy="530" r="12" fill="#8BE3B5" stroke="#1b172a" strokeWidth="4"/>
+        <text x="616" y="570" fill="#e9e6ff" fontSize="16" fontWeight="700">Crossroads</text>
       </svg>
       <figcaption>rm 204 before the bell ✓</figcaption>
     </figure>
@@ -185,12 +179,12 @@ function VoiceNote() {
       <p className="stk-label">student voice</p>
       <p className="stk-quote">can we get a 2nd microwave in the caf? the lunch line is crazy</p>
       <div className="stk-row">
-        <span>anonymous · gr 10</span>
+        <span>Sample suggestion</span>
         <button aria-pressed={liked} onClick={() => setLiked(!liked)} aria-label={liked ? "Unlike" : "Like"}>
           {liked ? "♥" : "♡"} {41 + (liked ? 1 : 0)}
         </button>
       </div>
-      <p className="stk-fine">Every post is checked for kindness first. No names, no gossip.</p>
+      <p className="stk-fine">Suggest a change or ask a question other students can answer.</p>
     </div>
   );
 }
@@ -235,7 +229,7 @@ export function Board() {
         <div><span>WHAT'S</span> <span>ON</span> <span>THE</span> <span>BOARD</span></div>
       </div>
       <h2 id="bb-title" className="sr-only">What's on the board</h2>
-      <p className="bb-hint"><Icon name="sparkle" size={14} />Everything here is real. Pick it up, move it, tap it.</p>
+      <p className="bb-hint">Try the sample timetable, flip a flashcard or melt the ice.</p>
       <div className="bb-frame">
         <div className="bb-pip" aria-hidden="true"><Axi mood="happy" size={120} /></div>
         <div className="bb" ref={board}>

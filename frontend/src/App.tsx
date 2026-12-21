@@ -393,7 +393,7 @@ export default function App() {
     <>
     {doors}
     <div className="app">
-      <SchoolBackdrop />
+      {view !== "today" && <SchoolBackdrop />}
       <Sidebar
         view={view}
         counts={counts}

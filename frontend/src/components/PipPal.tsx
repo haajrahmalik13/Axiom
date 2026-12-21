@@ -35,7 +35,7 @@ interface Props {
 export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause, onFocusPage }: Props) {
   const saved = useMemo(loadPip, []);
   const [pos, setPos] = useState(() => (saved ? inside(saved, box()) : home()));
-  const [tucked, setTucked] = useState(saved?.tucked ?? false);
+  const [tucked, setTucked] = useState(saved?.tucked ?? (window.innerWidth < 1180));
   const [open, setOpen] = useState(false);
   const [held, setHeld] = useState(false);
   const [squish, setSquish] = useState<"x" | "y" | null>(null);

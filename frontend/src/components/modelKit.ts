@@ -9,9 +9,9 @@ export function modelKit() {
       .makeRotationY(yaw)
       .scale(new THREE.Vector3(w, height, d))
       .setPosition(x, bottom + height / 2, z);
-    parts.push({ matrix, color: new THREE.Color(tint) });
+    return parts.push({ matrix, color: new THREE.Color(tint) }) - 1;
   }
-  function finish() {
+  function finishBatch() {
     const batch = new THREE.InstancedMesh(
       new THREE.BoxGeometry(),
       new THREE.MeshStandardMaterial({ roughness: 0.8 }),
@@ -23,9 +23,13 @@ export function modelKit() {
     });
     batch.castShadow = batch.receiveShadow = true;
     group.add(batch);
+    return batch;
+  }
+  function finish() {
+    finishBatch();
     return group;
   }
-  return { group, box, finish };
+  return { group, box, finish, finishBatch };
 }
 
 export function painted(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {

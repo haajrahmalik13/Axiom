@@ -50,7 +50,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
   return (
     <>
       <nav className="sidebar" aria-label="Main">
-        <div className="sidebar-brand"><Wordmark size={32} /></div>
+        <div className="sidebar-brand"><Wordmark size={42} /></div>
 
         <button className="search-trigger" onClick={onSearch}>
           <Icon name="search" size={15} />

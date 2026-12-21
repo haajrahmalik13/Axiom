@@ -1,5 +1,7 @@
+import bulletin from "../bulletin.svg";
 /** Line icons drawn on a 24×24 grid. */
 const PATHS = {
+  sun: ["M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0"],
   bell: ["M18 9a6 6 0 0 0-12 0c0 6-2 6-2 8h16c0-2-2-2-2-8Z", "M10 20a2.3 2.3 0 0 0 4 0"],
   // sources
   classroom: ["M22 10 12 5 2 10l10 5 10-5Z", "M6 12v5c3 3 9 3 12 0v-5"],
@@ -86,35 +88,8 @@ export function Icon({ name, size = 16, className }: { name: IconName; size?: nu
 }
 
 /** The PETHS Bulletin mark: a note pinned to the board, tilted a little, with a warm push pin. */
-/**
- * The PETHS Bulletin mark: an iris tile with a note pinned to it. A white note
- * with a folded corner, two lines of writing, and Pip's coral pin on top.
- */
 export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="logo">
-      <defs>
-        <linearGradient id="logo-tile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#B9ADFF" />
-          <stop offset="1" stopColor="#6853E4" />
-        </linearGradient>
-        <linearGradient id="logo-pin" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#FFB6C4" />
-          <stop offset="1" stopColor="#EC5C80" />
-        </linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="11" fill="url(#logo-tile)" />
-      <rect x="0.5" y="0.5" width="39" height="39" rx="10.5" fill="none" stroke="#FFFFFF" strokeOpacity="0.22" />
-      <g transform="rotate(-7 20 23)">
-        <path d="M12.5 12h15a2.5 2.5 0 0 1 2.5 2.5v11L24.5 31h-12A2.5 2.5 0 0 1 10 28.5v-14A2.5 2.5 0 0 1 12.5 12Z" fill="#FFFFFF" />
-        <path d="M30 25.5h-3.6a1.9 1.9 0 0 0-1.9 1.9V31Z" fill="#D7CFFF" />
-        <path d="M14 19.5h10.5M14 24h6.5" stroke="#6853E4" strokeWidth="2.2" strokeLinecap="round" opacity="0.5" />
-      </g>
-      <ellipse cx="21.2" cy="15" rx="3.6" ry="1.3" fill="#2B1F66" opacity="0.3" />
-      <circle cx="20" cy="12" r="4.3" fill="url(#logo-pin)" />
-      <circle cx="18.6" cy="10.6" r="1.35" fill="#FFFFFF" opacity="0.9" />
-    </svg>
-  );
+  return <img src={bulletin} width={size} height={size} alt="" className="logo" />;
 }
 
 export function Wordmark({ size = 28 }: { size?: number }) {
