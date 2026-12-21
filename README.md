@@ -201,7 +201,7 @@ is deleted.
 
 ### Requesting school review
 
-Start with the [PETHS review guide](docs/PETHS-review.md) and the [student email draft](docs/PETHS-email.md). Run `npm --prefix frontend run review` to generate a standalone staff preview in `output/Axiom-Study-Preview.html`. This uses sample content and excludes external links, sign-in and saving. A review of this version does not authorize the connected app.
+Start with the [PETHS review guide](docs/PETHS-review.md) and the [one-page summary](docs/PETHS-one-page.md). Run `npm --prefix frontend run review` to generate a standalone staff preview in `output/Axiom-Study-Preview.html`. This uses sample content and excludes external links, sign-in and saving. A review of this version does not authorize the connected app.
 
 ### Running a small pilot after approval
 
