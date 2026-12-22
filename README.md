@@ -123,7 +123,18 @@ What works: Today, Calendar, the school map, School info (bells, days off), Stud
 
 What it leaves out: the Inbox, Updates, Classes & clubs, Student Voice and Claude. These need Classroom, Gmail or a shared server. The school calendar and the club list also need the server, so those screens say so.
 
-`dist-web` is plain static files. To host them, send every path (for example `/calendar`) to `index.html`. Clearing site data in the browser erases a student's work, and nothing is backed up.
+`dist-web` is plain static files. To host them, send every path (for example `/calendar`) to `index.html`. Clearing site data in the browser erases a student's work, and nothing is backed up. Its privacy page (`/privacy`) describes this version only.
+
+### Put it online (free, with Netlify)
+
+`netlify.toml` already holds the settings: it builds `frontend` with `npm run build:web`, publishes `dist-web` and sends every path to the app.
+
+1. Sign up at https://app.netlify.com with GitHub.
+2. **Add new project → Import an existing project → GitHub**, then pick this repository.
+3. Leave the build settings as Netlify fills them in from `netlify.toml`, and deploy.
+4. In **Project configuration → Change project name**, pick a name: the link becomes `https://<name>.netlify.app`.
+
+Every push to `main` puts the new version online by itself.
 
 ## Connect Google (one-time setup)
 

@@ -1,0 +1,24 @@
+# Netlify hosts the no-sign-in web version (see README: "The no-sign-in
+# version"). It rebuilds from GitHub on every push to main. Only the frontend
+# is built; the backend, Google sign-in and Claude are not part of it.
+[build]
+  base = "frontend"
+  command = "npm run build:web"
+  publish = "dist-web"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The app uses normal paths (/calendar, /study, /privacy): send them all to
+# the app, which picks the page itself.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Frame-Options = "DENY"

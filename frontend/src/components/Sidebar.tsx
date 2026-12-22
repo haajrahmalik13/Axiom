@@ -141,10 +141,10 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             </div>
           )}
           {LOCAL ? <>
-            <p className="source-status is-local" title="Nothing you add leaves this device">
+            <a className="source-status is-local" href="/privacy" title="Nothing you add leaves this device">
               <span className="status-dot" />
-              <span>Saved on this device</span>
-            </p>
+              <span>Saved on this device · <u>Privacy</u></span>
+            </a>
             <button className="sync-btn" onClick={eraseAll}>
               <Icon name="x" size={14} />
               <span>Erase this device's data</span>
@@ -189,6 +189,7 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
               <Sticker page={v.id} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
             </button>
           ))}
+          {LOCAL && <a href="/privacy"><Icon name="shield" />Privacy</a>}
           {LOCAL ? <button onClick={eraseAll}><Icon name="x" />Erase this device's data</button>
             : connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>
             : <a href={LOGIN_URL}><Icon name="sync" />Reconnect Google</a>}

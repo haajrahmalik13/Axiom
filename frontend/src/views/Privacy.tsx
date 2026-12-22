@@ -1,4 +1,5 @@
 import { Icon, Logo } from "../components/Icon";
+import { LOCAL } from "../lib/mode";
 import "../styles/account.css";
 
 /** Shown at /privacy, signed in or not. Google's review asks for this page.
@@ -6,6 +7,62 @@ import "../styles/account.css";
 const CONTACT = import.meta.env.VITE_CONTACT_EMAIL as string | undefined;
 
 export function Privacy() {
+  return LOCAL ? <DevicePrivacy /> : <ServerPrivacy />;
+}
+
+/** The no-sign-in web version: no account, no server, nothing leaves the device. */
+function DevicePrivacy() {
+  return (
+    <div className="privacy">
+      <main className="privacy-inner">
+        <a className="privacy-home" href="/"><Logo size={28} /><span>PETHS BULLETIN</span></a>
+        <h1>Privacy</h1>
+        <p className="privacy-lede">
+          PETHS Bulletin is a student project. It isn't made, approved or run by Pierre Elliott Trudeau HS or YRDSB.
+          This is the version with no sign-in. This page says what it keeps and how to delete it. Last updated December 21, 2026.
+        </p>
+
+        <section>
+          <h2>No account, nothing uploaded</h2>
+          <ul>
+            <li>There's no sign-in. This version doesn't connect to Google Classroom, Gmail, Google Calendar or Claude.</li>
+            <li>Everything you add (tasks, focus sessions, flashcards, quests, settings and any music you add for focusing) is saved in this browser on this device. It's never sent to PETHS Bulletin, and the person running it can't see it.</li>
+            <li>The school map and Walk with camera process location, motion and camera images on your device. They're never saved or uploaded. The starting place and destination you choose appear in the walking link, so they may show up in your browser history or the website host's logs.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>What other sites see</h2>
+          <ul>
+            <li>Like any website, the host that serves these pages receives your IP address and the pages you open.</li>
+            <li>The app's font loads from Google Fonts, which also receives your IP address.</li>
+            <li>Study resources and school links open other websites, each with its own privacy practices.</li>
+            <li>No ads, no tracking or analytics, and nothing is sold.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Keeping and deleting your data</h2>
+          <p>
+            Your data stays only in this browser. It doesn't move to your other devices, and you can lose it if you clear your browsing data or use a private window.
+            To delete it, choose <b>Erase this device's data</b> in the sidebar (under <b>More</b> on a phone), or clear this site's data in your browser settings.
+          </p>
+        </section>
+
+        {CONTACT && (
+          <section>
+            <h2>Questions</h2>
+            <p>Email <a href={`mailto:${CONTACT}`}>{CONTACT}</a>.</p>
+          </section>
+        )}
+
+        <a className="btn" href="/"><Icon name="chevronLeft" size={15} />Back to PETHS Bulletin</a>
+      </main>
+    </div>
+  );
+}
+
+function ServerPrivacy() {
   return (
     <div className="privacy">
       <main className="privacy-inner">
