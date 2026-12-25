@@ -152,7 +152,7 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar,
               {d.deadline && d.deadline.date >= today && <strong>
                 <Icon name="calendar" size={15}/>{d.deadline.label} by {shortDate(d.deadline.date)}, {d.deadline.date.slice(0,4)}
               </strong>}
-              <a href={d.link} target="_blank" rel="noopener noreferrer" aria-label={`View ${d.name} on the organizer’s website`}>
+              <a href={d.link} target="_blank" rel="noopener noreferrer" aria-label={`View details: ${d.name}, on the organizer’s website`}>
                 View details <Icon name="external" size={15} />
               </a>
               <button className="text-btn listing-reminder" onClick={() => onAdd({ title: "Follow up on " + d.name,

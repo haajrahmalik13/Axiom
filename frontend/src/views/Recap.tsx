@@ -1,3 +1,4 @@
+import { LOCAL } from "../lib/mode";
 import { sweepPoints } from "../lib/recap";
 import { Sticker } from "../components/Sticker";
 import { useEffect, useMemo, useState } from "react";
@@ -80,7 +81,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
         </div>
       </section>
 
-      <div className="recap-stats" aria-live="polite">
+      <div className="recap-stats">
         <div className="recap-stat">
           <Icon name="check" size={18} />
           <b className="mono">{finishedShown}</b>
@@ -107,8 +108,8 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
         {recap.days.map((d) => (
           <button key={d.date} onClick={() => onCalendar(d.date)} className={cx("rw-day", d.isToday && "is-today", d.isFuture && "is-future")}
             title="Open in calendar"
-            aria-label={`Open ${shortDate(d.date)} in calendar · ${d.minutes} min focus · ${d.done} done`}>
-            <b>{fromISO(d.date).toLocaleDateString("en-US", { weekday: "short" })}</b>
+            aria-label={`${fromISO(d.date).toLocaleDateString("en-US", { weekday: "short" })} ${fromISO(d.date).getDate()} ${d.minutes ? `${d.minutes}m` : "–"}${d.done ? ` ${d.done}` : ""}: ${d.minutes} min focus, ${d.done} done. Open ${shortDate(d.date)} in calendar`}>
+            <b>{fromISO(d.date).toLocaleDateString("en-US", { weekday: "short" })}</b>{" "}
             <span className="rw-stamp">
               <svg viewBox="0 0 48 48" fill="none" strokeWidth="3.5" aria-hidden="true">
                 <circle cx="24" cy="24" r="21" stroke="var(--line-2)" />
@@ -117,8 +118,8 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
               </svg>
               <span className="mono">{fromISO(d.date).getDate()}</span>
             </span>
-            <span className="rw-min mono">{d.minutes ? `${d.minutes}m` : "–"}</span>
-            <span className="rw-done">{d.done > 0 && <><Icon name="check" size={13} />{d.done}</>}</span>
+            {" "}<span className="rw-min mono">{d.minutes ? `${d.minutes}m` : "–"}</span>
+            {" "}<span className="rw-done">{d.done > 0 && <><Icon name="check" size={13} />{d.done}</>}</span>
           </button>
         ))}
         {recap.isCurrent && !recap.focusMinutes && !recap.finished.length && (
@@ -154,7 +155,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
               </ul>
             ) : (
               <p className="recap-quiet">
-                {recap.isCurrent ? "None yet. Finish something or run a focus session and it shows up here." : "No wins recorded that week."}
+                {!recap.isCurrent ? "No wins recorded that week." : recap.finished.length || recap.focusMinutes ? "You’ve made a start. Bigger wins, like a deadline met, show up here." : "None yet. Finish something or run a focus session to get going."}
               </p>
             )}
           </section>
@@ -209,7 +210,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
             </section>
           )}
 
-          <section className="recap-card">
+          {!LOCAL && <section className="recap-card">
             <h3 className="group-label">Most active classes & clubs</h3>
             {recap.spaces.length ? (
               <ul className="busy-spaces">
@@ -229,7 +230,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
                 {recap.filtered ? ` and filtered out ${recap.filtered}` : ""}.
               </p>
             )}
-          </section>
+          </section>}
         </div>
       </div>
     </>}

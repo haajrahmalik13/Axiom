@@ -23,6 +23,7 @@ import {
   mixedReview, parseCards, readiness, sameAnswer, scoreLine, shuffle, streakOf, studyClasses, studyPlan,
   subjectOf, type Card, type StudyClass, type StudyDay,
 } from "../lib/study";
+import { offOn } from "../lib/schoolInfo";
 import { eventKind, nextExams, type SchoolEvent } from "../lib/trudeau";
 import "../styles/study.css";
 import "../styles/studysession.css";
@@ -154,12 +155,14 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
   // School days off (PA days, breaks) from the school calendar, for the time check.
   const daysOff = useMemo(() => {
     const off = new Set<string>();
+    // The board's own calendar, so breaks count even with no school feed.
+    for (let i = 0; i < 14; i++) if (offOn(addDays(today, i))) off.add(addDays(today, i));
     for (const e of events) {
       if (eventKind(e) !== "noschool") continue;
       for (let d = e.start; d <= (e.end ?? e.start) && off.size < 400; d = addDays(d, 1)) off.add(d);
     }
     return off;
-  }, [events]);
+  }, [events, today]);
   function exitQuiz() {
     setQuick(null);
     setQuizzing(false);
@@ -374,7 +377,7 @@ function StudyToday({ cards, days, events, classes, today, onReview, onPick }: {
         <b><Icon name="flame" size={18}/>{streak.current ? streak.current + "-day streak" : "This week"}</b>
         <div className="st-week">
           {week.map(d => <span key={d} className={cx(studied.has(d) && "on", d === today && "today")}
-            title={shortDate(d)} aria-label={shortDate(d) + (studied.has(d) ? ", studied" : "")}>
+            title={shortDate(d)} role="img" aria-label={shortDate(d) + (studied.has(d) ? ", studied" : "")}>
             {studied.has(d) ? <Icon name="check" size={14}/> : new Date(d + "T12:00:00").toLocaleDateString("en-CA", { weekday: "narrow" })}
           </span>)}
         </div>
@@ -855,8 +858,8 @@ function CardsTab({ deck, list, today, onAdded, onChanged, onDeleted, onPractise
               <li key={card.id} className={cx("mini-card", flipped.has(card.id) && "is-flipped", card.due <= today && "is-due")}>
                 <button className="mini-flip" onClick={() => flip(card.id)} aria-pressed={flipped.has(card.id)}
                   aria-label={`${card.front}. ${flipped.has(card.id) ? card.back : "Flip to see the answer"}`}>
-                  <span className="mini-face mini-front"><b>{card.front}</b></span>
-                  <span className="mini-face mini-back"><span>{card.back}</span></span>
+                  <span className="mini-face mini-front" aria-hidden="true"><b>{card.front}</b></span>
+                  <span className="mini-face mini-back" aria-hidden="true"><span>{card.back}</span></span>
                 </button>
                 <div className="mini-foot">
                   <span className="study-boxes" title={card.box ? `Box ${card.box} of 5 · next ${dayName(card.due, today)}` : "New"}>
@@ -957,6 +960,7 @@ function PlanTab({ onResources, cls, deck, items, today, cardCount, ready, exams
                   </li>
                 ))}
               </ol>
+              <p className="study-fine">About half an hour each day is plenty.</p>
               {ready !== null && <p className="study-fine">{ready}% of this deck learned</p>}
               <div className="study-actions">
                 {t.item && <button className="btn" onClick={() => onResources(t.item!.id)}><Icon name="book" size={15} />Find resources</button>}

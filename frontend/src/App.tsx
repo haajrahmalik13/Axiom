@@ -22,25 +22,43 @@ import { Intro, SchoolBackdrop } from "./components/Intro";
 import { AccountDialog } from "./components/AccountDialog";
 import { Reminders } from "./components/Reminders";
 import { clearReminders, isAppleApp } from "./lib/notificationDevice";
-const SchoolMap = lazy(() => import("./views/SchoolMap").then(m => ({ default: m.SchoolMap })));
-import { Voice } from "./views/Voice";
-import { SchoolInfo } from "./views/SchoolInfo";
+// Pages load when opened. Their styles stay here so the cascade order never changes.
+import "./styles/voice.css";
 import type { Place } from "./lib/school";
 import { Today } from "./views/Today";
 import { Inbox, inboxList, type InboxFilters } from "./views/Inbox";
-import { Calendar } from "./views/Calendar";
-import { Horizon } from "./views/Horizon";
+import "./styles/calendar.css";
+import "./styles/discover.css";
+import "./styles/trudeau.css";
 import { Reconcile } from "./views/Reconcile";
-import { Focus } from "./views/Focus";
 import { Spaces } from "./views/Spaces";
-import { Recap } from "./views/Recap";
+import "./styles/game.css";
 import * as focus from "./lib/focus";
 import { chime } from "./lib/chime";
 import { savedMessage } from "./lib/reconcile";
 import { SEASON_START, XP, focusXp, levelFor, progress, sweptDay, taskXp, type DayTally } from "./lib/xp";
 import { Celebrate, celebrate } from "./components/Celebrate";
+import { HolidayParty } from "./components/HolidayFx";
+import { refreshHoliday } from "./lib/holidays";
 
-const Study = lazy(() => import("./views/Study").then(m => ({ default: m.Study })));
+const pages = {
+  Study: () => import("./views/Study"),
+  SchoolMap: () => import("./views/SchoolMap"),
+  Calendar: () => import("./views/Calendar"),
+  Focus: () => import("./views/Focus"),
+  Recap: () => import("./views/Recap"),
+  Horizon: () => import("./views/Horizon"),
+  SchoolInfo: () => import("./views/SchoolInfo"),
+  Voice: () => import("./views/Voice"),
+};
+const Study = lazy(() => pages.Study().then(m => ({ default: m.Study })));
+const SchoolMap = lazy(() => pages.SchoolMap().then(m => ({ default: m.SchoolMap })));
+const Calendar = lazy(() => pages.Calendar().then(m => ({ default: m.Calendar })));
+const Focus = lazy(() => pages.Focus().then(m => ({ default: m.Focus })));
+const Recap = lazy(() => pages.Recap().then(m => ({ default: m.Recap })));
+const Horizon = lazy(() => pages.Horizon().then(m => ({ default: m.Horizon })));
+const SchoolInfo = lazy(() => pages.SchoolInfo().then(m => ({ default: m.SchoolInfo })));
+const Voice = lazy(() => pages.Voice().then(m => ({ default: m.Voice })));
 
 export default function App() {
   const [items, setItems] = useState<Item[] | null>(null);
@@ -325,6 +343,15 @@ export default function App() {
 
   useEffect(() => setFocusStats(null), [today]);
 
+  // Once the first page is up, fetch the everyday pages so switching stays instant.
+  useEffect(() => {
+    if (items === null) return;
+    const id = window.setTimeout(() => {
+      for (const page of [pages.Calendar, pages.Study, pages.Focus, pages.Recap, pages.Horizon, pages.SchoolInfo]) page().catch(() => null);
+    }, 2500);
+    return () => window.clearTimeout(id);
+  }, [items === null]);
+
   // XP, levels and streaks, worked out from finished tasks and focus sessions.
   const loadedItems = items !== null;
   useEffect(() => {
@@ -353,6 +380,12 @@ export default function App() {
     window.location.assign("/"); // a fresh page, so nothing of this account stays in memory
   }, [account]);
 
+  // The day can change (or the sun go down) while the app is open.
+  useEffect(() => {
+    refreshHoliday();
+    const timer = window.setInterval(refreshHoliday, 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   const celebrated = useRef(new Set<string>());
   const setStatus = useCallback(async (id: string, status: Status) => {
     const original = items?.find(item => item.id === id);
@@ -509,6 +542,7 @@ export default function App() {
         </details> : syncNotice && ["spaces", "inbox", "horizon", "study", "reconcile"].includes(view) &&
           <div role="status" className="preview-notice">{syncNotice}</div>}
         {historyError && <p role="status" className="preview-notice">Couldn’t load focus history. XP may be incomplete. Reload to retry.</p>}
+        <Suspense fallback={<div className="view" role="status">Loading…</div>}>
         {view === "today" && (
           <Today syncNotice={syncNotice} onSavePlan={saveStudyPlan} sky={sky} previewSky={previewSky} progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
             {...shared}
@@ -546,6 +580,7 @@ export default function App() {
         {view === "recap" && <Recap onCalendar={showCalendar} {...shared} progress={prog} onSpace={openSpace} onFocusPage={() => navigate("focus")} />}
         {view === "horizon" && <Horizon {...shared} account={account?.email} onCalendar={showCalendar} onDirections={showMap} onAdd={setComposer} />}
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
+        </Suspense>
       </main>
 
       <Inspector account={account?.email} onDirections={showMap} onStudy={showStudy}
@@ -588,6 +623,7 @@ export default function App() {
       <DisplaySettings open={displayOpen} onClose={() => setDisplayOpen(false)} />
       <Toast toast={toast} onDone={clearToast} />
       <Celebrate />
+      <HolidayParty />
     </div>
     </>
   );

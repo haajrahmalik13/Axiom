@@ -61,7 +61,7 @@ export function ResourceLibrary({ subject, course = "", upcoming = "", review, o
           onClick={() => setActive(active === r.url ? undefined : r.url)}>
           {active === r.url ? "Close question" : "Try a question"}<Icon name="chevron" size={15} />
         </button>
-        {!review && <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={"Open " + r.name + " at " + r.provider}>
+        {!review && <a href={r.url} target="_blank" rel="noopener noreferrer" aria-label={(r.format === "Tool" ? "Open tool" : r.format === "Practice" ? "More practice" : "Open lesson") + ": " + r.name + " at " + r.provider}>
           {r.format === "Tool" ? "Open tool" : r.format === "Practice" ? "More practice" : "Open lesson"}<Icon name="external" size={15}/>
         </a>}
       </div>

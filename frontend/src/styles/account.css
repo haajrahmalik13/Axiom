@@ -107,3 +107,7 @@
 .ds-switch input:checked { background: var(--jade); }
 .ds-switch input:checked::after { transform: translateX(18px); background: #10271d; }
 .ds-switch input:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
+.ds-preview { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 14px; padding: 10px 0; }
+.ds-preview b, .ds-preview small { display: block; }
+.ds-preview small { color: var(--muted); font-size: 13px; }
+.ds-preview select { font: inherit; font-size: 14px; color: inherit; background: var(--cell); border: 1px solid var(--line-2); border-radius: 12px; padding: 9px 12px; min-height: 42px; max-width: 220px; }

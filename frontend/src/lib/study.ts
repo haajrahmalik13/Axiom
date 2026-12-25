@@ -7,6 +7,7 @@
  * cards are written, pasted or saved by the student and stored on the server.
  */
 import type { Item } from "../types";
+import { offOn } from "./schoolInfo";
 
 export type Subject =
   | "math" | "science" | "english" | "french" | "history" | "geography" | "computing"
@@ -200,6 +201,7 @@ export function sameAnswer(typed: string, expected: string): boolean {
 /**
  * Study days before a test: a week, four days, two days and one day before,
  * skipping days already past. Spaced sessions beat cramming the night before.
+ * Breaks and holidays stay free when two other days are enough.
  */
 export function studyPlan(testDate: string, today: string): string[] {
   const out: string[] = [];
@@ -211,7 +213,8 @@ export function studyPlan(testDate: string, today: string): string[] {
     if (iso >= today) out.push(iso);
   }
   if (!out.length && testDate >= today) out.push(today);
-  return out;
+  const working = out.filter((d) => !offOn(d));
+  return working.length >= 2 ? working : out;
 }
 
 /** Everything a class posted, newest first: assignments, tests and announcements. */

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Item } from "../types";
 import type { Mood } from "../lib/buddy";
 import * as focus from "../lib/focus";
+import { useHoliday } from "../lib/holidays";
 import { inside, look, loadPip, pipNote, refit, savePip, step, type Body } from "../lib/pip";
 import { Axi } from "./Axi";
 import { Icon } from "./Icon";
@@ -246,7 +247,9 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
   });
 
   const note = pipNote(items, today, timer, now);
+  const { holiday } = useHoliday();
   const isRunning = focus.running(timer);
+  const aside = note.aside ?? (isRunning ? undefined : holiday?.pip);
   const left = focus.remaining(timer, now);
   const paused = !isRunning && timer.left !== timer.length;
   const mood: Mood = held ? "surprised" : open ? note.mood : act === "hop" || act === "wave" || timer.phase !== "focus" ? "happy" : "calm";
@@ -289,6 +292,7 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
             <button onClick={tuck}>Tuck away</button>
           </div>
           <p className="pip-say" tabIndex={0} role="region" aria-label="Pip’s message">{note.text}</p>
+          {aside && <p className="pip-aside">{aside}</p>}
           {note.itemId && (
             <button className="pip-link" onClick={() => { onOpen(note.itemId!); setOpen(false); }}>
               Open it<Icon name="chevron" size={14} className="turn-right" />

@@ -13,6 +13,7 @@ import { datesOf, isPromotion } from "./reasons";
 import type { Entry as CalendarEntry } from "./gcal";
 import { addDays, toISO } from "./time";
 import { effortOf } from "./effort";
+import { oncePerTest } from "./sessions";
 import { eventKind, type SchoolEvent } from "./trudeau";
 
 export const DAY_START = 8 * 60;   // free time is counted from 8 AM ...
@@ -90,8 +91,8 @@ export function ideasFor(items: Item[], date: string): Idea[] {
       if (kind === "deadline" && due > date && due <= last) ideas.push({ item, due, effort: effortOf(item, kind) });
     }
   }
-  return ideas
-    .sort((a, b) => a.due.localeCompare(b.due) || b.effort - a.effort)
+  ideas.sort((a, b) => a.due.localeCompare(b.due) || b.effort - a.effort);
+  return oncePerTest(ideas, (i) => i.item)
     .map(({ item, due }) => ({ item, due }));
 }
 

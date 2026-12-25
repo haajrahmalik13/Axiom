@@ -2,6 +2,9 @@ import { memo, useLayoutEffect, useRef, useState } from "react";
 import type { SkyLight } from "../lib/daylight";
 import { campusFrame, paintCampus } from "./campusPainting";
 import { Icon } from "./Icon";
+import { Garland } from "./HolidayDecor";
+import { HolidayAmbient } from "./HolidayFx";
+import type { Holiday } from "../lib/holidays";
 
 export const CampusPainting = memo(function CampusPainting({ light, lit = false }: { light: SkyLight; lit?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -36,7 +39,9 @@ export function DayScene({
   onFly,
   destination,
   onMap,
+  holiday,
 }: {
+  holiday?: Holiday | null;
   light: SkyLight;
   onFly: () => void;
   destination?: string;
@@ -46,6 +51,7 @@ export function DayScene({
   return (
     <div className="day-scene" data-sky={light}>
       <CampusPainting light={light} lit={lit} />
+      {holiday && !holiday.quiet && <>{holiday.fx === "snow" && <SnowyGround />}<HolidayAmbient holiday={holiday} /><Garland holiday={holiday} /></>}
       <button className="campus-light" title="School window lights" aria-label="School window lights"
         aria-pressed={lit} onClick={() => setLit(!lit)}>
         <svg viewBox="0 0 44 54" fill="none" aria-hidden="true">
@@ -68,6 +74,16 @@ export function DayScene({
         <Icon name="arrow" size={14} />
       </button>
     </div>
+  );
+}
+
+/** Snow settled along the path in front of the school. */
+function SnowyGround() {
+  return (
+    <svg className="snowy-ground" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 62C150 30 300 48 460 40S760 20 900 34s220 4 300-8v94H0Z" fill="#cfd8f5" opacity=".55" />
+      <path d="M0 84C180 58 340 74 520 66s300-22 440-8 170 2 240-6v68H0Z" fill="#f4f6ff" opacity=".85" />
+    </svg>
   );
 }
 

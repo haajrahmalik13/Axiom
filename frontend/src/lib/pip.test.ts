@@ -38,7 +38,7 @@ describe("Pip's throw", () => {
 });
 
 describe("what Pip says", () => {
-  const T0 = 1_000_000;
+  const T0 = +new Date(2026, 11, 20, 15, 0);
   const item = (id: string, title: string, deadline: string): Item =>
     ({ id, title, content: "", source: "manual", date_posted: "2026-12-01", priority: null, deadline, category: "assignment" }) as Item;
 
@@ -55,5 +55,22 @@ describe("what Pip says", () => {
 
   it("says when the week is clear", () => {
     expect(pipNote([], "2026-12-20", fresh(), T0).text).toBe("Nothing due. Enjoy it!");
+  });
+
+  it("tells you to rest when it's late, and stays honest about what's due", () => {
+    const at = (day: number, hour: number) => +new Date(2026, 11, day, hour, 30);
+    const say = (items: Item[], now: number, today = "2026-12-14") => pipNote(items, today, fresh(), now);
+    const later = item("a", "Essay", "2026-12-18");
+    expect(say([later], at(14, 20)).aside).toBeUndefined();
+    expect(say([later], at(14, 22))).toMatchObject({ text: "Essay", aside: expect.stringMatching(/don’t worry about this tonight/) });
+    expect(say([item("b", "Essay", "2026-12-14")], at(14, 22)).aside).toMatch(/Finish up if it’s quick/);
+    expect(say([item("c", "Essay", "2026-12-15")], at(14, 22)).aside).toMatch(/Sleep will help/);
+    expect(say([], at(14, 22)).aside).toMatch(/good rest/);
+    // Nights before a day off start later, and the small hours always count.
+    expect(say([], at(25, 22), "2026-12-25").aside).toBeUndefined();
+    expect(say([], at(25, 23), "2026-12-25").aside).toMatch(/good rest/);
+    expect(say([later], at(15, 1), "2026-12-15").aside).toMatch(/slept/);
+    // Never while the timer runs.
+    expect(pipNote([later], "2026-12-14", start(fresh("classic"), at(14, 23)), at(14, 23)).aside).toBeUndefined();
   });
 });

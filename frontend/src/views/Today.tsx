@@ -22,6 +22,9 @@ import { conciseCourse, endMinutes, isNoise, kindOf, presentTitle } from "../lib
 import { colorFor, week, type Load, type Slot, type WeekDay } from "../lib/day";
 import { calendarBlocks, nextToday, unfinishedWork, dayEntries, duration, ideasFor, schoolHours, type Gap, type Idea } from "../lib/dayview";
 import { buddyLine } from "../lib/buddy";
+import { oncePerTest } from "../lib/sessions";
+import { useHoliday } from "../lib/holidays";
+import { HolidayGreeting } from "../components/HolidayDecor";
 import { byId, findPlace, type Place } from "../lib/school";
 import type { View } from "../lib/routes";
 import type { ComposerStart } from "../components/Composer";
@@ -120,6 +123,9 @@ export function Today({
     setReview(false);
   }, [review]);
   const now = useNowMinutes();
+  const { holiday, also } = useHoliday();
+  // Fireworks and lanterns look best after dark.
+  const light = holiday?.night ? "evening" : daylight(now);
   const [showGaps, setShowGaps] = useState(false);
   const day = days.find((d) => d.date === picked) ?? days[0];
   const selected = day.date;
@@ -154,9 +160,8 @@ export function Today({
   for (const e of visible) if (e.kind === "free" && e.idea) agendaIds.add(e.idea.item.id);
   const nextRoom = todaySlots.filter(s => s.kind === "event" && !s.done && (s.minutes === null || s.minutes >= now))
     .map(s => findPlace(s.item.location)).find(Boolean);
-  const upcoming = days.filter(d => d.date > day.date)
-    .flatMap(d => d.slots.filter(s => !s.done && !agendaIds.has(s.item.id)).map(slot => ({ slot, date: d.date })))
-    .slice(0, 3);
+  const upcoming = oncePerTest(days.filter(d => d.date > day.date)
+    .flatMap(d => d.slots.filter(s => !s.done && !agendaIds.has(s.item.id)).map(slot => ({ slot, date: d.date }))), ({ slot }) => slot.item).slice(0, 3);
   const recent = useMemo(() => {
     const scheduled = new Set(days.flatMap(d => d.slots.map(slot => slot.item.id)));
     for (const { item } of late) scheduled.add(item.id);
@@ -181,6 +186,7 @@ export function Today({
   const summary = [
     count && `${count} due${eventCount ? "" : " today"}`,
     eventCount && `${eventCount} event${eventCount === 1 ? "" : "s"} today`,
+    late.length && `${late.length} overdue`,
   ].filter(Boolean).join(" · ");
   return (
     <div className="view today-v">
@@ -199,7 +205,7 @@ export function Today({
       )}
 
       <header className="day-header">
-        <DayScene light={sky ?? daylight(now)} onFly={() => previewSky(nextSky(daylight(now), sky))} destination={nextRoom?.name} onMap={() => onDirections(nextRoom)} />
+        <DayScene holiday={holiday} light={sky ?? light} onFly={() => previewSky(nextSky(light, sky))} destination={nextRoom?.name} onMap={() => onDirections(nextRoom)} />
         <div className="day-intro">
           <div className="day-dateline">
             <button className="day-date" onClick={() => onCalendar(today)} title="Open calendar">
@@ -209,6 +215,7 @@ export function Today({
               <Icon name="bell" size={15}/>{bell}
             </button>}
           </div>
+          {holiday && <HolidayGreeting holiday={holiday} also={also} />}
           <h1 style={{ "--letters": Array.from(name || "there").length + 5 } as React.CSSProperties}>
             Hey, <span>{name.trim() || "there"}!</span>
           </h1>
@@ -271,7 +278,7 @@ export function Today({
                 {showGaps ? "Hide free time" : "Show free time"}
               </button>}
             </div>
-            {isToday && !!late.length && <details className="day-late" ref={overdue} open>
+            {isToday && !!late.length && <details className="day-late" ref={overdue} open={late.length <= 3}>
               <summary><Icon name="clock" size={16} />Overdue<span>{late.length}</span></summary>
               {late.map(({ item, date }) => <div key={item.id}>
                 <button onClick={() => onOpen(item.id)}><small>{lateBy(date, today)}</small>{presentTitle(item).title}</button>
@@ -503,8 +510,8 @@ function WeekCard({ day, events, selected, onPick }: { day: WeekDay; events: Cal
   const summary = [...day.slots.map(s => presentTitle(s.item).title), ...events.map(e => e.title)].join(", ");
   return (
     <button aria-pressed={selected} onClick={onPick} title={summary || "Free"}
-      aria-label={`${longDate(day.date)}, ${events.length ? "Calendar" : LOAD_LABEL[day.load]}, ${day.slots.length + events.length} scheduled`}>
-      {date.toLocaleDateString("en-US", { weekday: "short" })}
+      aria-label={`${date.toLocaleDateString("en-US", { weekday: "short" })} ${date.getDate()}, ${longDate(day.date)}, ${events.length ? "Calendar" : LOAD_LABEL[day.load]}, ${day.slots.length + events.length} scheduled`}>
+      {date.toLocaleDateString("en-US", { weekday: "short" })}{" "}
       <b>{date.getDate()}</b>
       <span>{day.slots.slice(0, 3).map(s => (
         <i key={s.item.id + s.kind} style={{ background: s.done ? "var(--jade)" : colorFor(s.item) }} />

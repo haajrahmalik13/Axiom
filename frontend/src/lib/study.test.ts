@@ -123,6 +123,8 @@ describe("test plan", () => {
     expect(studyPlan("2026-12-22", "2026-12-19")).toEqual(["2026-12-20", "2026-12-21"]);
     expect(studyPlan("2026-12-19", "2026-12-19")).toEqual(["2026-12-19"]);
     expect(studyPlan("2026-12-01", "2026-12-19")).toEqual([]);
+    // Winter break stays free when two days after it will do.
+    expect(studyPlan("2027-01-05", "2026-12-19")).toEqual(["2027-01-03", "2027-01-04"]);
   });
   it("lists a class's own posts, newest first", () => {
     const posts = classPosts([

@@ -36,7 +36,7 @@ function DevicePrivacy() {
           <ul>
             <li>Like any website, the host that serves these pages receives your IP address and the pages you open.</li>
             <li>Study resources and school links open other websites, each with its own privacy practices.</li>
-            <li>The planner includes no advertising or analytics SDK. Hosting providers may keep access logs.</li>
+            <li>The planner includes no advertising or analytics SDK. Hosting providers may keep access logs. Netlify, which hosts this site, adds its own “Powered by Netlify” badge and script.</li>
           </ul>
         </section>
 

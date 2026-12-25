@@ -1,3 +1,6 @@
+import { useHoliday } from "../lib/holidays";
+import { isSchoolDay } from "../lib/schoolInfo";
+import { HolidayAmbient } from "./HolidayFx";
 import type { SkyLight } from "../lib/daylight";
 import { CampusPainting } from "./DayScene";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -92,6 +95,7 @@ export function Doorway({ children }: { children?: ReactNode }) {
 }
 
 export function Intro({ name }: { name?: string | null }) {
+  const { holiday } = useHoliday();
   const [shown, setShown] = useState(() => shouldPlayIntro(readPrefs().intro, {
     today: localDay(),
     lastDay: () => localStorage.getItem(DAY_KEY),
@@ -172,12 +176,13 @@ export function Intro({ name }: { name?: string | null }) {
         </div>
         <div className="intro-layer is-front"><Foreground /></div>
       </div>
+      {holiday && !holiday.quiet && <HolidayAmbient holiday={holiday} />}
       <Hallway className="intro-inside" />
       <div className="intro-shade" aria-hidden="true" />
       <div className="intro-title">
         <p className="intro-mark">PETHS BULLETIN</p>
         <h1 className="intro-hello">{hello}{who ? `, ${who}` : ""}</h1>
-        <p className="intro-sub">Your school day is ready inside.</p>
+        <p className="intro-sub">{holiday ? holiday.hello : isSchoolDay(localDay()) ? "Your school day is ready inside." : "No classes today. Your planner is inside."}</p>
       </div>
       <div className="intro-cta">
         <button ref={openButton} className="intro-open" onClick={open} disabled={phase !== "ready"}>

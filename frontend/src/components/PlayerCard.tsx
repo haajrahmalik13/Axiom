@@ -28,7 +28,7 @@ export function PlayerCard({ progress, onRecap }: { progress: Progress; onRecap:
         <span title="School days in a row. Days off don’t break your streak."><Icon name="flame" size={16} />{streak} day streak</span>
       </div>
       {!compact && <>
-      <div className={swept ? "quests is-swept" : "quests"} aria-label="Daily quests">
+      <div className={swept ? "quests is-swept" : "quests"} role="group" aria-label="Daily quests">
         <div className="quests-head">
           <b>{swept ? "Daily sweep!" : "Daily quests"}</b>
           <span>{swept ? `+${XP.sweep} XP bonus` : `${cleared}/${quests.length} · sweep for +${XP.sweep}`}</span>

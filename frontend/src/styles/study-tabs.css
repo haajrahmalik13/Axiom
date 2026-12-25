@@ -127,7 +127,7 @@
   flex: none; width: 74px; height: 80px; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
   background: #FBF8EF; color: #1f1b3a; box-shadow: 0 10px 20px #0007; rotate: -4deg; text-align: center;
 }
-.cal-page span { background: var(--rose); color: #fff; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 4px 0; }
+.cal-page span { background: var(--rose); color: #2a0d18; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; padding: 4px 0; }
 .cal-page b { flex: 1; display: grid; place-items: center; font-size: 32px; font-weight: 800; }
 .cal-page.is-quiet { display: grid; place-items: center; background: var(--iris-soft); color: var(--iris); box-shadow: none; border: 1px dashed var(--iris-line); }
 

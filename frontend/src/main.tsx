@@ -12,6 +12,16 @@ import "./styles/bulletin.css";
 // Walk with camera loads three.js, so it's fetched only when opened.
 const Walk = lazy(() => import("./views/Walk"));
 applyMotion();
+// After an update, a tab left open asks for page files that are gone. Reload once
+// to get the new version. The 3D model has its own fallback to the flat map.
+window.addEventListener("vite:preloadError", (event) => {
+  if (String((event as Event & { payload?: Error }).payload?.message).includes("Building3D")) return;
+  try {
+    if (Date.now() - Number(sessionStorage.getItem("axiom:reloaded") ?? 0) < 60_000) return;
+    sessionStorage.setItem("axiom:reloaded", String(Date.now()));
+  } catch { return; }
+  window.location.reload();
+});
 const path = window.location.pathname.replace(/\/+$/, "");
 
 createRoot(document.getElementById("root")!).render(

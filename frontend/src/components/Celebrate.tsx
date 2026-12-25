@@ -4,6 +4,7 @@
  * with reduced motion it is just the pill.
  */
 import { useEffect, useState } from "react";
+import { currentHoliday } from "../lib/holidays";
 import "../styles/game.css";
 
 export interface Cheer { xp: number; label: string; level?: { level: number; title: string } }
@@ -17,6 +18,8 @@ export function celebrate(cheer: Cheer) {
 const COLORS = ["#ff4f86", "#ffc23d", "#3ee6a4", "#5ac8ff", "#a77bff", "#ff8a3d"];
 
 function burst(seed: number) {
+  const holiday = currentHoliday();
+  const colors = holiday && !holiday.quiet ? holiday.colors : COLORS;
   return Array.from({ length: 22 }, (_, i) => {
     const angle = (i / 22) * Math.PI * 2 + ((seed * 7 + i * 13) % 10) / 20;
     const reach = 70 + ((seed + i * 37) % 60);
@@ -24,7 +27,7 @@ function burst(seed: number) {
       dx: Math.round(Math.cos(angle) * reach),
       dy: Math.round(Math.sin(angle) * reach * 0.8 - 30),
       spin: ((i * 97) % 540) - 270,
-      color: COLORS[i % COLORS.length],
+      color: colors[i % colors.length],
       round: i % 3 === 0,
     };
   });

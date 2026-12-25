@@ -12,9 +12,11 @@ export interface Prefs {
   pip: boolean;
   intro: IntroWhen;
   compactGame: boolean;
+  /** Decorations on holidays and celebrations. */
+  holidays: boolean;
 }
 
-export const DEFAULT_PREFS: Prefs = { motion: "full", pip: true, intro: "daily", compactGame: false };
+export const DEFAULT_PREFS: Prefs = { motion: "full", pip: true, intro: "daily", compactGame: false, holidays: true };
 const KEY = "axiom:display";
 const EVENT = "axiom:display";
 
@@ -27,6 +29,7 @@ export function parsePrefs(raw: string | null): Prefs {
     pip: saved.pip !== false,
     intro: saved.intro === "visit" || saved.intro === "off" ? saved.intro : "daily",
     compactGame: saved.compactGame === true,
+    holidays: saved.holidays !== false,
   };
 }
 

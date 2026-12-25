@@ -5,6 +5,7 @@ import { deadlineOf, endMinutes, eventOf, isNoise, isSchoolworkOrTask, shortTitl
 import { isActive, isMassMail } from "./reasons";
 import { offOn } from "./schoolInfo";
 import { addDays, parseTime, toISO } from "./time";
+import { isSession } from "./sessions";
 import { hoursFor } from "./timecheck";
 import type { SchoolEvent } from "./trudeau";
 
@@ -50,7 +51,8 @@ export function studyGoals(items: Item[], today: string): StudyGoal[] {
       saved.set(item.study_for, (saved.get(item.study_for) ?? 0) + 1);
   }
   return items.flatMap(item => {
-    if (!isSchoolworkOrTask(item) || !isActive(item) || item.offer || isMassMail(item) || item.merged_into ||
+    // Study days are already planned: don't plan study for them again.
+    if (isSession(item) || !isSchoolworkOrTask(item) || !isActive(item) || item.offer || isMassMail(item) || item.merged_into ||
         ["TURNED_IN", "RETURNED"].includes(item.submission_state ?? "")) return [];
     const date = deadlineOf(item);
     if (!date) return [];
@@ -58,7 +60,7 @@ export function studyGoals(items: Item[], today: string): StudyGoal[] {
     if (due < today || due > until) return [];
     const count = saved.get(item.id) ?? 0;
     // A starting point to edit, not an estimate of total time to finish.
-    const sessions = Math.max(0, (hoursFor(item) >= 3 ? 2 : 1) - count);
+    const sessions = Math.max(0, (hoursFor(item) >= 2 ? 2 : 1) - count);
     return [{ item, due, cutoff, sessions, saved: count }];
   }).sort((a,b) => a.due.localeCompare(b.due) || (a.cutoff ?? 0) - (b.cutoff ?? 0) ||
     a.item.id.localeCompare(b.item.id));

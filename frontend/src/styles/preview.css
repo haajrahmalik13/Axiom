@@ -10,9 +10,15 @@
 .preview-notice summary { cursor: pointer; padding: 3px; }
 .preview-notice a { text-decoration: underline; }
 .preview-notice p { margin: 6px auto; max-width: 65ch; }
-.app[data-preview] .workspace { padding-bottom: 52px; }
-.app[data-preview] .tabbar { padding-bottom: calc(54px + env(safe-area-inset-bottom)); }
-.app[data-preview] .more-tools { bottom: calc(128px + env(safe-area-inset-bottom)); }
+@media (max-width: 360px) { .preview-notice { font-size: 12px; padding-inline: 4px; } .preview-notice summary { letter-spacing: -.02em; } }
+/* Netlify's free plan pins a "Powered by Netlify" badge to the bottom right corner
+   (about 176 by 40px, 18px in). It has to stay, so everything fixed sits above it. */
+.app[data-preview] .workspace { padding-bottom: 72px; }
+.app[data-preview] .tabbar { padding-bottom: calc(62px + env(safe-area-inset-bottom)); }
+.app[data-preview] .more-tools { bottom: calc(136px + env(safe-area-inset-bottom)); }
+.app[data-preview] .pip-peek { bottom: 76px; }
+@media (max-width: 860px) { .app[data-preview] .toast { bottom: calc(136px + env(safe-area-inset-bottom)); } }
+@media (max-width: 860px) { .app[data-preview] .workspace { padding-bottom: calc(76px + env(safe-area-inset-bottom)); } }
 
 .composer-dialog {
   margin: auto; padding: 0; border: 0; border-radius: 24px;

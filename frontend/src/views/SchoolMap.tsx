@@ -129,10 +129,10 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
         const size = Math.min(w > 115 ? 23 : 19, ...lines.map(line => (w - 5) / (line.length * 0.59)));
         const selected = place === from ? "from" : place === to ? "to" : "";
         return (
-          <g key={place.id} className={`room ${place.zone} ${selected}`} role="button" tabIndex={0} aria-label={place.name}
+          <g key={place.id} className={`room ${place.zone} ${selected}`} role="button" tabIndex={0}
+            aria-label={place.name.toLowerCase().includes(lines.join(" ").toLowerCase()) ? place.name : `${lines.join(" ")}, ${place.name}`}
             onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(place); } }} onClick={() => onPick(place)}>
-            <title>{place.name}</title>
-            <rect x={x + 1} y={y + 1} rx="7" width={w - 2} height={h - 2} />
+                        <rect x={x + 1} y={y + 1} rx="7" width={w - 2} height={h - 2} />
             {lines.map((line, i) => <text key={line} x={x + w / 2} y={y + h / 2 + (i - (lines.length - 1) / 2) * size * 1.14} fontSize={size}>{line}</text>)}
           </g>
         );

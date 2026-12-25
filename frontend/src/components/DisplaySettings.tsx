@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { savePrefs, usePrefs, type IntroWhen, type Motion } from "../lib/prefs";
+import { HOLIDAYS, previewHoliday, previewed, refreshHoliday, useHoliday } from "../lib/holidays";
 import { Icon } from "./Icon";
 import "../styles/account.css";
 
@@ -10,6 +11,7 @@ const deviceCalm = () => typeof window.matchMedia === "function"
 export function DisplaySettings({ open, onClose }: { open: boolean; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const prefs = usePrefs();
+  useHoliday(); // redraw when a preview is picked
 
   useEffect(() => {
     const el = dialog.current;
@@ -55,6 +57,15 @@ export function DisplaySettings({ open, onClose }: { open: boolean; onClose: () 
             on={prefs.pip} onChange={(pip) => savePrefs({ pip })} />
           <Switch label="Quests and badges on Today" hint="Off shows only your level, XP and streak."
             on={!prefs.compactGame} onChange={(on) => savePrefs({ compactGame: !on })} />
+          <Switch label="Holiday decorations" hint="Snow, lanterns, fireworks and more on celebrations through the year."
+            on={prefs.holidays} onChange={(holidays) => { savePrefs({ holidays }); refreshHoliday(); }} />
+          <label className="ds-preview">
+            <span><b>Try a holiday on</b><small>Lasts until you reload.</small></span>
+            <select value={previewed() ?? ""} onChange={(event) => previewHoliday(event.target.value || null)}>
+              <option value="">Today</option>
+              {HOLIDAYS.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            </select>
+          </label>
         </div>
       </div>
     </dialog>

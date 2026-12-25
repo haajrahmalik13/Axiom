@@ -19,8 +19,9 @@ def _fernet():
     if not key:
         if not KEY_FILE.exists():
             KEY_FILE.parent.mkdir(exist_ok=True)
-            KEY_FILE.write_bytes(Fernet.generate_key())
-            KEY_FILE.chmod(0o600)
+            # Private from the moment it exists, not a moment later.
+            with os.fdopen(os.open(KEY_FILE, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "wb") as f:
+                f.write(Fernet.generate_key())
         key = KEY_FILE.read_text().strip()
     return Fernet(key)
 

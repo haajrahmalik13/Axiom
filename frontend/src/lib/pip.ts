@@ -8,7 +8,9 @@ import type { Mood } from "./buddy";
 import { daySlots } from "./day";
 import { ideasFor } from "./dayview";
 import { presentTitle } from "./present";
-import { dayName } from "./time";
+import { addDays, dayName, toISO } from "./time";
+import { isSchoolDay } from "./schoolInfo";
+import { isSession } from "./sessions";
 import * as focus from "./focus";
 
 export interface Body { x: number; y: number; vx: number; vy: number }
@@ -62,7 +64,27 @@ export function look(from: { x: number; y: number }, to: { x: number; y: number 
   return { x: (dx / d) * k, y: (dy / d) * k };
 }
 
-export interface Note { label: string; text: string; mood: Mood; itemId: string | null }
+export interface Note { label: string; text: string; mood: Mood; itemId: string | null;
+  /** A kind word under the message, late at night. */
+  aside?: string }
+
+/** Late: from 10 PM before a school day, 11 PM otherwise, until 4 AM. */
+export function isLate(now: number): boolean {
+  const at = new Date(now), hour = at.getHours();
+  return hour < 4 || hour >= (isSchoolDay(addDays(toISO(at), 1)) ? 22 : 23);
+}
+
+/** Permission to stop for the night, honest about what's due. */
+function goodNight(now: number, today: string, next: { item: Item; due: string } | null): string {
+  if (!next) return "It’s late. Get some good rest.";
+  const evening = new Date(now).getHours() >= 4;
+  if (evening && !isSession(next.item)) {
+    if (next.due <= today) return "It’s late. Finish up if it’s quick, then get some good rest.";
+    if (next.due === addDays(today, 1)) return "It’s late. Sleep will help more than cramming, so get some good rest.";
+  }
+  return evening ? "It’s late, so don’t worry about this tonight. Get some good rest."
+    : "It’s really late. This can wait until you’ve slept. Get some good rest.";
+}
 
 /** What Pip says when you tap it: the timer if it's going, else your day. */
 export function pipNote(items: Item[], today: string, timer: focus.Timer, now: number): Note {
@@ -72,20 +94,22 @@ export function pipNote(items: Item[], today: string, timer: focus.Timer, now: n
       ? { mood: "calm", label: "Focus", text: `${left} left`, itemId: timer.itemId }
       : { mood: "happy", label: "Break", text: `${left} left · Stretch and hydrate`, itemId: null };
   }
+  const aside = (next: { item: Item; due: string } | null) => isLate(now) ? { aside: goodNight(now, today, next) } : {};
   const open = daySlots(items, today).filter((s) => !s.done);
   const first = open.find((s) => s.kind === "deadline") ?? open[0];
   if (first) {
     const more = open.length - 1;
     return { mood: "curious", itemId: first.item.id,
-      label: more ? `Today · +${more} more` : "Today", text: presentTitle(first.item).title };
+      label: more ? `Today · +${more} more` : "Today", text: presentTitle(first.item).title,
+      ...aside(first.kind === "deadline" ? { item: first.item, due: today } : null) };
   }
   const next = ideasFor(items, today)[0];
   if (next) {
     const when = dayName(next.due, today);
     return { mood: "calm", itemId: next.item.id,
-      label: `Up next · ${when}`, text: presentTitle(next.item).title };
+      label: `Up next · ${when}`, text: presentTitle(next.item).title, ...aside(next) };
   }
-  return { mood: "happy", label: "This week", text: "Nothing due. Enjoy it!", itemId: null };
+  return { mood: "happy", label: "This week", text: "Nothing due. Enjoy it!", itemId: null, ...aside(null) };
 }
 
 const KEY = "axiom:pip";

@@ -281,8 +281,8 @@
   color: #8e899c;
 }
 .rh-streak b { font-size: 28px; font-weight: 900; color: #fff; line-height: 1.1; }
-.rh-streak span { font-size: 11px; font-weight: 800; color: rgba(255, 255, 255, .7); }
-.rh-streak.is-lit { background: linear-gradient(160deg, var(--hot), var(--tang)); color: #fff3b0; box-shadow: 0 10px 26px rgba(255, 79, 134, .35); }
+.rh-streak span { font-size: 12px; font-weight: 800; color: #fff; }
+.rh-streak.is-lit { background: linear-gradient(160deg, #c92f66, #b84a12); color: #fff3b0; box-shadow: 0 10px 26px rgba(255, 79, 134, .35); }
 
 .recap-stats { background: none; border: 0; gap: 10px; border-radius: 0; overflow: visible; }
 .recap-stat { border-radius: 20px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, #1c1830), #1a1628); border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); }

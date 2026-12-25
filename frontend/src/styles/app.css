@@ -252,7 +252,7 @@ kbd {
 }
 .sync-btn .mono { margin-left: auto; font-size: 11px; }
 .foot-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.foot-row .sync-btn { justify-content: center; }
+.foot-row .sync-btn { justify-content: center; gap: 6px; padding-inline: 6px; white-space: nowrap; }
 .sync-btn:hover:not(:disabled) { border-color: var(--line-2); color: var(--porcelain); }
 .sync-btn:disabled { cursor: default; opacity: 0.7; }
 
@@ -1455,3 +1455,11 @@ button.conflict-side:hover .side-open, button.conflict-side:focus-visible .side-
 
 :is(.focus-block, .focus-card, .recap-card) :is(.group-label, .side-label) { font-size: 14px; font-weight: 750; color: var(--text-2); letter-spacing: .055em; }
 :is(.focus-card, .recap-card, .focus-bars) { border: 1px solid var(--line-2); }
+
+/* Accessibility: controls are at least 24px tall (WCAG 2.5.8), and on phones
+   whatever has keyboard focus scrolls clear of the tab bar (WCAG 2.4.11). */
+.app button, .app .discovery-grid a { min-height: 24px; }
+@media (max-width: 860px) {
+  html:has(.app), .workspace { scroll-padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  html:has(.app[data-preview]), .app[data-preview] .workspace { scroll-padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+}

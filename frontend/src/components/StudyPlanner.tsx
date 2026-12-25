@@ -142,8 +142,8 @@ function WeekEditor({ live, draft, today, saving, setSaving, standalone, switchW
             const blocks = suggestions.filter(b => b.date === date);
             const weekday = fromISO(date).toLocaleDateString("en-US", { weekday: "short" });
             return <button key={date} aria-pressed={free} onClick={() => toggleDay(date)}
-              aria-label={`Keep ${weekday}, ${shortDate(date)} free, ${sessions(blocks.length)} proposed`}>
-              {weekday}<b>{fromISO(date).getDate()}</b>
+              aria-label={`${weekday} ${fromISO(date).getDate()}, keep ${shortDate(date)} free, ${sessions(blocks.length)} proposed`}>
+              {weekday}{" "}<b>{fromISO(date).getDate()}</b>
               <span aria-hidden="true">{free ? "Off" : blocks.length ? blocks.map(b =>
                 <i key={b.start} style={{ background: colorFor(b.goal.item) }} />) : "–"}</span>
             </button>;
@@ -193,7 +193,7 @@ function WeekEditor({ live, draft, today, saving, setSaving, standalone, switchW
               <span className="plan-time">{formatTime(start)}<small>{formatTime(start + SESSION)}</small></span>
               <span className="plan-subject" style={{ borderColor: colorFor(goal.item) }}>{shortTitle(goal.item)}
                 <small>Due {shortDate(goal.due)} {goal.cutoff !== null && formatTime(goal.cutoff)}</small></span>
-              <button aria-label={`Skip ${formatTime(start)} on ${shortDate(date)}`}
+              <button aria-label={`Skip time: ${formatTime(start)} on ${shortDate(date)}`}
                 onClick={() => setOptions({ ...options, skip: new Set(options.skip).add(slotKey(date, start)) })}>Skip time</button>
             </div>)}
           </section>;

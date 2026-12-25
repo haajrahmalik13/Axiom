@@ -53,7 +53,7 @@
   .quick-actions .btn { font-size: 14px; padding-inline: 12px; }
 }
 @container lesson (max-width: 530px) {
-  .desk-art { width: 40%; top: 75px; right: 0; }
+  .desk-art { width: 36%; top: 92px; right: 4px; }
   .quick-copy { width: 100%; }
   .quick-copy h2 { max-width: 65%; min-height: 58px; display: flex; align-items: center; }
   .quick-copy p { font-size: 15px; }

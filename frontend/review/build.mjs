@@ -19,7 +19,7 @@ if (!script || !style || output.length !== 2) throw new Error("Expected just one
 const html = `<!doctype html>
 <html lang="en-CA"><head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; base-uri 'none'; form-action 'none'; connect-src 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PETHS Bulletin Study Hub | Offline staff preview</title>
 <style>${style.source}</style>

@@ -51,6 +51,7 @@ class and club lists start folded. On a phone, the bottom bar shows Today,
 Inbox, Calendar and Study, and everything else is under More.
 
 - **Today** groups your seven-day picker, schedule and progress together. Tap a circle to mark something done. Choose **Show free time** on a day with timed events to plan around them. Below the schedule, you'll see up to three upcoming items or recent messages. The school map shortcut opens the next recognized event location for the selected day. With no scheduled items in the next seven days, a first-day guide offers directions to four school landmarks.
+- **Holidays** dress up the app for the day: decorations, effects, an accent colour and an outfit for Pip, for about 60 Canadian, cultural and religious days. Tap the greeting on Today to celebrate. Days of mourning, like Remembrance Day, stay plain. Turn it off or try any holiday on in **Display**. Most dates are worked out in `frontend/src/lib/holidays.ts`; add Lunar New Year, Mid-Autumn, Holi, Navratri, Diwali, Gurpurab and Vesak to its `TABLE` each year. Islamic dates can shift by a day with the moon.
 - **Plan study time** on Today fits 25-minute sessions around bells, timed items and the Google Calendar events loaded for the week. Pick days off and review the suggested times. Saved sessions are editable personal events in PETHS Bulletin. Google Calendar stays read-only.
 - **School map** opens with the main entrance selected. Pick another starting point or destination by name, room number or by tapping the plan. You can also type a room number into the main search or choose Directions on an item with a recognized location.
 - **Inbox** groups messages by day. Filter by source or switch between Active, History (done and dismissed) and Filtered. Common email subjects are simplified locally for scanning. Search using either version and open a message to read its original subject and full synced text. Use **J** and **K** to move between messages.
@@ -123,7 +124,7 @@ What works: Today, Calendar, the school map, School info (bells, days off), Stud
 
 What it leaves out: the Inbox, Updates, Classes & clubs, Student Voice and Claude. These need Classroom, Gmail or a shared server. The school calendar, announcements and the club list also need the server. Those screens say the feature is off in this preview rather than showing an empty list, and At Trudeau opens on **Beyond school**, whose directory says when its links were last checked.
 
-A notice at the top of every page says it's a student project, a public preview, and saved in this browser. Opening it explains that school feeds are off and that the project isn't made or approved by the school or YRDSB. The font is served with the app (`frontend/src/fonts`), so no page load goes to Google.
+A notice at the top of the planner says it's a student project, a public preview, and saved in this browser. Opening it explains that school feeds are off and that the project isn't made or approved by the school or YRDSB. The font is served with the app (`frontend/src/fonts`), so no page load goes to Google.
 
 `dist-web` is plain static files. To host them, send every path (for example `/calendar`) to `index.html`. Clearing site data in the browser erases a student's work, and nothing is backed up. Its privacy page (`/privacy`) describes this version only.
 
@@ -203,7 +204,8 @@ items, statuses and Updates decisions. How it works:
 
 - Google's signed ID token says who signed in; that account id owns every row
   (`user_id` on `announcements` and `reconciliation_decisions`).
-- The browser keeps a random session cookie (http-only, 30 days). The database
+- The browser keeps a random session cookie (http-only, 365 days; set `AXIOM_SESSION_DAYS` for
+  less). The database
   stores only its SHA-256 hash.
 - Each student's Google token is encrypted (Fernet) with a key from
   `AXIOM_SECRET_KEY` or `database/secret.key` (created on first run, gitignored).

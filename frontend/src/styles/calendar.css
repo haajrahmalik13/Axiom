@@ -36,7 +36,7 @@
 .cal-cell:hover { background: #1b1825; }
 .cal-cell:focus-visible { box-shadow: inset 0 0 0 2px var(--iris-line); }
 .cal-cell.is-outside { background: #121019; }
-.cal-cell.is-outside > * { opacity: 0.45; }
+.cal-cell.is-outside > * { opacity: 0.78; }
 .cal-cell.is-selected { background: #1d1930; box-shadow: inset 0 0 0 1.5px var(--iris-line); }
 .cal-cell-top { display: flex; align-items: center; justify-content: space-between; }
 .cal-num { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px; font-size: 15px; font-weight: 700; color: var(--text-2); }
@@ -56,7 +56,7 @@
 .cal-pill.is-deadline { --pill: var(--amber); }
 .cal-pill.is-event { --pill: var(--iris); }
 .cal-pill.is-google { --pill: var(--jade); }
-.cal-pill.is-done { opacity: 0.45; text-decoration: line-through; }
+.cal-pill.is-done { opacity: 0.78; text-decoration: line-through; }
 .cal-pill-when { font-weight: 800; font-size: 12px; color: color-mix(in srgb, var(--pill) 80%, white); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cal-pill-title { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
 .cal-more { padding-left: 4px; font-size: 11px; font-weight: 700; color: var(--muted); }
@@ -115,6 +115,7 @@
 
 .view.calendar { max-width: 1530px; padding: clamp(24px, 3vw, 48px) clamp(16px,3vw,48px) 110px; }
 .calendar .view-head { margin-bottom: 24px; }
+.cal-head .display { white-space: nowrap; }
 .cal-head .year { color: var(--text-2); font-weight: 550; }
 .cal-mode, .cal-week { background: var(--panel); border: 1px solid var(--line-2); }
 .cal-mode { display: flex; padding: 4px; border-radius: 14px; }
@@ -196,7 +197,7 @@
   .cal-mode button { flex: 1; }
   .cal-head .cal-nav { grid-column: 3; grid-row: 1; }
 }
-@media (max-width: 1090px) and (min-width: 861px), (max-width: 720px) {
+@media (max-width: 1090px) and (min-width: 861px), (max-width: 820px) {
   .calendar .cal-head { grid-template-columns: 1fr auto; gap: 7px; margin-bottom: 10px; }
   .cal-head .cal-nav { grid-row: 3; grid-column: 1 / -1; width: 100%; justify-content: space-between; }
   .cal-head .cal-nav .btn { min-height: 42px; padding: 8px 14px; }

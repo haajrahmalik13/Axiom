@@ -1,0 +1,51 @@
+/* Holidays: the greeting, the garland, what falls, and the wash of colour. */
+
+.holiday-ambient { pointer-events: none; }
+.holiday-party { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 90; pointer-events: none; }
+
+.day-scene .garland { position: absolute; top: 0; left: 0; z-index: 1; max-width: none; pointer-events: none; }
+.garland-bit { transform-origin: 16px 0; animation: garland-sway 3.6s ease-in-out infinite; }
+@keyframes garland-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+.day-scene .garland { filter: drop-shadow(0 3px 5px #1a102e80); }
+
+.fx-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: fx-flame 1.8s ease-in-out infinite; }
+@keyframes fx-flame { 50% { transform: scale(.92, 1.08); } }
+
+.holiday-hello { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+.holiday-hello small { color: #e7def7; font-size: 13px; font-weight: 550; }
+.day-intro .hello-chip {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 14px 6px 10px;
+  border-radius: 999px; font-size: 15px; font-weight: 750; color: #fff;
+  background: #1a1430d9; border: 1.5px solid var(--ho-a, #ffffff40);
+}
+.hello-chip .motif { flex: none; }
+.day-intro button.hello-chip { cursor: pointer; transition: transform .2s var(--spring), background .2s; }
+.day-intro button.hello-chip:hover { background: #2a2048; transform: translateY(-2px); }
+.day-intro button.hello-chip:hover .motif { animation: garland-sway .5s ease-in-out infinite; }
+.day-intro button.hello-chip:active { transform: scale(.96); }
+
+.snowy-ground { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 30%; pointer-events: none; }
+:root[data-holiday] .day-scene .bulletin-plane { top: 17%; }
+
+/* A little of the day's colour behind every page. */
+:root[data-holiday] .workspace::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; opacity: .2;
+  background: radial-gradient(60% 40% at 100% 0, var(--ho-a), transparent 70%), radial-gradient(50% 36% at 30% 100%, var(--ho-b), transparent 70%);
+}
+
+/* The decorations need a little headroom above the date. */
+:root[data-holiday] .day-header { padding-top: 58px; }
+@media (max-width: 760px) {
+  .day-scene .garland { transform: scale(.72); transform-origin: 0 0; }
+  :root[data-holiday] .day-header { padding-top: 50px; }
+  .snowy-ground { height: 17%; }
+}
+:root[data-holiday] .app .today-v { --desk: color-mix(in srgb, #181627 91%, var(--ho-a)); }
+:root[data-holiday] .day-agenda .week-strip [aria-pressed=true] b::before { background: var(--iris); }
+:root[data-holiday] .app { --iris: var(--ho-iris); --iris-soft: var(--ho-iris-soft); --iris-line: var(--ho-iris-line); }
+/* Fade the banner's lower edge into the tinted page, over the dark side too. */
+:root[data-holiday] .day-scene::before {
+  content: ""; position: absolute; inset: auto 0 0; height: 18%; z-index: 1; pointer-events: none;
+  background: linear-gradient(0deg, var(--desk), transparent);
+}
+.intro .holiday-ambient { position: absolute; inset: 0; width: 100%; height: 100%; }

@@ -12,6 +12,7 @@ import { IceMelt } from "../components/IceMelt";
 import { focusXp } from "../lib/xp";
 import { daySlots } from "../lib/day";
 import { ideasFor } from "../lib/dayview";
+import { oncePerTest } from "../lib/sessions";
 import { presentTitle } from "../lib/present";
 import { addDays, dayName, fromISO } from "../lib/time";
 
@@ -62,12 +63,12 @@ function SoundsCard() {
   return (
     <section className="focus-card">
       <h3 className="side-label">Focus sounds</h3>
-      <div className="sound-options" role="radiogroup" aria-label="Focus sound">
-        <button role="radio" aria-checked={off} className={cx("sound-option", off && "is-on")} onClick={() => sounds.stop()}>
+      <div className="sound-options" role="group" aria-label="Focus sound">
+        <button aria-pressed={off} className={cx("sound-option", off && "is-on")} onClick={() => sounds.stop()}>
           Off
         </button>
         {sounds.SOUNDS.map((s) => (
-          <button key={s.id} role="radio" aria-checked={state.playing === s.id}
+          <button key={s.id} aria-pressed={state.playing === s.id}
             className={cx("sound-option", state.playing === s.id && "is-on")} onClick={() => sounds.play(s.id)}>
             {state.playing === s.id && <Wave />}
             {s.label}
@@ -82,10 +83,10 @@ function SoundsCard() {
           <input ref={picker} type="file" accept="audio/*" multiple hidden onChange={(e) => addFiles(e.target.files)} />
         </div>
         {tracks && tracks.length > 0 ? (
-          <ul className="track-list" role="radiogroup" aria-label="Your music">
+          <ul className="track-list" role="group" aria-label="Your music">
             {tracks.map((t) => (
               <li key={t.id} className={cx(state.track === t.id && "is-on")}>
-                <button role="radio" aria-checked={state.track === t.id} className="track-play"
+                <button aria-pressed={state.track === t.id} className="track-play"
                   onClick={() => (state.track === t.id ? sounds.stop() : sounds.playTrack(t.id, ids))}>
                   {state.track === t.id ? <Wave /> : <Icon name="play" size={13} />}
                   <span>{t.name}</span>
@@ -245,8 +246,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
   const choices = useMemo(() => {
     const todays = daySlots(items, today).filter((s) => !s.done).map((s) => s.item);
     const upcoming = ideasFor(items, today).map((i) => i.item);
-    const seen = new Set<string>();
-    return [...todays, ...upcoming].filter((i) => !seen.has(i.id) && seen.add(i.id)).slice(0, 8);
+    return oncePerTest([...todays, ...upcoming], (i) => i).slice(0, 8);
   }, [items, today]);
   const chosen = items.find((i) => i.id === timer.itemId) ?? null;
   const chosenTitle = chosen ? presentTitle(chosen).title : null;
@@ -276,7 +276,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
             <h1 className="focus-phase">{PHASE_LABEL[timer.phase]}{!idle && !isRunning ? " · Paused" : ""}</h1>
             <TypedClock timer={timer} left={left} idle={idle} onChange={onChange} />
             {!idle && <progress className="focus-elapsed" aria-label="Session progress" value={fill} max={1} />}
-            <span className="focus-rounds" aria-label={`${timer.rounds % preset.every} of ${preset.every} rounds before a long break`}>
+            <span className="focus-rounds" role="img" aria-label={`${timer.rounds % preset.every} of ${preset.every} rounds before a long break`}>
               {Array.from({ length: preset.every }, (_, i) => (
                 <i key={i} className={cx(i < timer.rounds % preset.every || (timer.phase === "long" && i < preset.every) ? "is-on" : undefined)} />
               ))}
@@ -296,9 +296,9 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
             )}
           </div>
 
-          <div className="seg focus-presets" role="radiogroup" aria-label="Timer length">
+          <div className="seg focus-presets" role="group" aria-label="Timer length">
             {(Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map((id) => (
-              <button key={id} role="radio" aria-checked={timer.preset === id} disabled={!idle}
+              <button key={id} aria-pressed={timer.preset === id} disabled={!idle}
                 className={cx(timer.preset === id && "is-on")}
                 onClick={() => onChange(fresh(id, timer.itemId, timer.rounds))}>
                 {PRESETS[id].label}
@@ -345,7 +345,7 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
               <div><b className="mono" style={{ color: "var(--jade)" }}>{stats?.week_minutes ?? "—"}</b><span>min this week</span></div>
               <div><b className="mono" style={{ color: "var(--amber)" }}>{stats?.streak ?? "—"}</b><span>day streak</span></div>
             </div>
-            <div className="focus-bars" aria-label="Minutes focused, last seven days">
+            <div className="focus-bars" role="img" aria-label={`Minutes focused, last seven days: ${(stats?.days ?? []).map(d => `${fromISO(d.day).toLocaleDateString("en-US", { weekday: "short" })} ${d.minutes}`).join(", ")}`}>
               {(stats?.days ?? []).map((d) => (
                 <div key={d.day} className={cx("fb", d.day === today && "is-today")} title={`${d.minutes} min`}>
                   <span className="fb-bar"><i style={{ height: `${(d.minutes / best) * 100}%` }} /></span>

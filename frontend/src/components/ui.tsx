@@ -83,7 +83,7 @@ export function Toast({ toast, onDone }: { toast: ToastState | null; onDone: () 
 
 export function Splash() {
   return (
-    <div className="splash">
+    <div className="splash" role="status" aria-label="Loading your planner">
       <Logo size={44} />
     </div>
   );

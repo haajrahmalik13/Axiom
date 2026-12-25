@@ -93,7 +93,7 @@ export function AtSchool({ syncNotice, notice, list, today, minutes, dates, onOp
   return (
     <section className={cx("at-school", bells && "on-reverse")} aria-label={bells ? "Bell schedule" : "Happening at school"}>
       <button className="note-pin" onClick={() => setBells(!bells)}
-        aria-label={bells ? "Flip to campus news" : "Flip to bell times"}>
+        aria-label={bells ? "News: flip to campus news" : "Bells: flip to bell times"}>
         <span>{bells ? "News" : "Bells"}</span>
       </button>
       {bells ? <div className="note-bells">

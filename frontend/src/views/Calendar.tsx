@@ -168,7 +168,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
         </div>
         <div className="cal-nav">
           {mode !== "Deadlines" && <button className="cal-filter" aria-expanded={filtersOpen} aria-controls="calendar-sources" onClick={() => setFiltersOpen(!filtersOpen)}>
-            <Icon name="filter" size={18}/>Calendars{hidden.size > 0 && <span aria-label="Some calendars hidden" />}
+            <Icon name="filter" size={18}/>Calendars{hidden.size > 0 && <span role="img" aria-label="Some calendars hidden" />}
           </button>}
           <button className="icon-btn" onClick={onReminders} title="Reminders" aria-label="Reminders"><Icon name="bell" size={20}/></button>
           {mode !== "Deadlines" && <button className="btn btn-ghost" onClick={() => setDay(today)}>Today</button>}
@@ -214,8 +214,8 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
           const list = byDay.get(date) ?? [];
           const left = list.filter(e => !e.done);
           return <button key={date} aria-pressed={date === day} aria-current={date === today ? "date" : undefined}
-            aria-label={`${longDate(date)}, ${left.length} planned`} onClick={() => setDay(date)}>
-            <span>{WEEKDAYS[index]}</span>
+            aria-label={`${WEEKDAYS[index]} ${fromISO(date).getDate()}, ${longDate(date)}, ${left.length} planned`} onClick={() => setDay(date)}>
+            <span>{WEEKDAYS[index]}</span>{" "}
             <b>{fromISO(date).getDate()}</b>
             <span className="cal-marks">{left.slice(0, 4).map(e => <i key={e.key} style={{ background: e.color ?? (e.kind === "deadline" ? "var(--amber)" : "var(--iris)") }} />)}
               {!left.length && !!list.length && <Icon name="check" size={14} />}</span>
@@ -255,7 +255,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
                     aria-label={[entry.when, entry.title].filter(Boolean).join(" ")}
                     title={entry.item ? presentTitle(entry.item).title : `${entry.title} · ${entry.event?.calendar}`}
                   >
-                    {entry.when && <span className="cal-pill-when">{entry.when}</span>}
+                    {entry.when && <><span className="cal-pill-when">{entry.when}</span>{" "}</>}
                     <span className="cal-pill-title">{entry.title}</span>
                   </button>
                 ))}

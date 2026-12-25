@@ -10,6 +10,7 @@
     "dev:web": "VITE_LOCAL=1 vite --port 5175 --bypass-lock",
     "build:web": "tsc --noEmit && VITE_LOCAL=1 vite build --outDir dist-web",
     "review": "node review/build.mjs",
+    "check:map": "node checks/map-fallback.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

@@ -79,7 +79,7 @@ export function SchoolInfo({ today, onMap }: { today: string; onMap: () => void 
 
       <div className="si-now">
         <div><span>Right now</span><b>{status.big}</b><small>{status.small}</small>
-          {through !== null && <i className="si-through" style={{ "--pct": `${through}%` } as React.CSSProperties} aria-label={`${through}% through`} />}</div>
+          {through !== null && <i className="si-through" style={{ "--pct": `${through}%` } as React.CSSProperties} role="img" aria-label={`${through}% through`} />}</div>
         <button onClick={() => selectTab("Library")}><span>Library <Icon name="chevronRight" size={12} /></span><b>{libraryOpen ? "Open" : "Closed"}</b><small>{LIBRARY.hours}</small></button>
         {dayOff && <button onClick={() => selectTab("Dates")}>
           <span>Next day off <Icon name="chevronRight" size={12} /></span>

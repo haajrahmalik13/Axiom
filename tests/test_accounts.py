@@ -66,6 +66,41 @@ def test_everything_needs_sign_in(client):
     assert client.get("/auth/status").json() == {"signed_in": False, "google_connected": False}
 
 
+def test_every_endpoint_needs_sign_in_unless_listed(client):
+    """A new endpoint is private by default: anything public has to be named here."""
+    public = {("GET", "/"), ("GET", "/auth/google/login"), ("GET", "/auth/google/callback"),
+              ("GET", "/auth/status"), ("POST", "/auth/signout"), ("POST", "/auth/device/connect")}
+
+    def needs(dependant):
+        return any(d.call is accounts.current_user or needs(d) for d in dependant.dependencies)
+
+    checked = 0
+    for route in main.app.routes:
+        if not hasattr(route, "dependant"):  # the framework's own /docs pages
+            continue
+        for method in route.methods:
+            if (method, route.path) not in public:
+                assert needs(route.dependant), f"{method} {route.path} has no sign-in check"
+                checked += 1
+    assert checked > 35
+
+
+def test_deleting_an_account_forgets_its_ai_choices(db):
+    from backend.models import AIChoices
+    db.add_all([User(id=i, email=i + "@example.com", created_at="2026-12-01") for i in ("ana", "ben")])
+    db.add_all([AIChoices(user_id=i, study=1, sync=1, moderation=1) for i in ("ana", "ben")])
+    db.commit()
+    accounts.delete_account(db, db.get(User, "ana"))
+    assert db.get(AIChoices, "ana") is None
+    assert db.get(AIChoices, "ben").study == 1
+
+
+def test_the_encryption_key_is_private_from_the_start(tmp_path, monkeypatch):
+    monkeypatch.setattr(crypto, "KEY_FILE", tmp_path / "fresh" / "secret.key")
+    assert crypto.decrypt(crypto.encrypt("token")) == "token"
+    assert crypto.KEY_FILE.stat().st_mode & 0o777 == 0o600
+
+
 def test_sign_in_creates_account_and_session(client, db, monkeypatch):
     monkeypatch.setattr(google_auth, "credentials_from_json", lambda t: (object(), None))
     cookie = accounts.sign_in(db, ANA, TOKEN)
