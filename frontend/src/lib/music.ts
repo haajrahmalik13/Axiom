@@ -81,8 +81,9 @@ export async function remove(id: string): Promise<void> {
 
 /** Forget every track (used by "Delete my data"). */
 export function clearAll(): Promise<void> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     const request = indexedDB.deleteDatabase(DB);
-    request.onsuccess = request.onerror = request.onblocked = () => resolve();
+    request.onsuccess = () => resolve();
+    request.onerror = request.onblocked = () => reject(new Error("Close other tabs and clear site data to finish removing music."));
   });
 }

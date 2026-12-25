@@ -14,6 +14,7 @@ import { spaceOf } from "../lib/spaces";
 import { STATUS_TONE, statusText, workStatus } from "../lib/marks";
 
 interface Props {
+  account?: string;
   item: Item | null;
   today: string;
   onDirections: (place: Place) => void;
@@ -30,13 +31,14 @@ interface Props {
 }
 
 /** Ticked to-dos are kept in this browser, per item. */
-function useChecklist(id: string | undefined) {
-  const key = `axiom:checked:${id}`;
+function useChecklist(id: string, account?: string) {
+  const key = account ? `axiom:checked:${id}:${account}` : `axiom:checked:${id}`;
   const [checked, setChecked] = useState<number[]>([]);
   useEffect(() => {
     if (!id) return;
     try {
-      setChecked(JSON.parse(localStorage.getItem(key) ?? "[]"));
+      const list: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
+      setChecked(Array.isArray(list) ? list.filter(Number.isInteger) : []);
     } catch {
       setChecked([]);
     }
@@ -44,7 +46,7 @@ function useChecklist(id: string | undefined) {
   const toggle = (index: number) => {
     const next = checked.includes(index) ? checked.filter((i) => i !== index) : [...checked, index];
     setChecked(next);
-    localStorage.setItem(key, JSON.stringify(next));
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* Keep the check for this visit. */ }
   };
   return { checked, toggle };
 }
@@ -67,13 +69,11 @@ function Fact({ icon, label, children }: { icon: IconName; label: string; childr
 
 export function Inspector({ item, ...rest }: Props) {
   const open = item !== null;
-  const panel = useRef<HTMLDivElement>(null);
+  const panel = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!open) return;
-    const trigger = document.activeElement;
-    return () => {
-      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({ preventScroll: true });
-    };
+    const el = panel.current!;
+    if (open) el.showModal();
+    return () => el.close();
   }, [open]);
   useEffect(() => {
     if (item && panel.current) {
@@ -81,30 +81,18 @@ export function Inspector({ item, ...rest }: Props) {
       panel.current.focus({ preventScroll: true });
     }
   }, [item?.id]);
-  // Keep the last item drawn while the panel slides away.
-  const [shown, setShown] = useState<Item | null>(item);
-  useEffect(() => {
-    if (item) setShown(item);
-  }, [item]);
-  const current = item ?? shown;
-
   return (
-    <>
-      <div className={cx("scrim", open && "is-open")} onClick={rest.onClose} />
-      <div
-        ref={panel} tabIndex={-1} inert={!open}
-        className={cx("inspector", open && "is-open")}
-        aria-hidden={!open} role="dialog" aria-labelledby={current ? "detail-subject" : undefined}
-      >
-        {current && <Body key={current.id} item={current} {...rest} />}
-      </div>
-    </>
+    <dialog ref={panel} className={cx("inspector", open && "is-open")}
+      onCancel={rest.onClose} onMouseDown={e => { if (e.target === e.currentTarget) rest.onClose(); }}
+      aria-labelledby={item ? "detail-subject" : undefined}>
+      {item && <Body key={item.id} item={item} {...rest} />}
+    </dialog>
   );
 }
 
-function Body({ onDirections, item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace, onStudy }: Omit<Props, "item"> & { item: Item }) {
+function Body({ account, onDirections, item, today, onClose, onStatus, items, onOpen, onUndoDecision, onEdit, onDelete, onFocus, onSpace, onStudy }: Omit<Props, "item"> & { item: Item }) {
   const place = findPlace(item.location);
-  const { checked, toggle } = useChecklist(item.id);
+  const { checked, toggle } = useChecklist(item.id, account);
   const { title, context } = presentTitle(item);
   const space = spaceOf(item);
   const work = workStatus(item, today);

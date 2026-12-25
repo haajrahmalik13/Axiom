@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from backend import crypto, google_auth
 from backend.database import UNCLAIMED, get_db
 from backend.models import (AnnouncementRecord, FocusSession, ReconciliationDecision,
-                            SessionRecord, StudyCard, StudyDay, User)
+                            AIChoices, SessionRecord, StudyCard, StudyDay, User)
 
 COOKIE = "axiom_session"
 # Keep a signed-in browser session across the school year. Google refresh
@@ -140,6 +140,7 @@ def delete_account(db: Session, user: User) -> dict:
                         ("sessions", SessionRecord)):
         counts[name] = db.query(table).filter(table.user_id == user.id).delete()
     from backend import voice  # imported here: voice imports models, accounts is imported early
+    db.query(AIChoices).filter_by(user_id=user.id).delete()
     counts["voice_posts"] = voice.forget(db, user.id)
     db.delete(user)
     db.commit()

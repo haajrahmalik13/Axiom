@@ -22,6 +22,19 @@ const FEEDBACK_URL = import.meta.env.VITE_FEEDBACK_URL as string | undefined;
 
 function AIStatus() {
   const [ai, setAI] = useState<Awaited<ReturnType<typeof api.aiStatus>> | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function change(key: "study" | "sync" | "moderation", enabled: boolean) {
+    if (!ai?.choices || busy) return;
+    setBusy(true);
+    try {
+      const choices = await api.setAIChoices({ ...ai.choices, [key]: enabled });
+      setAI({ ...ai, choices });
+      window.dispatchEvent(new Event("axiom:ai-changed"));
+      setMessage("Saved for future requests on this account.");
+    } catch { setMessage("Couldn’t save. Reopen settings to check."); }
+    finally { setBusy(false); }
+  }
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let active = true;
@@ -30,14 +43,20 @@ function AIStatus() {
     return () => { active = false; };
   }, []);
   return <details className="pair-code">
-    <summary>Claude AI · {failed ? "Status unavailable" : !ai ? "Checking…" : ai.paused ? "Paused" : !ai.configured ? "Off" :
-      ai.message_analysis ? "Study Hub & sync" : "Study Hub only"}</summary>
-    {ai?.paused && <p>Built-in practice sets, hints and retries work without Claude.</p>}
+    <summary>Claude AI · {failed ? "Status unavailable" : !ai ? "Checking…" : ai.paused ? "Paused" :
+      ai.configured && ai.choices && Object.values(ai.choices).some(Boolean) ? "Review sharing" : "Off"}</summary>
+    <p>Optional sharing with Anthropic. Leave these off to use built-in practice and planner tools. Only share material you have permission to send. Avoid personal details.</p>
+    {ai && !ai.configured && <p>External tools are unavailable on this server.</p>}
+    {ai?.choices && (["study", "sync", "moderation"] as const).map(key =>
+      <label key={key} style={{display: "block", paddingBlock: 8}}>
+        <input type="checkbox" checked={ai.choices![key]}
+          disabled={busy || (!ai.choices![key] && (!ai.configured || ai.paused || (key === "sync" && !ai.message_analysis)))}
+          onChange={e => change(key, e.target.checked)} /> {key === "study" ? "Study Hub · Send selected posts, topics, courses, notes, answers, photos or PDFs when I request help. Resources can use web search." :
+            key === "sync" ? "Sync · Automatically send eligible school messages for date and task analysis. Text may identify people." :
+            "Student Voice · Send my posts and replies for safety checks. Required to publish."}
+      </label>)}
+    <p role="status">{message}</p>
     {ai?.configured && ai.remaining && <p>Available across this server today · {ai.remaining.quiz} quizzes, {ai.remaining.challenge} challenges, {ai.remaining.cards} card drafts and {ai.remaining.resources} searches.</p>}
-    {ai?.configured && <p>Making quizzes, cards or resource searches sends your selected post, topic or notes and class name to Claude.</p>}
-    {ai && <p>{ai.message_analysis
-      ? "Sync also sends eligible new messages to Claude to identify dates, tasks and events."
-      : "Sync uses PETHS Bulletin’s built-in rules to read your messages."}</p>}
     {import.meta.env.DEV && ["localhost", "127.0.0.1"].includes(location.hostname) &&
       <p>On the Mac running Axiom, open <b>Set up Axiom AI.command</b> in the project folder to change these settings. Reopen this panel to refresh.</p>}
     {failed && <p>Reopen your account to try again.</p>}
@@ -119,9 +138,13 @@ export function AccountDialog({ account, open, onClose, onSignOut, onReminders }
       await api.deleteAccount();
       await clearReminders().catch(() => {});
       // The server has forgotten this account; forget the browser copies too.
-      try { localStorage.clear(); } catch { /* storage blocked: nothing to clear */ }
+      try {
+        for (const key of Object.keys(localStorage)) {
+          if (key.startsWith("axiom:") && (key.endsWith(":" + account.email) || key === "axiom:alerts:" + account.email + ":recent")) localStorage.removeItem(key);
+        }
+      } catch { window.alert("Account deleted. Clear site data to remove browser copies."); }
       sounds.stop();
-      await music.clearAll();
+      await music.clearAll().catch(() => window.alert("Account deleted. Clear site data to remove saved music."));
       window.location.assign("/?deleted=1");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't delete your data. Nothing was deleted, try again.");

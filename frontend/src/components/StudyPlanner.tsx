@@ -1,3 +1,4 @@
+import { LOCAL } from "../lib/mode";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Item, StudyBlock } from "../types";
@@ -171,6 +172,7 @@ function WeekEditor({ live, draft, today, saving, setSaving, standalone, switchW
             </label>)}
           <p>These are starting points. Choose how much practice you need or set a task to zero to leave it out.</p>
         </details>
+        {!sample && LOCAL && <p className="plan-note">Uses your saved plans and regular school hours. Check days off before saving.</p>}
         {!sample && calendarState !== "ready" && <p className="plan-note">{loading ? "Checking Google Calendar…" :
           "Google Calendar is unavailable. Check for conflicts before saving."}</p>}
         {untimed.length > 0 && <p className="plan-note">Check all-day or untimed events on {untimed.map(d => shortDate(d.date)).join(", ")}. Those times are still open.</p>}

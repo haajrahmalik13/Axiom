@@ -124,7 +124,10 @@ function clock(hhmm: string): string {
 
 const weekday = (iso: string) => new Date(iso + "T12:00:00").toLocaleDateString("en-CA", { weekday: "short" });
 
-function Status({ load, what }: { load: Load<unknown>; what: string }) {
+function Status({ load, what }: { load: Load<{ stale?: boolean; missing?: string[] }>; what: string }) {
+  if (load.state === "ready" && (load.data.stale || load.data.missing?.length)) {
+    return <p role="status" className="tr-quiet">{load.data.stale ? "Refresh failed. Saved results may be out of date." : "Some calendars are unavailable."}</p>;
+  }
   if (load.state === "loading") return <p className="tr-quiet"><span className="tr-spinner" aria-hidden="true" />Reading {what}…</p>;
   if (load.state === "error") return <p className="tr-quiet">{load.message}.{LOCAL ? "" : " Try again later."}</p>;
   return null;
@@ -199,7 +202,7 @@ function Overview({ events, clubs, today, go, onCalendar }: {
         <Status load={events} what="the school calendar" />
         {events.state === "ready" && (soon.length
           ? <ul className="tr-events">{soon.map((e) => <EventRow key={e.id} e={e} open={() => onCalendar(e.start < today ? today : e.start)} />)}</ul>
-          : <p className="tr-quiet">No other school events in view.</p>)}
+          : events.data.stale || events.data.missing.length ? null : <p className="tr-quiet">No other school events in view.</p>)}
         {events.state === "ready" && <button className="tr-link" onClick={() => onCalendar()}>Full calendar<Icon name="arrow" size={15} /></button>}
       </section>
 

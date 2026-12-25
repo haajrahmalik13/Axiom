@@ -68,7 +68,7 @@ def week(db, user_id: str, start: date, today: date) -> dict:
     }
 
 
-def sessions(db, user_id: str, since: date, limit: int = 50) -> list[dict]:
+def sessions(db, user_id: str, since: date, limit: int | None = None) -> list[dict]:
     """Finished sessions from a day on, newest first: when, how long, on what."""
     rows = (db.query(FocusSession)
             .filter(FocusSession.user_id == user_id, FocusSession.day >= since.isoformat())

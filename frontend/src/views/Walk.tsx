@@ -32,7 +32,7 @@ type Stage = "intro" | "align" | "walking";
 const EYE = 1.35; // phone height above the floor, metres
 
 export default function Walk() {
-  const params = new URLSearchParams(window.location.search);
+  const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
   const from = findPlace(params.get("from"));
   const to = findPlace(params.get("to"));
   const options = from && to && from !== to ? routes(from, to) : [];
@@ -189,6 +189,7 @@ function WalkView({
   const [motion, setMotion] = useState(false);
   const [scanning, setScanning] = useState(false);
   const cameraState = useWalkCamera();
+  const [overlayFailed, setOverlayFailed] = useState(false);
   const { mode, video } = cameraState;
   const front = mode === "user";
   const loading = mode === "loading";
@@ -284,8 +285,11 @@ function WalkView({
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     } catch {
+      setOverlayFailed(true);
       return;
     }
+    const lost = () => setOverlayFailed(true);
+    renderer.domElement.addEventListener("webglcontextlost", lost);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     el.appendChild(renderer.domElement);
     const scene = new THREE.Scene();
@@ -552,6 +556,7 @@ function WalkView({
           m.dispose();
         }
       });
+      renderer.domElement.removeEventListener("webglcontextlost", lost);
       renderer.dispose();
       el.replaceChildren();
     };
@@ -648,6 +653,7 @@ function WalkView({
                   <Icon name="sync" size={19} />
                   {front ? "Back camera" : rear ? "Front camera" : "Try camera"}
                 </button>
+                {overlayFailed && <small role="status">3D arrows unavailable. Follow the mini map and steps.</small>}
                 {cameraState.message && <small role="status">{cameraState.message}</small>}
               </div>
               {!paused && <MiniMap walk={walk} d={d} leg={leg} facing={stage === "align" ? 0 : facing} />}

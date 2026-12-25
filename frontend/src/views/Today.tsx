@@ -25,11 +25,13 @@ import { buddyLine } from "../lib/buddy";
 import { byId, findPlace, type Place } from "../lib/school";
 import type { View } from "../lib/routes";
 import type { ComposerStart } from "../components/Composer";
+import { LOCAL } from "../lib/mode";
 
 interface Props {
   sky?: SkyLight;
   previewSky: (sky?: SkyLight) => void;
   progress: Progress;
+  syncNotice: string;
   lastSynced: number | null;
   items: Item[];
   today: string;
@@ -80,7 +82,7 @@ function dayWord(date: string, today: string): string {
 }
 
 export function Today({
-  onSavePlan, sky, previewSky, progress, lastSynced, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
+  onSavePlan, sky, previewSky, progress, lastSynced, syncNotice, items, today, name, selectedId, welcome, onDismissWelcome, onOpen, onStatus, onAdd, onFocus, onNavigate, onSpace, onDirections, onReviewFiltered,
   proposals, deciding, onDecide, onStudy, onCalendar,
 }: Props) {
   const [planning, setPlanning] = useState(false);
@@ -89,6 +91,7 @@ export function Today({
   const [calendarState, setCalendarState] = useState<"loading" | "ready" | "unavailable">("loading");
   useEffect(() => {
     let active = true;
+    if (LOCAL) { setCalendarState("ready"); return; }
     setCalendarState("loading");
     api.googleCalendar(today, addDays(today, 6), -new Date().getTimezoneOffset()).then(result => {
       if (!active) return;
@@ -135,7 +138,7 @@ export function Today({
   const dayLabel = word === "Today" || word === "Tomorrow" ? word.toLowerCase() : word;
 
   const ideas = useMemo(() => ideasFor(items, selected), [items, selected]);
-  const schoolDates = useSchoolDates(today);
+  const { dates: schoolDates, notice } = useSchoolDates(today, lastSynced);
   const entries = dayEntries(day.slots, ideas, isToday ? now : null, schoolHours(selected, schoolDates),
     appointments, calendarBlocks(selected, appointments));
   const hasGaps = entries.some(e => e.kind === "free");
@@ -143,7 +146,10 @@ export function Today({
     (e.kind === "free" && showGaps && calendarState !== "loading");
   // The "now" line only helps between timed rows.
   const timed = entries.some(e => (e.kind === "slot" && e.slot.minutes !== null) || (e.kind === "calendar" && e.entry.sort >= 0));
-  const visible = entries.filter(e => shown(e) || (e.kind === "now" && timed));
+  // Finished work with no time sinks to the bottom, so what's still open leads.
+  const finished = (e: (typeof entries)[number]) => e.kind === "slot" && e.slot.done && e.slot.minutes === null;
+  const kept = entries.filter(e => shown(e) || (e.kind === "now" && timed));
+  const visible = [...kept.filter(e => !finished(e)), ...kept.filter(finished)];
   const agendaIds = new Set(day.slots.map(s => s.item.id));
   for (const e of visible) if (e.kind === "free" && e.idea) agendaIds.add(e.idea.item.id);
   const nextRoom = todaySlots.filter(s => s.kind === "event" && !s.done && (s.minutes === null || s.minutes >= now))
@@ -265,10 +271,10 @@ export function Today({
                 {showGaps ? "Hide free time" : "Show free time"}
               </button>}
             </div>
-            {isToday && !!late.length && <details className="day-late" ref={overdue}>
-              <summary>Past due · {late.length} unchecked</summary>
+            {isToday && !!late.length && <details className="day-late" ref={overdue} open>
+              <summary><Icon name="clock" size={16} />Overdue<span>{late.length}</span></summary>
               {late.map(({ item, date }) => <div key={item.id}>
-                <button onClick={() => onOpen(item.id)}><small>{shortDate(date)}</small>{presentTitle(item).title}</button>
+                <button onClick={() => onOpen(item.id)}><small>{lateBy(date, today)}</small>{presentTitle(item).title}</button>
                 <button aria-label={`Mark ${presentTitle(item).title} as done`} onClick={() => onStatus(item.id, "done")}><Icon name="check"/></button>
               </div>)}
             </details>}
@@ -365,7 +371,7 @@ export function Today({
         </div>
 
         <aside className="day-tools" aria-label="Student tools">
-          <AtSchool minutes={now} list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => onSpace("school")} onCalendar={onCalendar} />
+          <AtSchool notice={notice} syncNotice={syncNotice} minutes={now} list={atSchool} dates={schoolDates} today={today} onOpen={onOpen} onAll={() => LOCAL ? onNavigate("horizon") : onSpace("school")} onCalendar={onCalendar} />
           <PlayerCard progress={progress} onRecap={() => onNavigate("recap")} />
           <section className="campus">
             <details className="campus-guide" open={quietWeek || undefined}>
@@ -383,7 +389,7 @@ export function Today({
 
           <p className="today-foot">
             <button className="quiet-link" onClick={() => onNavigate("horizon")}>
-              <Icon name="horizon" size={16} />Clubs and opportunities at Trudeau
+              <Icon name="horizon" size={16} />{LOCAL ? "Explore opportunities" : "Clubs and opportunities at Trudeau"}
             </button>
             {filtered > 0 && (
               <button className="quiet-link" onClick={onReviewFiltered}>
@@ -423,7 +429,7 @@ function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
             <span className="tl-text">
               <span className="tl-title">{title}</span>
               <span className="tl-sub">
-                <span className={`tl-tag tag-${kind_.tone}`}>{kind_.label}</span>
+                {!(LOCAL && kind_.tone === "mine") && <span className={`tl-tag tag-${kind_.tone}`}>{kind_.label}</span>}
                 {from && <span className="tl-fact">{from}</span>}
                 {end !== null && <span className="tl-fact"><Icon name="clock" size={13} />Until {formatTime(end)}</span>}
                 {item.location && <span className="tl-fact"><Icon name="pin" size={13} />{item.location}</span>}
@@ -440,6 +446,14 @@ function Row({ slot, selected, sameAsAbove, onOpen, onStatus }: {
   );
 }
 
+
+/** "Due yesterday", "Due Mon", "Due Dec 2". */
+function lateBy(date: string, today: string): string {
+  const diff = daysBetween(date, today);
+  if (diff === 1) return "Due yesterday";
+  if (diff < 7) return `Due ${fromISO(date).toLocaleDateString("en-US", { weekday: "short" })}`;
+  return `Due ${shortDate(date)}`;
+}
 
 function dueWord(date: string, today: string): string {
   const diff = daysBetween(today, date);

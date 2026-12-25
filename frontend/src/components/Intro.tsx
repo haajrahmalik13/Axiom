@@ -1,6 +1,7 @@
 import type { SkyLight } from "../lib/daylight";
 import { CampusPainting } from "./DayScene";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { prefersCalm, readPrefs, type IntroWhen } from "../lib/prefs";
 import { Building, DOOR_FOCUS, DOORWAY, Foreground, Hallway, LEAVES, MULLION, SCENE, Sky } from "./SchoolScene";
 
 /* The welcome, right after signing in. It picks up where the sign-in page
@@ -10,26 +11,33 @@ import { Building, DOOR_FOCUS, DOORWAY, Foreground, Hallway, LEAVES, MULLION, SC
                 Space, or a tap on the doors);
    3. opening:  the four doors swing open, warm light spills out, and the
                 view goes down the front hallway and into the app.
-   Once per browser session. "Skip" or Escape goes straight to the app.
+   Once a day by default; students can pick every visit or never in Display
+   settings, and replay it from there. "Skip" or Escape goes straight to the app.
    - Reduced motion: no camera moves; the doors fade open instead of swinging.
    - Low-power devices (school Chromebooks, older phones): a shorter trip in.
    Nothing flashes. */
 
 const KEY = "intro-played";
+const DAY_KEY = "axiom:intro-day";
 const APPROACH_MS = 1700;
 const OPEN_MS = { full: 2900, lite: 2100, calm: 900 } as const;
 
 type Mode = "calm" | "lite" | "full";
 type Phase = "approach" | "ready" | "opening";
 
-export function shouldPlayIntro(storage: Pick<Storage, "getItem"> | null, search = ""): boolean {
+/** Whether the welcome plays now. `seen` reads what this browser remembers. */
+export function shouldPlayIntro(when: IntroWhen, seen: { today: string; lastDay: () => string | null; thisVisit: () => boolean },
+  search = ""): boolean {
   if (new URLSearchParams(search).has("intro")) return true;
+  if (when === "off") return false;
   try {
-    return storage?.getItem(KEY) !== "1";
+    return when === "visit" ? !seen.thisVisit() : seen.lastDay() !== seen.today;
   } catch {
-    return false;
+    return false; // storage blocked: stay out of the way
   }
 }
+
+const localDay = () => new Date().toLocaleDateString("en-CA");
 
 /** Four cores or less, or 4 GB of memory or less: keep the intro light. */
 export function isLiteDevice(nav: { hardwareConcurrency?: number; deviceMemory?: number }): boolean {
@@ -50,8 +58,7 @@ export function firstName(name: string | null | undefined): string | null {
 }
 
 export function reducedMotion(): boolean {
-  return typeof window.matchMedia === "function"
-    && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  return prefersCalm();
 }
 
 const pct = (n: number, of: number) => `${(n / of) * 100}%`;
@@ -85,7 +92,11 @@ export function Doorway({ children }: { children?: ReactNode }) {
 }
 
 export function Intro({ name }: { name?: string | null }) {
-  const [shown, setShown] = useState(() => shouldPlayIntro(sessionStorage, window.location.search));
+  const [shown, setShown] = useState(() => shouldPlayIntro(readPrefs().intro, {
+    today: localDay(),
+    lastDay: () => localStorage.getItem(DAY_KEY),
+    thisVisit: () => sessionStorage.getItem(KEY) === "1",
+  }, window.location.search));
   const [mode] = useState<Mode>(() =>
     reducedMotion() ? "calm" : isLiteDevice(navigator as Navigator & { deviceMemory?: number }) ? "lite" : "full");
   const [phase, setPhase] = useState<Phase>(mode === "calm" ? "ready" : "approach");
@@ -97,10 +108,13 @@ export function Intro({ name }: { name?: string | null }) {
   const open = useCallback(() => setPhase(p => (p === "opening" ? p : "opening")), []);
   const skip = useCallback(() => setLeaving(true), []);
 
-  // Remember it played, so it only greets once per session.
+  // Remember it played, so it greets once a day (or once a visit).
   useEffect(() => {
     if (!shown) return;
-    try { sessionStorage.setItem(KEY, "1"); } catch { /* private mode: it just plays again */ }
+    try {
+      sessionStorage.setItem(KEY, "1");
+      localStorage.setItem(DAY_KEY, localDay());
+    } catch { /* private mode: it just plays again */ }
   }, [shown]);
 
   // Walk up to the doors, then wait.

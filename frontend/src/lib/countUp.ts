@@ -1,10 +1,11 @@
+import { prefersCalm } from "./prefs";
 import { useEffect, useState } from "react";
 
 /** A number that counts up to `target` over `ms`; jumps straight there with reduced motion. */
 export function useCountUp(target: number, ms = 900): number {
   const [shown, setShown] = useState(0);
   useEffect(() => {
-    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const still = prefersCalm();
     if (still || target <= 0) { setShown(target); return; }
     let frame = 0;
     const start = performance.now();

@@ -42,12 +42,12 @@
 /* ---------- School life ---------- */
 
 .apps-banner {
-  border-radius: 22px; padding: 16px 18px 8px;
+  border-radius: 24px; padding: 16px 18px 8px;
   background: linear-gradient(135deg, rgba(255, 195, 122, 0.16), rgba(255, 143, 163, 0.08));
   border: 1px solid rgba(255, 195, 122, 0.38);
 }
 .apps-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
-.apps-head b { font-size: 15.5px; }
+.apps-head b { font-size: 16px; }
 .apps-icon { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--amber-soft); color: var(--amber); }
 .apps-banner > button {
   width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px;
@@ -55,11 +55,11 @@
 }
 .apps-banner > button:hover .apps-title { color: var(--amber); }
 .apps-role { font-size: 12px; font-weight: 700; color: var(--obsidian); background: var(--amber); padding: 3px 8px; border-radius: 999px; }
-.apps-title { font-weight: 650; font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apps-title { font-weight: 650; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .apps-due { font-size: 13px; color: var(--text-2); }
 .apps-due.is-soon { color: var(--rose); font-weight: 700; }
 
-.at-school { background: var(--midnight); border: 1px solid var(--line); padding: 20px 20px 14px; border-radius: 22px; }
+.at-school { background: var(--midnight); border: 1px solid var(--line); padding: 20px 20px 14px; border-radius: 24px; }
 .at-school-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .at-school-head h3 { margin: 0; }
 .at-school-day { padding: 8px 0 2px; }
@@ -67,7 +67,7 @@
 .at-school-day > button { width: 100%; display: flex; align-items: flex-start; gap: 11px; text-align: left; padding: 7px 0; }
 .at-school-day > button:hover b { color: var(--iris); }
 .at-school-icon {
-  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px;
+  flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 10px;
   background: var(--iris-soft); color: var(--iris);
 }
 .is-spirit .at-school-icon { background: var(--rose-soft); color: var(--rose); }
@@ -75,7 +75,7 @@
 .is-sports .at-school-icon { background: var(--jade-soft); color: var(--jade); }
 .at-school-text { min-width: 0; padding-top: 3px; }
 .at-school-text b { display: block; font-size: 14px; }
-.at-school-text small { display: block; color: var(--text-2); font-size: 12.5px; margin-top: 2px; line-height: 1.4; }
+.at-school-text small { display: block; color: var(--text-2); font-size: 13px; margin-top: 2px; line-height: 1.4; }
 .at-school-empty { color: var(--muted); font-size: 13px; line-height: 1.5; margin: 8px 0 6px; }
 @media (max-width: 640px) {
   .apps-banner > button { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "role due" "title title"; row-gap: 6px; }
@@ -109,13 +109,19 @@
 }
 
 
-.day-late { margin-top: 12px; background: #ffc37a0d; border-radius: 12px; }
-.day-late summary { cursor: pointer; color: #ffcf9c; padding: 10px 12px; font-weight: 700; font-size: 14px; }
-.day-late > div { border-top: 1px solid var(--line-2); display: flex; align-items: center; margin-inline: 12px; }
+/* Overdue work: open by default and in rose, so it can't hide. */
+.day-late { margin-top: 12px; background: color-mix(in srgb, var(--rose) 8%, #1d1a2a); border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent); border-left-width: 4px; border-radius: var(--r-md); }
+.day-late summary { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #ffb3c0; padding: 11px 14px; font-weight: 750; font-size: 15px; list-style: none; }
+.day-late summary::-webkit-details-marker { display: none; }
+.day-late summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform var(--t-med); }
+.day-late[open] summary::after { transform: rotate(-135deg); }
+.day-late summary span { min-width: 22px; padding: 1px 7px; border-radius: var(--r-pill); background: var(--rose-soft); font-size: 13px; text-align: center; }
+.day-late > div { border-top: 1px solid var(--line-2); display: flex; align-items: center; margin-inline: 14px; }
 .day-late button { min-height: 44px; min-width: 44px; padding-block: 8px; font-size: 15px; font-weight: 650; }
-.day-late button:first-child { flex: 1; text-align: left; overflow-wrap: anywhere; }
-.day-late small { margin-right: 12px; color: var(--muted); }
-.day-late button:last-child { color: var(--jade); }
+.day-late button:first-child { flex: 1; display: flex; flex-direction: column; gap: 1px; text-align: left; overflow-wrap: anywhere; }
+.day-late small { color: #ffb3c0; font-size: 12px; font-weight: 700; }
+.day-late button:last-child { display: grid; place-items: center; color: var(--jade); border-radius: var(--r-sm); }
+.day-late button:last-child:hover { background: var(--jade-soft); }
 .calendar-warning { display: flex; gap: 6px; align-items: center; font-size: 14px; text-align: left; color: var(--amber); margin-bottom: 10px; }
 .day-agenda .agenda-date { align-items: center; margin: 12px 0; }
 .day-agenda .agenda-date button { font-size: 13px; min-height: 38px; color: #c4b9ff; }
@@ -129,7 +135,7 @@
 }
 
 /* Schedule: a type tag first, then plain facts with small icons. */
-.day-agenda .tl-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 13.5px; }
+.day-agenda .tl-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 4px; font-size: 14px; }
 .tl-fact { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
 .tl-fact svg { flex: none; opacity: 0.75; }
 .tl-row.is-done .tl-tag { filter: saturate(0.3); }
@@ -157,8 +163,8 @@
 }
 .today-v .welcome { margin:0; border-radius:0; }
 .day-header {
-  position:relative; display:flex; align-items:center; isolation:isolate; min-height:max(340px,33cqw);
-  padding:32px var(--pad) 52px; overflow:hidden;
+  position:relative; display:flex; align-items:center; isolation:isolate; min-height:max(300px,28cqw);
+  padding:28px var(--pad) 44px; overflow:hidden;
 }
 .day-scene, .day-scene canvas, .day-scene::after { position:absolute; inset:0; width:100%; height:100%; }
 .day-scene { background:#2d2651; }
@@ -233,19 +239,23 @@
 .day-agenda .week-strip b { font-size:23px; font-weight:800; position:relative; line-height:38px; width:100%; }
 .day-agenda .week-strip button[aria-pressed=true] { background:none; color:#d5c5ff; }
 .day-agenda .week-strip [aria-pressed=true] b { color:#262035; isolation:isolate; }
+.day-agenda .week-strip [aria-pressed=true] b::before,
+.day-agenda .week-strip [aria-pressed=true] b::after {
+  content:""; position:absolute; z-index:-1; left:50%; top:50%; width:min(95%,48px); height:44px;
+}
 .day-agenda .week-strip [aria-pressed=true] b::before {
-  content:""; position:absolute; inset:-1px 0; margin:auto; width:min(95%,49px); z-index:-1;
-  border-radius:56% 46% 52% 43%; background:#ccbaff; transform:rotate(-8deg); box-shadow:2px 2px #7760c4;
+  border-radius:56% 46% 52% 43%; background:#ccbaff; box-shadow:2px 2px #7760c4;
+  transform:translate(-50%,-50%) rotate(-8deg);
 }
 .day-agenda .week-strip [aria-pressed=true] b::after {
-  position:absolute; content:""; height:111%; width:min(97%,52px); top:-5px; left:50%; translate:-50%;
-  border:1.3px solid #ddcaff; border-radius:53% 39% 54% 43%; transform:rotate(8deg); z-index:-1;
+  border:1.5px solid #ddcaff; border-radius:53% 39% 54% 43%;
+  transform:translate(-48%,-52%) rotate(9deg) scale(1.14);
 }
 .day-agenda .agenda-date b { font-size:20px; letter-spacing:-.04em; }
 .day-agenda .tl-row .tl-card { background:color-mix(in srgb,var(--c) 7%,#211e2f); border-color:transparent; border-radius:14px; }
 .day-agenda .tl-title {font-size:16px;line-height:1.45;}
 .day-agenda .tl-dot {box-shadow:0 0 0 4px var(--desk);}
-.day-late { margin:0 0 15px;border-radius:10px; }
+.day-late { margin:0 0 15px; }
 .blank-day { padding:16px 0 2px; margin-top:4px; }
 .day-recent,.day-plan .next-days { border-radius:0; border:none; border-top:1px solid var(--line-2); padding:22px 0; background:none; }
 .day-recent h3, .day-plan .next-days h3 {font-size:21px;letter-spacing:-.035em;}
@@ -334,7 +344,7 @@
 }
 .note-pin {
   position: absolute; top: -20px; left: calc(50% - 22px); min-height: 44px;
-  border-radius: 15px; font-weight: 800; font-size: 12px; color: #623045;
+  border-radius: 14px; font-weight: 800; font-size: 12px; color: #623045;
   padding: 15px 0 0 43px;
 }
 .note-pin span { display: block; padding: 6px 0 3px; }

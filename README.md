@@ -111,7 +111,7 @@ The blue ring shows reported horizontal uncertainty. It cannot account for error
 
 ## The no-sign-in version
 
-This version needs no server, no Google account and no school or board approval. It opens straight into the app.
+This version needs no server and no Google account. It opens straight into the app. It's meant for independent use on personal devices. Publishing it isn't permission to use it at school, so ask first, the same as for the connected app.
 
 ```bash
 cd frontend
@@ -121,7 +121,9 @@ npm run build:web   # static files in frontend/dist-web
 
 What works: Today, Calendar, the school map, School info (bells, days off), Study Hub flashcards and practice, Focus, XP, quests and Recap. Students add their own to-dos and events. Everything is saved in that browser only (`localStorage`, see `frontend/src/lib/localServer.ts`). **Erase this device's data** in the sidebar deletes all of it.
 
-What it leaves out: the Inbox, Updates, Classes & clubs, Student Voice and Claude. These need Classroom, Gmail or a shared server. The school calendar and the club list also need the server, so those screens say so.
+What it leaves out: the Inbox, Updates, Classes & clubs, Student Voice and Claude. These need Classroom, Gmail or a shared server. The school calendar, announcements and the club list also need the server. Those screens say the feature is off in this preview rather than showing an empty list, and At Trudeau opens on **Beyond school**, whose directory says when its links were last checked.
+
+A notice at the top of every page says it's a student project, a public preview, and saved in this browser. Opening it explains that school feeds are off and that the project isn't made or approved by the school or YRDSB. The font is served with the app (`frontend/src/fonts`), so no page load goes to Google.
 
 `dist-web` is plain static files. To host them, send every path (for example `/calendar`) to `index.html`. Clearing site data in the browser erases a student's work, and nothing is backed up. Its privacy page (`/privacy`) describes this version only.
 
@@ -134,7 +136,7 @@ What it leaves out: the Inbox, Updates, Classes & clubs, Student Voice and Claud
 3. Leave the build settings as Netlify fills them in from `netlify.toml`, and deploy.
 4. In **Project configuration → Change project name**, pick a name: the link becomes `https://<name>.netlify.app`.
 
-Every push to `main` puts the new version online by itself.
+Every push to `main` puts the new version online by itself if the site is linked to GitHub. A site deployed from the command line (`netlify deploy --prod --dir frontend/dist-web`) changes only when you deploy again.
 
 ## Connect Google (one-time setup)
 
@@ -294,6 +296,8 @@ These alternatives enable both Study Hub and sync.
 brew install anthropics/tap/ant
 ant auth login        # or set ANTHROPIC_API_KEY
 ```
+
+Every account starts with external processing off. In **Account & privacy → Claude AI** each student can separately allow Study Hub requests, message analysis during sync, and Student Voice safety checks (needed to post). The server checks these choices on every request (`PUT /ai/preferences`, table `ai_choices`), so a student who leaves them off never has text sent to Anthropic, even when the server has a key. Turning one off stops future requests. It can't recall what was already sent.
 
 Without credentials PETHS Bulletin still works, using rule-based analysis only.
 `POST /reanalyze` upgrades stored items to AI analysis

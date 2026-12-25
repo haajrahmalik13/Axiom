@@ -20,6 +20,13 @@ export const PRESETS: Record<Exclude<PresetId, "custom">, Plan> = {
   hour: { label: "1 hour", focus: 60, short: 12, long: 25, every: 3 },
 };
 
+// Storage on both editions accepts at most three hours per session.
+export const SESSION_LIMIT = 180;
+export function sessionMinutes(digits: string): number | null {
+  const minutes = fromDigits(digits);
+  return minutes && minutes <= SESSION_LIMIT ? minutes : null;
+}
+
 /** Any focus time from a minute to a whole day. */
 export const LIMITS = { focus: [1, 24 * 60], short: [1, 60] } as const;
 
@@ -134,9 +141,11 @@ export function clock(seconds: number): string {
 
 const KEY = "axiom:focus";
 
-export function load(): Timer | null {
+function timerKey(account?: string) { return account ? KEY + ":" + account : KEY; }
+
+export function load(account?: string): Timer | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(timerKey(account));
     const t = raw ? (JSON.parse(raw) as Timer) : null;
     if (!t) return null;
     if (t.preset === "custom") return t.custom ? t : null;
@@ -146,9 +155,10 @@ export function load(): Timer | null {
   }
 }
 
-export function save(t: Timer | null) {
-  if (t) localStorage.setItem(KEY, JSON.stringify(t));
-  else localStorage.removeItem(KEY);
+export function save(t: Timer | null, account?: string) {
+  const key = timerKey(account);
+  if (t) localStorage.setItem(key, JSON.stringify(t));
+  else localStorage.removeItem(key);
 }
 
 const CUSTOM_KEY = "axiom:focus-custom";

@@ -39,6 +39,7 @@ def db():
     Base.metadata.create_all(bind=engine)
     session = sessionmaker(bind=engine)()
     for user in USERS.values():
+        session.add(main.AIChoices(user_id=user.id, moderation=True))
         session.add(User(id=user.id, email=user.email, created_at=DAY))
     session.commit()
     yield session

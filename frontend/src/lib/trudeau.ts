@@ -18,7 +18,7 @@ export interface Club {
   instagram: string | null;
   classroom_code: string | null;
 }
-export interface ClubList { school_year: string | null; clubs: Club[]; source: string }
+export interface ClubList { stale?: boolean; school_year: string | null; clubs: Club[]; source: string }
 
 export interface SchoolEvent {
   id: string;
@@ -29,7 +29,7 @@ export interface SchoolEvent {
   location: string | null;
   source: "school" | "board";
 }
-export interface SchoolEvents { events: SchoolEvent[]; missing: string[]; source: string }
+export interface SchoolEvents { stale?: boolean; events: SchoolEvent[]; missing: string[]; source: string }
 
 // Clubs --------------------------------------------------------------------------
 

@@ -688,5 +688,14 @@ class ResultCache:
         hit = self.saved.get(key)
         return hit[1] if hit and time.time() - hit[0] < self.seconds else None
 
+    def forget(self, owner: str) -> None:
+        for key in list(self.saved):
+            if key.startswith(owner + ":"):
+                self.saved.pop(key, None)
+
     def put(self, key: str, value) -> None:
-        self.saved[key] = (time.time(), value)
+        now = time.time()
+        for existing, (added, _) in list(self.saved.items()):
+            if now - added >= self.seconds:
+                self.saved.pop(existing, None)
+        self.saved[key] = (now, value)

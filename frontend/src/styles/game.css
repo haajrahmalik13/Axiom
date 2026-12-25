@@ -57,7 +57,7 @@
   justify-items: center;
   min-width: 220px;
   padding: 18px 30px 16px;
-  border-radius: 26px;
+  border-radius: 24px;
   background: radial-gradient(circle at 50% 0, #4b2a8f, #1d1236 70%);
   border: 2px solid var(--grape);
   box-shadow: 0 24px 70px rgba(167, 123, 255, .5);
@@ -114,6 +114,16 @@
 }
 .player button::after { left: auto; right: -20px; transform: rotate(180deg); }
 .player button b { color: #ffe077; }
+/* Fold the card down to level, XP and streak. */
+.player .pass-fold {
+  flex: none; display: grid; place-items: center; width: 32px; height: 32px; margin: -4px -8px 0 0; padding: 0;
+  border: 0; border-radius: var(--r-sm); color: var(--muted);
+}
+.player .pass-fold::before, .player .pass-fold::after { display: none; }
+.player .pass-fold:hover { color: var(--porcelain); background: rgba(255, 255, 255, 0.06); }
+.player .pass-fold svg { transform: rotate(90deg); transition: transform var(--t-med) var(--ease); }
+.player .pass-fold[aria-expanded="true"] svg { transform: rotate(-90deg); }
+.player.is-compact .pass-status { margin-bottom: 2px; }
 .player button:hover b { text-decoration: underline; }
 /* Daily quests: three small goals, gold when all are cleared. */
 .quests {
@@ -128,7 +138,7 @@
 .quests-head span { font-size: 12px; font-weight: 700; color: #b9adf0; }
 .quests.is-swept .quests-head span { color: #ffd45a; }
 .quests ul { list-style: none; margin: 7px 0 0; padding: 0; }
-.quests li { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 13.5px; font-weight: 650; color: #e3daff; }
+.quests li { display: flex; align-items: center; gap: 9px; padding: 5px 0; font-size: 14px; font-weight: 650; color: #e3daff; }
 .quests li small { margin-left: auto; font-size: 12px; color: #9d92c9; font-variant-numeric: tabular-nums; }
 .quest-tick {
   display: grid; place-items: center; flex: none; width: 19px; height: 19px; border-radius: 50%;
@@ -200,11 +210,11 @@
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  border-radius: 99px;
+  border-radius: 999px;
   background: rgba(255, 194, 61, .14);
   box-shadow: inset 0 0 0 1.5px rgba(255, 194, 61, .45);
   color: #ffe3a3;
-  font-size: 13.5px;
+  font-size: 14px;
   font-weight: 700;
 }
 .focus-prize b { color: var(--sun); font-weight: 900; }
@@ -261,7 +271,7 @@
 .rh-side > div:nth-child(2) { display: grid; gap: 1px; }
 .rh-side > div:nth-child(2) small { font-size: 11px; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; color: var(--sun); }
 .rh-side > div:nth-child(2) b { font-size: 20px; font-weight: 900; color: #fff; }
-.rh-side > div:nth-child(2) span { font-size: 12.5px; color: rgba(255, 255, 255, .7); font-weight: 600; }
+.rh-side > div:nth-child(2) span { font-size: 13px; color: rgba(255, 255, 255, .7); font-weight: 600; }
 .rh-streak {
   display: grid;
   justify-items: center;
@@ -310,7 +320,7 @@
   border: 1px dashed rgba(255, 255, 255, .12);
   text-align: center;
 }
-.rb .badge { width: 46px; height: 46px; border-radius: 15px; margin-bottom: 4px; }
+.rb .badge { width: 46px; height: 46px; border-radius: 14px; margin-bottom: 4px; }
 .rb b { font-size: 14px; font-weight: 850; color: var(--text-2); }
 .rb small { font-size: 12px; color: var(--muted); }
 .rb.is-earned { border: 1px solid rgba(255, 194, 61, .35); background: linear-gradient(170deg, rgba(255, 194, 61, .12), rgba(255, 255, 255, .03)); }

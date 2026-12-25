@@ -1,3 +1,4 @@
+import { LOCAL } from "../lib/mode";
 import { Sticker } from "../components/Sticker";
 import { useMemo, useState } from "react";
 import type { Item } from "../types";
@@ -49,10 +50,10 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar,
   const all = useMemo(() => buildHorizon(items.filter(i => !i.merged_into && !schoolSource(i)), today), [items, today]);
   const current = all.filter(o => o.state !== "closed");
   const closed = all.filter(o => o.state === "closed");
-  const key = account ? "axiom:opportunities:" + account : undefined;
+  const key = LOCAL ? "axiom:local:opportunities" : account ? "axiom:opportunities:" + account : undefined;
   const [saved, setSaved] = useState(() => readSaved(key));
   const [temporary, setTemporary] = useState(!key);
-  const [tab, setTab] = useState<typeof tabs[number]>("From school");
+  const [tab, setTab] = useState<typeof tabs[number]>(LOCAL ? "Beyond school" : "From school");
   const [query, setQuery] = useState("");
   const [area, setArea] = useState("");
   const [category, setCategory] = useState("");
@@ -83,14 +84,20 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar,
     <div className="view horizon">
       <header className="view-head compact">
         <h1 className="display"><Sticker page="horizon" />At Trudeau</h1>
-        <p className="unofficial-note">Student-run listings · Confirm dates with the club or office.</p>
+        <p className="unofficial-note">{LOCAL ? "Curated opportunities · Openings aren’t verified live." : "Student-run listings · Confirm dates with the club or office."}</p>
       </header>
       <div className="discover-tabs" role="group" aria-label="Opportunity source">
         {tabs.map(t => <button key={t} aria-pressed={tab === t} onClick={() => { setTab(t); clear(); }}>
           {t}{t === "Saved" && <span>{saved.length}</span>}
         </button>)}
       </div>
-      {tab === "From school" ? <AtTrudeau today={today} invites={schoolInvites(items, today)}
+      {tab === "From school" && LOCAL ? (
+        <section className="tr-panel">
+          <h2>School feeds are off</h2>
+          <p>Club meetings, school events and announcements aren’t available in this public preview.</p>
+          <button className="btn btn-primary" onClick={() => setTab("Beyond school")}>Explore opportunities</button>
+        </section>
+      ) : tab === "From school" ? <AtTrudeau today={today} invites={schoolInvites(items, today)}
         {...{onOpen, onCalendar, onAdd, onDirections}} /> : <>
         {tab === "Beyond school" && !!all.length && <details className="past-offers">
           <summary>Other offers in your inbox ({current.length} current)</summary>
@@ -124,8 +131,8 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar,
         </div>
         <div className="disclaimer">
           <span role="status">{matches.length} {matches.length === 1 ? "listing" : "listings"}</span>
-          {sort === "similar" ? "Ranked by categories and locations you’ve saved." : tab === "Saved" ? (temporary ? "Saved for this visit only." : "Saved in this browser for your account.") :
-            "Curated links. Check the organizer’s page for openings, fees and eligibility."}
+          {sort === "similar" ? "Ranked by categories and locations you’ve saved." : tab === "Saved" ? (temporary ? "Saved for this visit only." : "Saved in this browser.") :
+            "Directory links checked Dec 18–19, 2026. Confirm openings, fees and eligibility with the organizer."}
         </div>
         <section className="discovery-grid" aria-label="Opportunities directory">
           {matches.map(d => {
@@ -141,6 +148,7 @@ export function Horizon({ account, items, today, selectedId, onOpen, onCalendar,
               <p className="provider">{d.provider}</p>
               <div className="listing-info"><span><Icon name="pin" size={14} />{d.area}</span><span>{d.eligibility}</span></div>
               <p>{d.description}</p>
+              {d.deadline && d.deadline.date < today && <small>Listed date passed · Check with the organizer</small>}
               {d.deadline && d.deadline.date >= today && <strong>
                 <Icon name="calendar" size={15}/>{d.deadline.label} by {shortDate(d.deadline.date)}, {d.deadline.date.slice(0,4)}
               </strong>}

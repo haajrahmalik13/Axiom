@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FocusWeek, Item } from "../types";
-import { buildRecap, doneStreak, nextWeek, weekStart } from "./recap";
+import { sweepPoints, buildRecap, doneStreak, nextWeek, weekStart } from "./recap";
 
 // Thursday Dec 17, 2026; the week runs Mon Dec 14 to Sun Dec 20.
 const today = "2026-12-17";
@@ -103,4 +103,9 @@ describe("weekly recap", () => {
     expect([next.deadlines, next.events]).toEqual([1, 1]);
     expect(next.busiest).toEqual({ date: "2026-12-22", count: 2 });
   });
+});
+
+it("counts a sweep once on a day with a task and enough focus time", () => {
+  const recap = buildRecap([item({ status: "done", done_on: start })], focus([25, 25]), start, today);
+  expect(sweepPoints(recap.days)).toBe(20);
 });

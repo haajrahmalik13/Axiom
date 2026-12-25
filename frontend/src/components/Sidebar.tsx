@@ -1,3 +1,4 @@
+import { clearAll as clearMusic } from "../lib/music";
 import { Sticker } from "./Sticker";
 import { useEffect, useRef, useState } from "react";
 import { LOGIN_URL, eraseThisDevice, type Account } from "../api";
@@ -7,6 +8,7 @@ import { conciseCourse } from "../lib/present";
 import { KIND_INFO, type Space } from "../lib/spaces";
 import { Icon, Wordmark } from "./Icon";
 import { cx } from "./ui";
+import { usePrefs } from "../lib/prefs";
 
 function useNow(intervalMs: number) {
   const [now, setNow] = useState(() => Date.now());
@@ -41,17 +43,29 @@ interface Props {
   onSpace: (id: string | null) => void;
   onSync: () => void;
   onSearch: () => void;
+  onDisplay: () => void;
 }
 
 /** The no-sign-in version keeps everything in this browser, so erasing is the student's "delete my account". */
-function eraseAll() {
-  if (!window.confirm("Erase your to-dos, flashcards and focus history from this device? This can't be undone.")) return;
-  eraseThisDevice();
-  for (const key of Object.keys(localStorage)) if (key.startsWith("axiom:")) localStorage.removeItem(key);
+async function eraseAll() {
+  if (!window.confirm("Erase your to-dos, flashcards, bookmarks, settings, music and focus history from this device? This can't be undone.")) return;
+  try {
+    eraseThisDevice();
+    for (const key of Object.keys(localStorage)) {
+      const shared = ["axiom:intro-day", "axiom:pip", "axiom:focus", "axiom:focus-custom", "axiom:display",
+        "axiom:calendar-view", "axiom:calendar-hidden", "axiom:alerts:public", "axiom:alerts:public:recent"];
+      if (shared.includes(key) || key.startsWith("axiom:local:") || key.startsWith("axiom:match:") ||
+          key.startsWith("axiom:checked:me-")) localStorage.removeItem(key);
+    }
+    await clearMusic();
+  } catch {
+    window.alert("Some data may remain. Close other tabs and clear this site’s data in browser settings.");
+  }
   window.location.assign("/");
 }
 
-export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, onAccount, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch }: Props) {
+export function Sidebar({ view, counts, connected, account, focusPill, onSignOut, onAccount, syncing, lastSynced, onNavigate, spaces, spaceId, onSpace, onSync, onSearch, onDisplay }: Props) {
+  const { pip } = usePrefs();
   const more = useRef<HTMLDivElement>(null);
   const primary: View[] = ["today", "inbox", "calendar", "study"];
   // Updates only matters when two messages disagree, so it hides until then.
@@ -141,14 +155,18 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             </div>
           )}
           {LOCAL ? <>
-            <a className="source-status is-local" href="/privacy" title="Nothing you add leaves this device">
+            <a className="source-status is-local" href="/privacy" title="Saved in this browser profile">
               <span className="status-dot" />
               <span>Saved on this device · <u>Privacy</u></span>
             </a>
-            <button className="sync-btn" onClick={eraseAll}>
-              <Icon name="x" size={14} />
-              <span>Erase this device's data</span>
-            </button>
+            <div className="foot-row">
+              <button className="sync-btn" onClick={onDisplay}>
+                <Icon name="palette" size={14} /><span>Display</span>
+              </button>
+              <button className="sync-btn" onClick={eraseAll}>
+                <Icon name="x" size={14} /><span>Erase data</span>
+              </button>
+            </div>
           </> : <>
           {!connected && (
             <a className="source-status is-off" href={LOGIN_URL}>
@@ -160,6 +178,9 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
             <Icon name="sync" size={14} className={syncing ? "spin" : undefined} />
             <span>{syncing ? "Syncing…" : "Sync now"}</span>
             {lastSynced && !syncing && <span className="mono muted">{syncedAgo(lastSynced, now)}</span>}
+          </button>
+          <button className="sync-btn" onClick={onDisplay}>
+            <Icon name="palette" size={14} /><span>Display</span>
           </button>
           </>}
         </div>
@@ -189,6 +210,8 @@ export function Sidebar({ view, counts, connected, account, focusPill, onSignOut
               <Sticker page={v.id} />{v.label}{v.id === "focus" && focusPill ? " · " + focusPill : ""}
             </button>
           ))}
+          <button onClick={onDisplay}><Icon name="palette" />Display</button>
+          {pip && <button onClick={() => window.dispatchEvent(new Event("axiom:pip-wake"))}><Icon name="sparkle" />Pip</button>}
           {LOCAL && <a href="/privacy"><Icon name="shield" />Privacy</a>}
           {LOCAL ? <button onClick={eraseAll}><Icon name="x" />Erase this device's data</button>
             : connected ? <button disabled={syncing} onClick={onSync}><Icon name="sync" />{syncing ? "Syncing…" : "Sync now"}</button>

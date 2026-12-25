@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakFor, clock, customPlan, fromDigits, spoken, finishEarly, fresh, lastCustom, load, pause, rememberCustom, remaining, save, start, tick } from "./focus";
+import { sessionMinutes, breakFor, clock, customPlan, fromDigits, spoken, finishEarly, fresh, lastCustom, load, pause, rememberCustom, remaining, save, start, tick } from "./focus";
 
 const T0 = 1_000_000;
 const MIN = 60_000;
@@ -115,4 +115,8 @@ describe("typing a time into the timer", () => {
   it("matches the break to the focus length", () => {
     expect([breakFor(10), breakFor(25), breakFor(50), breakFor(180)]).toEqual([3, 5, 10, 20]);
   });
+});
+
+it("only offers custom sessions both editions can record", () => {
+  expect(["1", "300", "301", "2400"].map(sessionMinutes)).toEqual([1, 180, null, null]);
 });

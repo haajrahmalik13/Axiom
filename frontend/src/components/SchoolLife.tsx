@@ -51,19 +51,24 @@ export function ApplicationsBanner({ list, today, onOpen }: {
 }
 
 /** The next two weeks on Trudeau's and the board's public calendars. */
-export function useSchoolDates(today: string): SchoolEvent[] {
+export function useSchoolDates(today: string, lastSynced: number | null) {
+  const [notice, setNotice] = useState("Loading school dates…");
   const [dates, setDates] = useState<SchoolEvent[]>([]);
   useEffect(() => {
+    if (LOCAL) return;
     let live = true;
+    setNotice("Loading school dates…");
+    setDates([]);
     api.schoolEvents(today, addDays(today, 14))
       .then((found) => {
         if (!live) return;
+        setNotice(found.stale ? "Saved dates may be out of date." : found.missing.length ? "Some calendars are unavailable." : "");
         setDates(joinRuns(found.events).filter((e) => e.end >= today && eventKind(e) !== "faith"));
       })
-      .catch(() => { if (live) setDates([]); });
+      .catch(() => { if (live) setNotice("Couldn’t load school dates."); });
     return () => { live = false; };
-  }, [today]);
-  return dates;
+  }, [today, lastSynced]);
+  return { dates, notice: LOCAL ? "" : notice };
 }
 
 function clock(value?: string | null) {
@@ -77,8 +82,8 @@ function when(e: SchoolEvent, today: string): string {
 }
 
 /** Spirit days, food sales, shows and games this week, then the school calendar. */
-export function AtSchool({ list, today, minutes, dates, onOpen, onAll, onCalendar }: {
-  dates: SchoolEvent[];
+export function AtSchool({ syncNotice, notice, list, today, minutes, dates, onOpen, onAll, onCalendar }: {
+  syncNotice: string; notice: string; dates: SchoolEvent[];
   minutes: number;
   list: Happening[]; today: string; onOpen: (id: string) => void; onAll: () => void; onCalendar: (date: string) => void;
 }) {
@@ -136,11 +141,10 @@ export function AtSchool({ list, today, minutes, dates, onOpen, onAll, onCalenda
             })}
           </div>
         )}
-        {!days.length && !dates.length && (
-          <p className="at-school-empty">
-            No announcements yet this week.
-          </p>
-        )}
+        <div role="status" className="at-school-empty">
+          {LOCAL ? <>Live announcements and school dates are off in this preview. <button className="text-btn" onClick={onAll}>Explore opportunities →</button></> :
+            <>{syncNotice || (!days.length ? "No announcements this week." : "")} {notice}</>}
+        </div>
       </>}
     </section>
   );

@@ -35,7 +35,7 @@
 }
 .app .nav-item.is-active::before { background: var(--accent); left: -8px; width: 4px; }
 .app .sidebar .nav-count {
-  border-radius: 7px; background: var(--accent); color: #221c36;
+  border-radius: 8px; background: var(--accent); color: #221c36;
   padding: 2px 7px; font-size: 12px; font-weight: 800;
 }
 .section-sticker {
@@ -71,16 +71,16 @@
 .app .day-headline {
   background: #ffdb8c;
   box-shadow: 0 2px 0 #c77b4d;
-  border-radius: 9px;
+  border-radius: 10px;
 }
 .app .day-headline:hover { background: #ffe39f; }
-.app .day-quick { background: #272044df; border-radius: 9px; }
+.app .day-quick { background: #272044df; border-radius: 10px; }
 .app .day-agenda .week-strip button:hover { background: #ffffff09; }
 .app .day-agenda .week-strip [aria-pressed=true] b::before { background: #ffdb7c; }
 .app .day-agenda .week-strip [aria-pressed=true] { color: #ffdc83; }
 .app .day-agenda .day-tally { color: var(--jade); font-weight: 700; }
 .app .today-foot { display: grid; gap: 10px; }
-.app .tl-card { border-radius: 15px; }
+.app .tl-card { border-radius: 14px; }
 .app .message-list { background: #201d30; }
 .app .message-row:is(:hover,:focus-visible) { background-color: #302d45; }
 .app .message-subject { font-size: clamp(16px,1.3vw,19px); line-height: 1.4; }
@@ -94,7 +94,7 @@
   background: linear-gradient(110deg, color-mix(in srgb,var(--c) 12%,#1c192a), #211e33);
   box-shadow: 0 4px #100e1d;
 }
-.app .space-icon { color: #21192f; background: var(--c); border-radius: 9px; }
+.app .space-icon { color: #21192f; background: var(--c); border-radius: 10px; }
 .app .space-card-name { font-size: 18px; line-height: 1.3; }
 .app .space-card-foot { color: #ccc5e0; }
 

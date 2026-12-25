@@ -9,7 +9,7 @@
 .clock-btn:hover { background: var(--iris-soft); }
 .clock-btn.is-ticking { color: var(--jade); background: var(--jade-soft); border-color: #9debc660; font-variant-numeric: tabular-nums; }
 .study-pop {
-  margin: auto; border: 1px solid var(--iris-line); border-radius: 25px; padding: 24px; width: min(470px, calc(100% - 26px));
+  margin: auto; border: 1px solid var(--iris-line); border-radius: 24px; padding: 24px; width: min(470px, calc(100% - 26px));
   max-height: 86dvh; overflow: auto; overscroll-behavior: contain; background: #1c1b2b; color: var(--porcelain);
   box-shadow: 0 25px 95px #0009;
 }
@@ -59,12 +59,12 @@
   .quick-copy p { font-size: 15px; }
   .quick-actions { margin-top: 14px; gap: 6px; }
   .quick-actions .btn { flex: 1 1 auto; padding-inline: 9px; gap: 5px; }
-  .topic-btn { left: 164px; }
+  .topic-btn { left: auto; right: 12px; min-height: 40px; }
 }
 @container lesson (max-width: 347px) {
   .quick-start { padding: 16px; }
   .quick-copy h2 { font-size: 23px; }
-  .quick-label, .topic-btn { font-size: 12.5px; }
+  .quick-label, .topic-btn { font-size: 13px; }
   .topic-btn { left: auto; right: 9px; top: 3px; }
   .quick-actions .btn { flex-basis: 100%; }
 }
@@ -77,7 +77,7 @@
 .duo-pass p { color: var(--text-2); line-height: 1.55; max-width: 38ch; margin: 0 auto 14px; }
 .duo-pass .btn { min-width: 164px; }
 .duo-pass .text-btn { min-height: 44px; }
-.workpad { background: #13102066; border: 1px solid var(--line); border-radius: 15px; padding-inline: 14px; }
+.workpad { background: #13102066; border: 1px solid var(--line); border-radius: 14px; padding-inline: 14px; }
 .workpad summary { cursor: pointer; min-height: 44px; font-weight: 650; color: #d6ccff; font-size: 15px; }
 .workpad summary::-webkit-details-marker { display: none; }
 .workpad summary svg:last-child { margin-left: auto; }

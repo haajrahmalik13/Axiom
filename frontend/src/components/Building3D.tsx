@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { prefersCalm } from "../lib/prefs";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { updateWalk } from "./walkingLine";
@@ -54,7 +55,7 @@ const insideDirection = new THREE.Vector3(-0.1, 1, 0.56).normalize();
 
 function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebGLRenderer) {
   let state = initial;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduced = prefersCalm();
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(31, 1, 4, 8000);
   const canvas = renderer.domElement;
@@ -358,6 +359,10 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     frame = 0;
   }
   function render(now: number) {
+    try { draw(now); }
+    catch { initial.onFallback(); }
+  }
+  function draw(now: number) {
     frame = 0;
     if (flight) {
       const k = Math.min(1, Math.max(0, (now - flight.start) / 420));
@@ -520,10 +525,10 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
       fit(false);
     }
   };
-  const observer = new ResizeObserver(resize);
+  const observer = new ResizeObserver(() => {
+    try { resize(); } catch { initial.onFallback(); }
+  });
   observer.observe(host);
-  resize();
-  update(initial);
 
   const ray = new THREE.Raycaster();
   const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1);
@@ -569,6 +574,7 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
     down = null;
   };
   return {
+    resize,
     update,
     command,
     dispose() {
@@ -588,37 +594,33 @@ function createViewer(host: HTMLDivElement, initial: Props, renderer: THREE.WebG
 export default function Building3D(props: Props) {
   const host = useRef<HTMLDivElement>(null);
   const viewer = useRef<ReturnType<typeof createViewer> | null>(null);
-  const [failed, setFailed] = useState(false);
+  const attempted = useRef(false);
   useEffect(() => {
-    if (!host.current) return;
-    let renderer: THREE.WebGLRenderer;
+    if (!host.current || attempted.current) return;
+    attempted.current = true;
+    let renderer: THREE.WebGLRenderer | undefined;
     try {
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      const instance = createViewer(host.current, props, renderer);
+      renderer.domElement.addEventListener("webglcontextlost", props.onFallback);
+      viewer.current = instance;
+      instance.resize();
     } catch {
-      setFailed(true);
-      return;
+      if (!viewer.current) renderer?.dispose();
+      props.onFallback();
     }
-    const lost = () => setFailed(true);
-    renderer.domElement.addEventListener("webglcontextlost", lost);
-    const instance = createViewer(host.current, props, renderer);
-    viewer.current = instance;
     return () => {
-      renderer.domElement.removeEventListener("webglcontextlost", lost);
-      instance.dispose();
-      viewer.current = null;
+      renderer?.domElement.removeEventListener("webglcontextlost", props.onFallback);
+      if (viewer.current) {
+        viewer.current.dispose();
+        viewer.current = null;
+        attempted.current = false;
+      }
     };
-  }, [failed]);
+  }, [props.onFallback]);
   useEffect(() => {
     viewer.current?.update(props);
   }, [props]);
-  if (failed)
-    return (
-      <div className="b3d-fallback">
-        <button className="btn btn-primary" onClick={props.onFallback}>
-          3D unavailable · Open 2D map
-        </button>
-      </div>
-    );
   return (
     <>
       <div

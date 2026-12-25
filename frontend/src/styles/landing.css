@@ -148,7 +148,7 @@
   display: inline-flex; align-items: center; gap: 8px; margin: 0;
   padding: 8px 14px; border-radius: 999px;
   background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #FFE3C7; font-size: 13.5px; font-weight: 700;
+  color: #FFE3C7; font-size: 14px; font-weight: 700;
   backdrop-filter: blur(8px);
   animation: lp-up 0.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s both;
 }
@@ -210,13 +210,13 @@
 .lp-bottom { margin: auto auto 0; padding-top: 24px; text-align: center; }
 .lp-fine {
   display: block; max-width: 60ch; margin: 0 auto;
-  color: rgba(245, 243, 251, 0.82); font-size: 13.5px; line-height: 1.6;
+  color: rgba(245, 243, 251, 0.82); font-size: 14px; line-height: 1.6;
 }
 .lp-fine a, .lp-tour a { color: #D9CCFF; text-underline-offset: 3px; }
-.lp-unofficial { margin: 6px 0 0; color: rgba(245, 243, 251, 0.62); font-size: 12.5px; }
+.lp-unofficial { margin: 6px 0 0; color: rgba(245, 243, 251, 0.62); font-size: 13px; }
 .lp-scroll {
   display: inline-flex; align-items: center; gap: 10px; margin: 14px 0 0;
-  color: rgba(255, 255, 255, 0.75); font-size: 12.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
 }
 .lp-scroll span {
   position: relative; width: 18px; height: 28px; border-radius: 10px; border: 2px solid rgba(255, 255, 255, 0.6);
@@ -226,7 +226,7 @@
   background: #fff; animation: lp-scroll 1.8s ease-in-out infinite;
 }
 
-.lp-pair { margin: 0 auto; max-width: 460px; padding: 26px; border-radius: 26px; text-align: left; background: rgba(26, 23, 38, 0.82); border: 1px solid var(--line-2); backdrop-filter: blur(14px); }
+.lp-pair { margin: 0 auto; max-width: 460px; padding: 26px; border-radius: 24px; text-align: left; background: rgba(26, 23, 38, 0.82); border: 1px solid var(--line-2); backdrop-filter: blur(14px); }
 .lp .pair-device { display: block; padding: 0; background: none; }
 .lp .pair-device form { background: none; padding: 0; border: 0; }
 .lp .pair-device h1 { font-size: clamp(28px, 3vw, 38px); }
@@ -295,7 +295,7 @@
 .lp-note-text p { color: var(--muted); }
 .lp-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; }
 .lp-note h3 { margin: 16px 0 8px; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
-.lp-note p { margin: 0; font-size: 15.5px; line-height: 1.6; }
+.lp-note p { margin: 0; font-size: 16px; line-height: 1.6; }
 .lp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .lp-chips span { padding: 7px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--ink); background: rgba(0, 0, 0, 0.07); }
 
@@ -309,7 +309,7 @@
 .sample-heading progress { width: 24%; height: 9px; accent-color: var(--jade); }
 .example-day button { display: flex; align-items: center; gap: 14px; text-align: left; width: 100%; padding: 14px; border-radius: 12px; }
 .example-day button:hover { background: var(--raised); }
-.example-day button span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; flex: none; }
+.example-day button span { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; flex: none; }
 .example-day button span:last-child { margin-left: auto; width: 27px; height: 27px; border: 2px solid #a59ebb; }
 .example-day button[aria-pressed=true] b { text-decoration: line-through; color: var(--muted); }
 .example-day button[aria-pressed=true] span:last-child { background: var(--jade); border-color: var(--jade); color: var(--panel); }
@@ -358,7 +358,7 @@
   .lp-hero { padding-inline: 20px; }
   .lp-brand { font-size: 15px; gap: 10px; }
   .lp-copy { margin-top: 26px; }
-  .lp-eyebrow { font-size: 12.5px; }
+  .lp-eyebrow { font-size: 13px; }
   .lp-copy h1 { margin-top: 16px; }
   .lp-lede { margin-top: 16px; }
   .lp-actions { flex-direction: column; margin-top: 22px; }
@@ -371,7 +371,7 @@
   .example-day .day-header { min-height: 130px; }
   .example-day .day-intro { padding: 14px; }
   .example-day button { padding: 11px 9px; gap: 9px; font-size: 15px; }
-  .example-day button span:first-child { width: 35px; height: 35px; border-radius: 11px; }
+  .example-day button span:first-child { width: 35px; height: 35px; border-radius: 12px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

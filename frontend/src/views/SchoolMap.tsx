@@ -1,8 +1,9 @@
+import { LOCAL } from "../lib/mode";
 import { Sticker } from "../components/Sticker";
 import { useLocation } from "./useLocation";
 import { walkingLine, displayPath, stepPath } from "../lib/peths";
 import { useMapMotion } from "../lib/mapMotion";
-import { Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Component, type ReactNode, Suspense, lazy, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Icon, type IconName } from "../components/Icon";
 import { corridorTiles, outdoorTiles, serviceBlocks, washrooms } from "../lib/building";
 import { byId, findPlace, places, searchPlaces, stairCentre, stairs, type Floor, type Place } from "../lib/school";
@@ -10,7 +11,15 @@ import { routes, type Route, type Step } from "../lib/directions";
 import "../styles/school.css";
 
 // three.js is large: only download it when someone opens the Building view.
-const Building3D = lazy(() => import("../components/Building3D"));
+// Remember a failed renderer for this page lifetime. Retry only on request.
+let failed3D = false;
+const loadModel = () => lazy(() => import("../components/Building3D"));
+class ModelBoundary extends Component<{children: ReactNode; fallback: () => void}> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.fallback(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 const entrance = byId.get("Main entrance")!;
 const landmarks: [string, IconName][] = [
@@ -157,7 +166,7 @@ function FloorPlan({ floor, from, to, route, step, onPick, onStairs }: {
 }
 
 export function SchoolMap({ destination, account }: { destination?: Place; account?: string }) {
-  const key = account && "axiom:rooms:" + account;
+  const key = LOCAL ? "axiom:local:rooms" : account && "axiom:rooms:" + account;
   const [saved, setSaved] = useState<Place[]>(() => {
     try {
       const ids: unknown = key && JSON.parse(localStorage.getItem(key) ?? "[]");
@@ -178,7 +187,9 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
   const [to, setTo] = useState(destination);
   const [target, setTarget] = useState<End>("to");
   const [floor, setFloor] = useState<Floor>(1);
-  const [model, setModel] = useState(true);
+  const [model, setModel] = useState(!failed3D);
+  const [failed, setFailed] = useState(failed3D);
+  const [Building3D, setBuilding] = useState(loadModel);
   const [labels, setLabels] = useState(true);
   const [grounds, setGrounds] = useState(false);
   const [outside, setOutside] = useState(false);
@@ -238,7 +249,19 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
     [target, from, to, change]);
   const pickRoom = (place: Place) => { tap(place); setFloor(place.floor); };
   const switchFloor = () => showFloor(otherFloor);
+  const fallback = useCallback(() => {
+    failed3D = true;
+    setFailed(true);
+    setOutside(false);
+    setGrounds(false);
+    setModel(false);
+  }, []);
   const setView = (in3D: boolean) => {
+    if (in3D && failed) {
+      failed3D = false;
+      setFailed(false);
+      setBuilding(loadModel());
+    }
     if (model === in3D) return;
     setModel(in3D);
     showFloor(floor, step);
@@ -257,6 +280,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
           ))}</div>
         </div>
       </header>
+      {failed && <p role="status">3D couldn’t load. Using 2D. Select 3D to retry.</p>}
       <div className="map-layout">
         <div className="map-start">
           <div className="map-fields">
@@ -275,7 +299,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
                 {room.id} <small>F{room.floor}</small>
               </button>)}</div>
               {to && <button className="text-btn" onClick={() => change(to, undefined)}>Start next route here <Icon name="arrow" size={15}/></button>}
-              <small>{temporary ? "Saved until you leave the map." : "Saved on this browser for your account."}</small>
+              <small>{temporary ? "Saved until you leave the map." : "Saved in this browser."}</small>
             </>}
           </div>
         </div>
@@ -293,10 +317,10 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
               <button title="Zoom in" disabled={zoom === 5} onClick={() => zoomBy(.5)}>+</button>
             </div>}
           </div>
-          {model && <Suspense fallback={<div className="b3d-fallback">Loading PETHS…</div>}>
+          {model && <ModelBoundary fallback={fallback}><Suspense fallback={<div className="b3d-fallback">Loading PETHS…</div>}>
             <Building3D labels={labels} grounds={outside && grounds} level={outside ? "exterior" : floor} from={from} to={to} route={route}
-              step={step} pin={location.pin} onPick={pickRoom} onLevel={showFloor} onFallback={() => setView(false)} />
-          </Suspense>}
+              step={step} pin={location.pin} onPick={pickRoom} onLevel={showFloor} onFallback={fallback} />
+          </Suspense></ModelBoundary>}
           <div className="map-scroll" style={{aspectRatio: floor === 1 ? "1000 / 810" : "1000 / 765"}} hidden={model} ref={viewport} {...gestures}>
             <div>
               {!model && <>
@@ -328,7 +352,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
                 <span>{r.via[0].toUpperCase() + r.via.slice(1)}</span>
               </button>)}
             </div>
-            <a className="walk-start" href={`/walk?${new URLSearchParams({ from: from!.id, to: to!.id, route: String(choice) })}`}>
+            <a className="walk-start" href={`/walk#${new URLSearchParams({ from: from!.id, to: to!.id, route: String(choice) })}`}>
               <Icon name="compass" size={18} />
               <span><b>Walk with camera</b><small>At PETHS · Scan a room sign and follow arrows</small></span>
               <Icon name="arrow" size={15} />
@@ -351,7 +375,7 @@ export function SchoolMap({ destination, account }: { destination?: Place; accou
               </button>
             ))}</div>
           </>}
-          <p className="map-note">Approximate floor plans. Check signs for room numbers and stair access.</p>
+          <p className="map-note">Approximate map. Routes need school review and haven’t been verified on site. Accessibility details are limited. Follow posted signs and staff directions.</p>
           <details className="map-credit"><summary>About this model</summary>
             <p>The outside follows <a href="https://www.arcgis.com/home/item.html?id=1142c5a1212a47d48ad5e57ac296399d" target="_blank" rel="noreferrer">York Region’s building outline</a>. Heights, finishes and furnishings are illustrative. Routes use two photographed plans and need on-site verification.</p>
             <p>Contains public sector information made available under The Regional Municipality of York's Open Data Licence.</p>

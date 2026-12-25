@@ -27,7 +27,7 @@
 .listing {
   --accent: var(--iris);
   display: flex; flex-direction: column; min-width: 0; align-items: start;
-  border-radius: 22px; border: 1px solid var(--line-2); padding: 21px;
+  border-radius: 24px; border: 1px solid var(--line-2); padding: 21px;
   background: radial-gradient(ellipse at 0 0, color-mix(in srgb,var(--accent) 12%, transparent),transparent 65%), var(--midnight);
 }
 .listing[data-kind="Volunteering"] { --accent: var(--jade); }
@@ -36,7 +36,7 @@
 .listing[data-kind="Competitions"] { --accent: #ff9fc2; }
 .listing[data-kind="Jobs"] { --accent: #88e1e6; }
 .listing-type { width: 100%; font-weight: 750; color: var(--accent); font-size: 14px; gap: 10px; }
-.listing-type > span, .listing-type button { display: grid; place-items: center; border-radius: 13px; width: 39px; height: 39px; }
+.listing-type > span, .listing-type button { display: grid; place-items: center; border-radius: 12px; width: 39px; height: 39px; }
 .listing-type > span { background: color-mix(in srgb,var(--accent) 14%,transparent); }
 .listing-type button { margin-left: auto; color: var(--text-2); }
 .listing-type button:hover { background: var(--raised); }

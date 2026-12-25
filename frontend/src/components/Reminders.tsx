@@ -1,3 +1,4 @@
+import { LOCAL } from "../lib/mode";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import { addDays, formatTime, todayISO } from "../lib/time";
@@ -79,7 +80,7 @@ export function Reminders({ account, items, open, close, onSelect }: Props) {
   }, [key]);
 
   useEffect(() => {
-    if (!enabled || !prefs.google) { setGoogle([]); setUnavailable(false); return; }
+    if (LOCAL || !enabled || !prefs.google) { setGoogle([]); setUnavailable(false); return; }
     let live = true;
     const today = todayISO();
     api.googleCalendar(today, addDays(today, 30), -new Date().getTimezoneOffset()).then(result => {
@@ -125,9 +126,9 @@ export function Reminders({ account, items, open, close, onSelect }: Props) {
         </select>
       </label>
       <p>All-day events get an 8 AM alert. Times follow this device.</p>
-      <label>Include Google Calendar <input type="checkbox" checked={prefs.google} onChange={e => update({ google: e.target.checked })}/></label>
+      {!LOCAL && <label>Include Google Calendar <input type="checkbox" checked={prefs.google} onChange={e => update({ google: e.target.checked })}/></label>}
       <label>Show titles on the lock screen <input type="checkbox" checked={prefs.titles} onChange={e => update({ titles: e.target.checked })}/></label>
-      {prefs.google && <p>Includes all connected calendars for 30 days. Turn off overlapping Google alerts to avoid duplicates.</p>}
+      {!LOCAL && prefs.google && <p>Includes all connected calendars for 30 days. Turn off overlapping Google alerts to avoid duplicates.</p>}
       {unavailable && <p role="status">Google Calendar couldn’t refresh. Check the connection in Calendar.</p>}
       {enabled && <p className="alerts-next">{next ? "Next alert · " + new Date(next.at).toLocaleString([], {weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}) : "On · No upcoming alerts"}</p>}
       {status === "unsupported" ? <p role="status">This browser can’t send alerts here. Use HTTPS on desktop or the Apple app.</p> :

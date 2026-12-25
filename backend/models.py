@@ -15,6 +15,15 @@ class User(Base):
     last_sign_in = Column(String)
 
 
+class AIChoices(Base):
+    """Absence means rules only. Separate table for existing databases."""
+    __tablename__ = "ai_choices"
+    user_id = Column(String, primary_key=True)
+    study = Column(Integer, nullable=False, default=0)
+    sync = Column(Integer, nullable=False, default=0)
+    moderation = Column(Integer, nullable=False, default=0)
+
+
 class SessionRecord(Base):
     """A signed-in browser. Only a hash of the cookie is stored, so a copy of
     the database can't be used to sign in as anyone."""

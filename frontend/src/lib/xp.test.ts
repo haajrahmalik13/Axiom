@@ -51,6 +51,18 @@ describe("progress", () => {
     expect(earned).toEqual(expect.arrayContaining(["first", "ice", "deep", "hour"]));
     expect(earned).not.toContain("ten");
   });
+  it("can't be farmed by ticking and unticking the same task", () => {
+    const once = progress([item("a", "2026-12-17")], [], "2026-12-17").xp;
+    // XP comes from the current state, so done → open → done again is still one task.
+    let state = [item("a", "2026-12-17")];
+    for (let i = 0; i < 20; i++) {
+      state = [{ ...state[0], status: "open", done_on: undefined }];
+      expect(progress(state, [], "2026-12-17").xp).toBe(0);
+      state = [{ ...state[0], status: "done", done_on: "2026-12-17" }];
+    }
+    expect(progress(state, [], "2026-12-17").xp).toBe(once);
+    expect(once).toBe(XP.task);
+  });
   it("starts everyone at level 1 with nothing earned", () => {
     const p = progress([], [], "2026-12-17");
     expect(p).toMatchObject({ xp: 0, level: 1, streak: 0, todayXp: 0 });

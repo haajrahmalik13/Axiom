@@ -1,3 +1,4 @@
+import { progress, XP } from "./xp";
 import { describe, expect, it } from "vitest";
 import { STORE_KEY, createLocalServer } from "./localServer";
 import type { Card } from "./study";
@@ -101,4 +102,41 @@ describe("no-sign-in version: local server", () => {
     server.erase();
     expect(saved.has(STORE_KEY)).toBe(false);
   });
+});
+
+it("reports unavailable integrations rather than fabricated empty results", async () => {
+  const { call } = setup();
+  for (const path of ["/google-calendar", "/school/events", "/school/clubs", "/sync"]) {
+    await expect(call(path, path === "/sync" ? "POST" : "GET")).rejects.toThrow("school version");
+  }
+});
+
+it("does not overwrite unreadable planner data", async () => {
+  const { call, saved } = setup();
+  for (const value of ["{broken", '{"items":{}}', '{"cards":[null]}']) {
+    saved.set(STORE_KEY, value);
+    await expect(call("/tasks", "POST", {title:"New", kind:"task", date:"2026-12-21"})).rejects.toThrow("storage");
+    expect(saved.get(STORE_KEY)).toBe(value);
+  }
+});
+
+it("validates calendar days and times before saving", async () => {
+  const { call } = setup();
+  const task = {title:"Club", date:"2028-02-29", kind:"event", start:"16:00"};
+  for (const bad of [{date:"2026-02-29"}, {date:"2026-13-01"}, {start:"24:30"}, {start:"13:66"}, {kind:"other"}]) {
+    await expect(call("/tasks", "POST", {...task, ...bad})).rejects.toThrow();
+  }
+  expect(await call("/tasks", "POST", task)).toMatchObject({ event_date: task.date });
+});
+
+it("counts a toggled task once and retains older sessions", async () => {
+  const { call } = setup();
+  const day = "2026-12-21";
+  const task = await call<Item>("/tasks", "POST", {title:"Notes", date:day, kind:"task"});
+  for (const status of ["done", "open", "done", "open", "done"]) {
+    await call(`/announcements/${task.id}/status`, "PATCH", {status, day});
+    expect(progress(await call<Item[]>("/announcements"), [], day).xp).toBe(status === "done" ? XP.task : 0);
+  }
+  for (let i=0; i<52; i++) await call("/focus", "POST", {day, minutes:1});
+  expect(await call("/focus/sessions?since=" + day)).toHaveLength(52);
 });

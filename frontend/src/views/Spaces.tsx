@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LOCAL } from "../lib/mode";
 import { findPlace, type Place } from "../lib/school";
 import "../styles/collections.css";
 import { Sticker } from "../components/Sticker";
@@ -38,7 +39,9 @@ export function Spaces({ spaces, spaceId, today, selectedId, onOpen, onSpace, ..
       </header>
 
       {spaces.length === 0 ? (
-        <Empty icon="spaces" title="No classes or clubs yet">
+        LOCAL ? <Empty icon="spaces" title="Classes and clubs are off in this preview">
+          They come from Google Classroom and school announcements, which this public version doesn’t connect to. Your own tasks and plans still work.
+        </Empty> : <Empty icon="spaces" title="No classes or clubs yet">
           Sync Classroom and your school announcements to see them here.
         </Empty>
       ) : (

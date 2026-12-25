@@ -72,7 +72,7 @@
 .mini-front::before { content: ""; position: absolute; left: 14px; top: 0; bottom: 0; width: 1.5px; background: #F2A5B5; }
 .mini-front b { font-size: 16px; line-height: 1.4; }
 .mini-back {
-  transform: rotateY(180deg); color: var(--porcelain); font-size: 14.5px; line-height: 1.5; white-space: pre-wrap;
+  transform: rotateY(180deg); color: var(--porcelain); font-size: 15px; line-height: 1.5; white-space: pre-wrap;
   background: radial-gradient(ellipse at 100% 0, rgba(139, 227, 181, .16), transparent 70%), #24203a; border: 1px solid var(--line-2);
 }
 .mini-card.is-flipped .mini-front { transform: rotateY(-180deg); }
@@ -87,7 +87,7 @@
   background: #ffe3b0; color: #8a4b00; font-size: 11px; font-weight: 800; letter-spacing: .04em;
 }
 .mini-foot { display: flex; align-items: center; gap: 6px; padding: 0 2px; }
-.mini-foot small { flex: 1; color: var(--muted); font-size: 12.5px; }
+.mini-foot small { flex: 1; color: var(--muted); font-size: 13px; }
 .mini-foot .icon-btn { opacity: .55; }
 .mini-card:hover .mini-foot .icon-btn, .mini-foot .icon-btn:focus-visible { opacity: 1; }
 .card-grid .study-edit {
@@ -114,7 +114,7 @@
 .ticket-stub b { font-size: 46px; font-weight: 800; line-height: 1; letter-spacing: -.04em; }
 .ticket-stub b.is-word { font-size: 28px; }
 .ticket-stub small { font-size: 13px; font-weight: 700; }
-.ticket-stub span { margin-top: 8px; color: var(--text-2); font-size: 12.5px; font-weight: 650; }
+.ticket-stub span { margin-top: 8px; color: var(--text-2); font-size: 13px; font-weight: 650; }
 .ticket-body { padding: 18px 20px; min-width: 0; }
 .ticket .study-plan-head b { font-size: 18px; letter-spacing: -.02em; }
 .ticket .study-plan-head small { color: var(--text-2); }
@@ -141,8 +141,8 @@
 }
 .due-note:hover { translate: 0 -4px; rotate: 0deg !important; }
 .due-when { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
-.due-note b { font-size: 15.5px; line-height: 1.35; overflow-wrap: anywhere; }
-.due-note small { font-size: 12.5px; font-weight: 650; opacity: .75; }
+.due-note b { font-size: 16px; line-height: 1.35; overflow-wrap: anywhere; }
+.due-note small { font-size: 13px; font-weight: 650; opacity: .75; }
 .post-feed h4 { margin: 8px 0 2px; color: var(--muted); font-size: 12px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; }
 .post-feed h4 ~ h4 { margin-top: 18px; }
 .post-feed .study-posts { padding: 0; }
@@ -170,7 +170,7 @@
 .tip-notes li:nth-child(4n+2) { background: #CDEFD9; }
 .tip-notes li:nth-child(4n+3) { background: #DCD5FF; }
 .tip-notes li:nth-child(4n+4) { background: #FFD3DB; }
-.tip-notes b { font-size: 15.5px; }
+.tip-notes b { font-size: 16px; }
 .tip-notes span { font-size: 14px; line-height: 1.5; opacity: .85; }
 
 @media (max-width: 650px) {
@@ -186,7 +186,7 @@
   .card-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
   .mini-face { min-height: 110px; padding: 12px 12px 12px 22px; }
   .mini-front::before { left: 11px; }
-  .mini-front b { font-size: 14.5px; }
+  .mini-front b { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mini-face, .shelf-stack .ic-1, .due-note, .tip-notes li, .rl-item { transition: none; }

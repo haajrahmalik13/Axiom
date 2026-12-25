@@ -13,8 +13,8 @@
 .walk-banner { position: relative; display: flex; gap: 14px; align-items: center;
   padding: 14px 16px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
 .walk-banner b { display: block; font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; }
-.walk-banner span:not(.walk-turn) { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.72); font-size: 13.5px; }
-.walk-turn { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px;
+.walk-banner span:not(.walk-turn) { display: block; margin-top: 2px; color: rgba(255, 255, 255, 0.72); font-size: 14px; }
+.walk-turn { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px;
   background: linear-gradient(135deg, #8a6bff, #5b3dff); font-size: 30px; font-weight: 700; box-shadow: 0 6px 18px rgba(91, 61, 255, 0.45); }
 
 .walk-sheet { left: 12px; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); padding: 18px; border-radius: 24px;
@@ -22,7 +22,7 @@
 .walk-sheet h1 { font-size: 24px; line-height: 1.2; margin: 2px 0 10px; letter-spacing: -0.02em; }
 .walk-sheet h2 { font-size: 19px; margin: 0 0 8px; }
 .walk-sheet p { margin: 0 0 10px; color: rgba(255, 255, 255, 0.82); }
-.walk-kicker { color: #b9a8ff !important; font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.08em; }
+.walk-kicker { color: #b9a8ff !important; font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; }
 .walk-fine { font-size: 13px; color: rgba(255, 255, 255, 0.6) !important; }
 .walk-actions { display: flex; gap: 8px; margin-top: 14px; }
 .walk-button { flex: 1; display: grid; place-items: center; min-height: 48px; padding: 0 14px; border-radius: 14px;
@@ -83,7 +83,7 @@
 .walk-hud { position:absolute; inset:max(12px,env(safe-area-inset-top)) 12px auto; max-width:560px; margin:auto; }
 .walk-tools { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; margin-top:12px; }
 .walk-toolbox { display:grid; gap:8px; justify-items:start; }
-.walk-toolbox > * { background:#151125ed; font-size:12px; font-weight:700; border:1px solid #ffffff2e; padding:7px 11px; border-radius:15px; }
+.walk-toolbox > * { background:#151125ed; font-size:12px; font-weight:700; border:1px solid #ffffff2e; padding:7px 11px; border-radius:14px; }
 .walk-toolbox button { display:flex; align-items:center; gap:7px; font-size:14px; min-height:46px; }
 .walk-toolbox small { max-width:196px; }
 .walk-mini { background:#1e1a34f2; border:2px solid #ffffff99; box-shadow:0 4px 15px #0005; }

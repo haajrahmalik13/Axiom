@@ -4,7 +4,7 @@
 .pair-code summary { cursor: pointer; color: var(--text-2); }
 .pair-code p { margin: 10px 0; }
 .pair-device { min-height: 100%; display: grid; place-items: center; padding: 18px; background: radial-gradient(ellipse at top, #352967, transparent 70%); }
-.pair-device form { width: min(100%, 430px); display: grid; gap: 18px; padding: 24px; border-radius: 22px; background: var(--midnight); border: 1px solid var(--line-2); }
+.pair-device form { width: min(100%, 430px); display: grid; gap: 18px; padding: 24px; border-radius: 24px; background: var(--midnight); border: 1px solid var(--line-2); }
 .pair-device form > svg { color: var(--iris); }
 .pair-code input, .pair-device input { display: block; width: 100%; margin: 8px 0; font: inherit; color: inherit; background: var(--cell); padding: 12px; border-radius: 12px; border: 1px solid var(--line-2); }
 
@@ -17,7 +17,7 @@
 
 .account-dialog {
   width: min(460px, calc(100vw - 28px)); max-height: calc(100dvh - 40px);
-  padding: 0; border: 1px solid var(--line-2); border-radius: 22px;
+  padding: 0; border: 1px solid var(--line-2); border-radius: 24px;
   background: var(--midnight); color: var(--porcelain); box-shadow: var(--shadow);
 }
 .account-dialog::backdrop { background: rgba(8, 6, 14, 0.62); backdrop-filter: blur(4px); }
@@ -44,7 +44,7 @@
   display: grid; gap: 10px; padding: 16px; border-radius: 16px;
   border: 1px solid color-mix(in srgb, var(--rose) 30%, transparent); background: color-mix(in srgb, var(--rose-soft) 40%, transparent);
 }
-.ad-danger h3 { font-size: 14.5px; font-weight: 800; color: var(--rose); }
+.ad-danger h3 { font-size: 15px; font-weight: 800; color: var(--rose); }
 .ad-danger p { font-size: 13px; line-height: 1.55; color: var(--text-2); }
 .ad-delete { justify-self: start; color: var(--rose); border-color: color-mix(in srgb, var(--rose) 45%, transparent); }
 .ad-delete:hover:not(:disabled) { background: var(--rose-soft); border-color: var(--rose); }
@@ -69,9 +69,41 @@
 .privacy-lede { font-size: 16px; line-height: 1.6; color: var(--text-2); }
 .privacy section { display: grid; gap: 10px; padding: 22px; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); }
 .privacy h2 { font-size: 18px; font-weight: 800; }
-.privacy p, .privacy li { font-size: 14.5px; line-height: 1.65; color: var(--text-2); }
+.privacy p, .privacy li { font-size: 15px; line-height: 1.65; color: var(--text-2); }
 .privacy ul { display: grid; gap: 8px; padding-left: 20px; }
 .privacy li b, .privacy p b { color: var(--porcelain); }
 .privacy .btn { justify-self: start; }
 .your-data ul { margin: 6px 0 10px; padding-left: 18px; color: var(--text-2); }
 .your-data li { margin: 4px 0; }
+
+/* Display settings: same sheet as the account dialog. */
+.display-dialog { width: min(420px, calc(100vw - 28px)); }
+.ds-group { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ds-group legend { padding: 0; margin-bottom: 10px; font-size: 14px; font-weight: 750; }
+.ds-hint { color: var(--muted); font-size: 13px; line-height: 1.45; }
+.ds-choice { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-md); background: var(--cell); border: 1px solid var(--line-2); }
+.ds-choice label { flex: 1; position: relative; }
+.ds-choice input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.ds-choice span {
+  display: grid; place-items: center; min-height: 38px; padding: 0 8px; border-radius: var(--r-sm);
+  font-size: 14px; font-weight: 650; color: var(--text-2); text-align: center;
+  transition: background var(--t-fast), color var(--t-fast);
+}
+.ds-choice input:checked + span { background: var(--iris); color: #1A1433; }
+.ds-choice input:focus-visible + span { outline: var(--focus-ring); outline-offset: 2px; }
+.ds-replay { justify-self: start; min-height: 32px; }
+.ds-switch { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: var(--r-md); background: var(--raised); cursor: pointer; }
+.ds-switch > span { flex: 1; display: grid; gap: 2px; }
+.ds-switch b { font-size: 14px; }
+.ds-switch small { color: var(--muted); font-size: 13px; line-height: 1.4; }
+.ds-switch input {
+  appearance: none; flex: none; position: relative; width: 44px; height: 26px; margin: 0; cursor: pointer;
+  border-radius: var(--r-pill); background: #3a3452; transition: background var(--t-med);
+}
+.ds-switch input::after {
+  content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--porcelain); transition: transform var(--t-med) var(--spring);
+}
+.ds-switch input:checked { background: var(--jade); }
+.ds-switch input:checked::after { transform: translateX(18px); background: #10271d; }
+.ds-switch input:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }

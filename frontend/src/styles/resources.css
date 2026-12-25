@@ -24,7 +24,7 @@
 .rl-note, .rl-empty { color: var(--text-2); font-size: 15px; }
 .rl-empty .btn { margin-top: 10px; }
 .rl-item {
-  --kind: #c1b5ff; padding: 18px; border-radius: 19px; background: var(--midnight);
+  --kind: #c1b5ff; padding: 18px; border-radius: 18px; background: var(--midnight);
   border: 1px solid var(--line-2); display: flex; flex-direction: column; gap: 9px; align-self: stretch;
 }
 .rl-item[data-kind="Practice"] { --kind: var(--jade); }

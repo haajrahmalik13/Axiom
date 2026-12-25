@@ -7,7 +7,7 @@ import { byTask } from "../lib/focuslog";
 import { duration } from "../lib/dayview";
 import { Icon } from "../components/Icon";
 import { cx } from "../components/ui";
-import { PRESETS, clock, customPlan, fresh, fromDigits, planOf, rememberCustom, remaining, running, spoken, type Timer } from "../lib/focus";
+import { PRESETS, clock, customPlan, fresh, sessionMinutes, planOf, rememberCustom, remaining, running, spoken, type Timer } from "../lib/focus";
 import { IceMelt } from "../components/IceMelt";
 import { focusXp } from "../lib/xp";
 import { daySlots } from "../lib/day";
@@ -119,14 +119,14 @@ function Wave() {
 /**
  * The clock doubles as the time setting: when the timer is idle, tap it and
  * type digits like a phone timer. They fill in from the right: 4 5 is 45 min,
- * 1 3 0 is 1 hr 30 min, anything up to 24 hours. Enter sets it, Escape cancels.
+ * 1 3 0 is 1 hr 30 min, anything up to 3 hours. Enter sets it, Escape cancels.
  */
 function TypedClock({ timer, left, idle, onChange }: {
   timer: Timer; left: number; idle: boolean; onChange: (timer: Timer) => void;
 }) {
   const [editing, setEditing] = useState(false);
   const [digits, setDigits] = useState("");
-  const minutes = fromDigits(digits);
+  const minutes = sessionMinutes(digits);
   const tooLong = digits !== "" && minutes === null && Number(digits) > 0;
 
   const open = () => { setDigits(""); setEditing(true); };
@@ -154,7 +154,7 @@ function TypedClock({ timer, left, idle, onChange }: {
             onKeyDown={(e) => { if (e.key === "Escape") setEditing(false); }} onBlur={apply} />
         </label>
         <span id="focus-type-hint" className={cx("focus-type-hint", tooLong && "is-bad")} aria-live="polite">
-          {tooLong ? "Up to 24 hours" : minutes ? `${spoken(minutes)} · press Enter` : "Type the time, like 4 5 for 45 min"}
+          {tooLong ? "Up to 3 hours" : minutes ? `${spoken(minutes)} · press Enter` : "Type the time, like 4 5 for 45 min"}
         </span>
       </form>
     );
@@ -174,10 +174,13 @@ function TypedClock({ timer, left, idle, onChange }: {
 
 /** The last seven days of finished sessions, and which tasks got the time. */
 function FocusLog({ items, today, stats, onOpen }: { items: Item[]; today: string; stats: FocusSummary | null; onOpen: (id: string) => void }) {
+  const [logError, setLogError] = useState(false);
   const [log, setLog] = useState<FocusSessionLog[] | null>(null);
   useEffect(() => {
     let live = true;
-    api.focusSessions(addDays(today, -6)).then((found) => { if (live) setLog(found); }).catch(() => { if (live) setLog([]); });
+    setLogError(false);
+    setLog(null);
+    api.focusSessions(addDays(today, -6)).then((found) => { if (live) setLog(found); }).catch(() => { if (live) setLogError(true); });
     return () => { live = false; };
   }, [today, stats]); // stats change when a session is saved
   const tasks = useMemo(() => byTask(log ?? [], items), [log, items]);
@@ -190,7 +193,7 @@ function FocusLog({ items, today, stats, onOpen }: { items: Item[]; today: strin
   return (
     <section className="focus-card">
       <h3 className="side-label">Where your focus went</h3>
-      {log === null ? null : log.length === 0 ? (
+      {logError ? <p role="status">Couldn’t load recent sessions.</p> : log === null ? <p role="status">Loading sessions…</p> : log.length === 0 ? (
         <p className="focus-card-empty">
           No sessions in the last 7 days. Finish a round and it shows up here, with what you worked on.
         </p>
@@ -338,9 +341,9 @@ export function Focus({ items, today, timer, now, stats, onStart, onPause, onFin
           <section className="focus-block">
             <h3 className="side-label">Your focus</h3>
             <div className="glance-row">
-              <div><b className="mono" style={{ color: "var(--iris)" }}>{stats?.today_minutes ?? 0}</b><span>min today</span></div>
-              <div><b className="mono" style={{ color: "var(--jade)" }}>{stats?.week_minutes ?? 0}</b><span>min this week</span></div>
-              <div><b className="mono" style={{ color: "var(--amber)" }}>{stats?.streak ?? 0}</b><span>day streak</span></div>
+              <div><b className="mono" style={{ color: "var(--iris)" }}>{stats?.today_minutes ?? "—"}</b><span>min today</span></div>
+              <div><b className="mono" style={{ color: "var(--jade)" }}>{stats?.week_minutes ?? "—"}</b><span>min this week</span></div>
+              <div><b className="mono" style={{ color: "var(--amber)" }}>{stats?.streak ?? "—"}</b><span>day streak</span></div>
             </div>
             <div className="focus-bars" aria-label="Minutes focused, last seven days">
               {(stats?.days ?? []).map((d) => (

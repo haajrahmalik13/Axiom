@@ -1,3 +1,4 @@
+import { XP, sweptDay } from "./xp";
 /**
  * The weekly recap: what happened Monday to Sunday, and what's next.
  *
@@ -53,6 +54,10 @@ export function weekStart(iso: string): string {
 
 function inWeek(date: string | null | undefined, start: string, end: string): boolean {
   return !!date && date >= start && date <= end;
+}
+
+export function sweepPoints(days: RecapDay[]): number {
+  return days.filter(d => sweptDay({ tasks: d.done, minutes: d.minutes, sessions: Number(d.minutes > 0) })).length * XP.sweep;
 }
 
 export function buildRecap(items: Item[], focus: FocusWeek | null, start: string, today: string): Recap {

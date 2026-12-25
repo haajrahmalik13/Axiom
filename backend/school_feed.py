@@ -46,15 +46,15 @@ def _cached(key: str, load):
     now = time.time()
     hit = _cache.get(key)
     if hit and now - hit[0] < FRESH_SECONDS:
-        return hit[1]
+        return hit[1], False
     try:
         value = load()
     except (httpx.HTTPError, ValueError) as error:
         if hit:
-            return hit[1]
+            return hit[1], True
         raise SchoolFeedDown(str(error)) from error
     _cache[key] = (now, value)
-    return value
+    return value, False
 
 
 def _get(url: str) -> httpx.Response:
@@ -98,7 +98,8 @@ def clubs() -> dict:
         found = sorted((c for c in found if c), key=lambda c: c["name"].lower())
         return {"school_year": _text(data.get("schoolYear"), 20) or None,
                 "clubs": found, "source": CLUBS_PAGE}
-    return _cached("clubs", load)
+    data, stale = _cached("clubs", load)
+    return {**data, "stale": True} if stale else data
 
 
 # Calendar ---------------------------------------------------------------------
@@ -163,7 +164,7 @@ def parse_ics(text: str, source: str) -> list[dict]:
     return events
 
 
-def _calendar(source: str) -> list[dict]:
+def _calendar(source: str) -> tuple[list[dict], bool]:
     return _cached("calendar:" + source, lambda: parse_ics(_get(CALENDARS[source]).text, source))
 
 
@@ -171,9 +172,12 @@ def events(start: date, end: date) -> dict:
     """School and board events that overlap [start, end], at most MAX_DAYS long."""
     end = min(end, start + timedelta(days=MAX_DAYS))
     found, missing = [], []
+    stale = False
     for source in CALENDARS:
         try:
-            found += _calendar(source)
+            records, cached = _calendar(source)
+            found += records
+            stale |= cached
         except SchoolFeedDown:
             missing.append(source)
     if len(missing) == len(CALENDARS):
@@ -191,4 +195,4 @@ def events(start: date, end: date) -> dict:
     unique = [e for e in picked if e["source"] == "school"
               or not any(t.startswith(plain(e["title"])) for t in school_days.get(e["start"], []))]
     unique.sort(key=lambda e: (e["start"], e["time"] or "", e["title"]))
-    return {"events": unique, "missing": missing, "source": CALENDAR_PAGE}
+    return {**({"stale": True} if stale else {}), "events": unique, "missing": missing, "source": CALENDAR_PAGE}

@@ -84,6 +84,10 @@ def test_a_down_site_uses_the_last_copy_then_reports(monkeypatch):
         school_feed.clubs()
     school_feed._cache["clubs"] = (0, {"clubs": [], "school_year": None, "source": ""})
     assert school_feed.clubs()["clubs"] == []
+    assert school_feed.clubs()["stale"] is True
+    for source in school_feed.CALENDARS:
+        school_feed._cache["calendar:" + source] = (0, [])
+    assert school_feed.events(date(2026, 1, 1), date(2026, 1, 2))["stale"] is True
 
 
 def test_endpoints_need_sign_in_and_report_a_down_site(monkeypatch):

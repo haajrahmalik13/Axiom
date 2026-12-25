@@ -3,7 +3,7 @@
 .inbox-head { display: grid; grid-template-columns: 1fr minmax(180px, 32%) auto; align-items: center; gap: 12px; }
 .message-search, .source-select {
   display: flex; align-items: center; height: 44px; position: relative;
-  border-radius: 13px; border: 1px solid var(--line-2); background: var(--panel); color: #bcb6d0;
+  border-radius: 12px; border: 1px solid var(--line-2); background: var(--panel); color: #bcb6d0;
 }
 .message-search:focus-within, .source-select:focus-within { border-color: var(--iris); }
 .message-search { gap: 10px; padding-inline: 14px; }
@@ -43,7 +43,7 @@
 .message-row.is-selected { background: var(--iris-soft); box-shadow: inset 3px 0 var(--iris); }
 .sender-avatar, .message-row .glyph {
   grid-area: avatar; align-self: start; display: grid; place-items: center;
-  width: 44px; height: 44px; margin-top: 2px; border-radius: 15px;
+  width: 44px; height: 44px; margin-top: 2px; border-radius: 14px;
   background: linear-gradient(135deg, color-mix(in srgb, currentColor 24%, transparent), color-mix(in srgb, currentColor 9%, transparent));
   border: 1px solid color-mix(in srgb, currentColor 19%, transparent);
   font-size: 1.05rem; font-weight: 750;
@@ -56,7 +56,7 @@
 /* Type tags shared by the schedule and the inbox. */
 .tl-tag {
   display: inline-flex; align-items: center; height: 21px; padding: 0 8px; border-radius: 6px;
-  font-size: 11.5px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
+  font-size: 12px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase;
   color: #ddd4ff; background: #ffffff14; border: 1px solid #ffffff1a;
 }
 .tag-test { color: #ffc2c8; background: #ff6b7a24; border-color: #ff8a9640; }

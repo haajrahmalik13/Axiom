@@ -53,6 +53,8 @@ const deckLabel = (name: string) => name === PERSONAL ? name
 export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onAddTasks }: Props) {
   const classes = useMemo(() => studyClasses(items, today), [items, today]);
   const [cards, setCards] = useState<Card[] | null>(null);
+  const [activity, setActivity] = useState<"loading" | "ready" | "failed">("loading");
+  const [calendarNote, setCalendarNote] = useState("");
   const [days, setDays] = useState<StudyDay[]>([]);
   const [events, setEvents] = useState<SchoolEvent[]>([]);
   const [loadError, setLoadError] = useState("");
@@ -67,19 +69,36 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
   const [quick, setQuick] = useState<{ quiz: Quiz; together: boolean; deck: string } | null>(null);
   const [setTitle, setSetTitle] = useState("");
   const [ai, setAI] = useState<AIStatus>();
-  const live = !!(ai?.configured && !ai.paused && !!ai.remaining);
+  const live = !!(ai?.choices?.study && ai.configured && !ai.paused && !!ai.remaining);
   useEffect(() => {
     let active = true;
-    api.aiStatus().then(result => { if (active) setAI(result); }).catch(() => { if (active) setAI(undefined); });
-    return () => { active = false; };
+    if (LOCAL) return;
+    const refresh = () => api.aiStatus().then(result => { if (active) setAI(result); }).catch(() => { if (active) setAI(undefined); });
+    void refresh();
+    window.addEventListener("axiom:ai-changed", refresh);
+    return () => { active = false; window.removeEventListener("axiom:ai-changed", refresh); };
   }, [tab, quizzing, today]);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.studyCards().then(setCards).catch((e: Error) => setLoadError(e.message));
-    api.studyActivity(addDays(today, -400)).then(setDays).catch(() => {});
-    // The school calendar is a bonus: without it there's just no exam countdown.
-    api.schoolEvents(today, addDays(today, 150)).then((r) => setEvents(r.events)).catch(() => {});
+    let live = true;
+    setActivity("loading");
+    setLoadError("");
+    api.studyCards().then(result => { if (live) setCards(result); })
+      .catch(() => { if (live) setLoadError("Check your connection or browser storage and reload."); });
+    api.studyActivity(addDays(today, -400)).then(result => {
+      if (live) { setDays(result); setActivity("ready"); }
+    }).catch(() => { if (live) setActivity("failed"); });
+    if (!LOCAL) {
+      setCalendarNote("Checking school dates…");
+      setEvents([]);
+      api.schoolEvents(today, addDays(today, 150)).then(r => {
+        if (!live) return;
+        if (!r.stale) setEvents(r.events);
+        setCalendarNote(r.stale || r.missing.length ? "Some school dates are outdated or unavailable. Check your exam dates." : "");
+      }).catch(() => { if (live) setCalendarNote("Couldn’t load school dates. Enter your test date below."); });
+    }
+    return () => { live = false; };
   }, [today]);
 
   const decks = deckNames(classes, cards ?? []);
@@ -164,7 +183,10 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
         </div>
       </header>
 
-      {!inSession && !!cards?.length && tab === "practise" && <StudyToday cards={cards} days={days} events={events} classes={classes} today={today}
+      {!inSession && tab === "plan" && <p role="status" className="study-fine">{LOCAL ? "School dates are off. Add your test dates manually." : calendarNote}</p>}
+      {!inSession && !!cards?.length && tab === "practise" && activity !== "ready" &&
+        <p role="status">{activity === "failed" ? "Study history unavailable. Your cards still work." : "Loading study history…"}</p>}
+      {!inSession && !!cards?.length && tab === "practise" && activity === "ready" && <StudyToday cards={cards} days={days} events={events} classes={classes} today={today}
         onReview={() => start({ mode: "flip", queue: mixedReview(cards, today), mixed: true })}
         onPick={(name) => { pick(name); setTab("plan"); }} />}
 
@@ -264,6 +286,7 @@ export function Study({ initialCourse, clock, items, today, onOpen, onFocus, onA
                   <h3>{warmup.name}</h3>
                   <Question key={deck + warmup.url} resource={warmup} saved={saved(warmup)} onSave={saveQuestion}/>
                 </section>}
+                {ai?.configured && !ai.choices?.study && <p className="study-fine">Optional study tools are off. Review sharing in Account &amp; privacy.</p>}
                 {ai?.paused && <p className="study-fine">Live AI is paused. Practice sets, notes and flashcards still work.</p>}
               </>}
               {tab === "cards" && cards && live && <ClaudeCards key={deck} course={deck} isClass={!!cls} items={items} today={today} deck={deck}

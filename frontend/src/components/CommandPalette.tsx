@@ -41,13 +41,17 @@ const SHORTCUTS: [string, string][] = [
 export function CommandPalette({ open, items, today, connected, onClose, onDirections, onNavigate, onOpenItem, onSync, onSignOut, onAdd, spaces, onSpace }: Props) {
   const [query, setQuery] = useState("");
   const [cursor, setCursor] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (open) {
       setQuery("");
       setCursor(0);
-      window.setTimeout(() => input.current?.focus(), 0);
+      const el = dialog.current!;
+      el.showModal();
+      input.current?.focus();
+      return () => el.close();
     }
   }, [open]);
 
@@ -114,8 +118,9 @@ export function CommandPalette({ open, items, today, connected, onClose, onDirec
   };
 
   return (
-    <div className="palette-backdrop" onMouseDown={onClose}>
-      <div className="palette" role="dialog" aria-label="Search" onMouseDown={(e) => e.stopPropagation()}>
+    <dialog ref={dialog} className="search-dialog" onCancel={onClose} aria-label="Search"
+      onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="palette">
         <div className="palette-input">
           <Icon name="search" size={18} />
           <input
@@ -165,6 +170,6 @@ export function CommandPalette({ open, items, today, connected, onClose, onDirec
           </div>
         )}
       </div>
-    </div>
+    </dialog>
   );
 }

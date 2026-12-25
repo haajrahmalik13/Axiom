@@ -106,7 +106,10 @@ def client(db, monkeypatch):
     main.app.dependency_overrides[get_db] = lambda: db
     main.app.dependency_overrides[current_user] = lambda: ME
     monkeypatch.setattr(main, "_quiz_limit", study.DailyLimit())
-    yield TestClient(main.app)
+    client = TestClient(main.app)
+    # Exercise the generation paths with explicit account consent and fakes.
+    assert client.put("/ai/preferences", json={"study": True, "sync": False, "moderation": False}).status_code == 200
+    yield client
     main.app.dependency_overrides.clear()
 
 
@@ -387,3 +390,21 @@ def test_solve_and_explain_endpoints(client, monkeypatch):
 
     monkeypatch.setattr(study, "explain_card", off)
     assert client.post("/study/explain", json={"front": "a", "back": "b"}).json() == {"status": "ai_off"}
+
+
+def test_external_sharing_is_account_scoped_and_revocable(client, db, monkeypatch):
+    off = {"study": False, "sync": False, "moderation": False}
+    monkeypatch.setattr(main.ai_client, "status", lambda: {"configured": True, "message_analysis": True})
+    monkeypatch.setattr(main, "make_analyzer", lambda: pytest.fail("Unexpected analyzer"))
+    assert client.get("/ai/status").json()["choices"] == {**off, "study": True}
+    assert client.put("/ai/preferences", json={**off, "study": "true"}).status_code == 422
+    assert client.put("/ai/preferences", json=off).json() == off
+    assert client.post("/reanalyze").json()["ai"] == "off"
+    for endpoint, body in [("quiz", {"topic": "cells"}), ("cards/draft", {"topic": "cells"}),
+                           ("resources", {"topic": "cells"}), ("solve", {"text": "2x = 6"}),
+                           ("explain", {"front": "x", "back": "3"})]:
+        assert client.post("/study/" + endpoint, json=body).json() == {"status": "ai_off"}
+    assert client.put("/ai/preferences", json={**off, "sync": True}).is_success
+    main.app.dependency_overrides[current_user] = lambda: User(id="second")
+    assert client.get("/ai/status").json()["choices"] == off
+    assert client.post("/voice", json={"kind":"idea", "text":"Add benches", "day":"2026-12-21"}).status_code == 403

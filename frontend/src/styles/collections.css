@@ -3,7 +3,7 @@
 .sidebar .course-nav[data-group="club"] { --folder:#73eac3 }
 .sidebar .course-nav[data-group="school"] { --folder:#99caff }
 .sidebar .course-nav summary {
-  min-height:44px; border-radius:11px; padding-inline:12px;
+  min-height:44px; border-radius:12px; padding-inline:12px;
   background:color-mix(in srgb,var(--folder) 7%,transparent);
 }
 .sidebar .course-nav summary:is(:hover,:focus-visible), .sidebar .course-nav[open] summary {

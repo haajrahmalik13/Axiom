@@ -219,6 +219,12 @@
   .school-backdrop { left: 0; }
   .sb-scene { right: -12%; opacity: .36; }
 }
+/* Working pages (calendar, studying, the timer, the map) keep the school
+   faint, so it frames the page without sitting behind the words. */
+.app:is([data-section="calendar"], [data-section="study"], [data-section="focus"], [data-section="map"]) .sb-scene { opacity: .2; }
+@media (max-width: 860px) {
+  .app:is([data-section="calendar"], [data-section="study"], [data-section="focus"], [data-section="map"]) .sb-scene { opacity: .14; }
+}
 .app > .sidebar, .app > .workspace { position: relative; z-index: 1; }
 .app .workspace { background: transparent; }
 @media print { .school-backdrop, .intro { display: none; } }

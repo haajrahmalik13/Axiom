@@ -1,3 +1,6 @@
+import { LOCAL } from "./lib/mode";
+import { STORE_KEY } from "./lib/localServer";
+import "./styles/preview.css";
 import type { SkyLight } from "./lib/daylight";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, ServerUnreachable, summarizeSync, type Account } from "./api";
@@ -10,6 +13,7 @@ import { buildSpaces } from "./lib/spaces";
 import { Sidebar } from "./components/Sidebar";
 import { Inspector } from "./components/Inspector";
 import { PipPal } from "./components/PipPal";
+import { DisplaySettings } from "./components/DisplaySettings";
 import { CommandPalette } from "./components/CommandPalette";
 import { Composer, type ComposerStart } from "./components/Composer";
 import { ServerDown, Splash, Toast, type ToastState } from "./components/ui";
@@ -18,7 +22,7 @@ import { Intro, SchoolBackdrop } from "./components/Intro";
 import { AccountDialog } from "./components/AccountDialog";
 import { Reminders } from "./components/Reminders";
 import { clearReminders, isAppleApp } from "./lib/notificationDevice";
-import { SchoolMap } from "./views/SchoolMap";
+const SchoolMap = lazy(() => import("./views/SchoolMap").then(m => ({ default: m.SchoolMap })));
 import { Voice } from "./views/Voice";
 import { SchoolInfo } from "./views/SchoolInfo";
 import type { Place } from "./lib/school";
@@ -46,9 +50,13 @@ export default function App() {
   const [account, setAccount] = useState<Account | null>(null);
   const [sky, previewSky] = useState<SkyLight>();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [displayOpen, setDisplayOpen] = useState(false);
   const [alertsOpen, setAlertsOpen] = useState(false);
   const [signedOut, setSignedOut] = useState(false);
   const [name, setName] = useState("");
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [historyError, setHistoryError] = useState(false);
+  const [syncProblem, setSyncProblem] = useState("Showing saved items. Sync to check for updates.");
   const [serverDown, setServerDown] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSynced, setLastSynced] = useState<number | null>(null);
@@ -64,7 +72,7 @@ export default function App() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [composer, setComposer] = useState<ComposerStart | null>(null);
-  const [timer, setTimer] = useState<focus.Timer>(() => focus.load() ?? focus.fresh());
+  const [timer, setTimer] = useState<focus.Timer>(() => focus.fresh());
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [focusStats, setFocusStats] = useState<FocusSummary | null>(null);
   const [sessions, setSessions] = useState<FocusSessionLog[]>([]);
@@ -77,7 +85,7 @@ export default function App() {
   const [inboxFilters, setInboxFilters] = useState<InboxFilters>({ tab: "active", source: "all", query: "" });
   const [today, setToday] = useState(todayISO);
   useEffect(() => {
-    const refresh = () => setToday(todayISO());
+    const refresh = () => { setToday(todayISO()); setNowMs(Date.now()); };
     const timer = window.setInterval(refresh, 60_000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -91,27 +99,46 @@ export default function App() {
   const load = useCallback(async () => {
     try {
       const [loaded, found] = await Promise.all([api.items(), api.proposals().catch(() => [])]);
+      setLoadFailed(false);
       setItems(loaded);
       setProposals(found);
     } catch (error) {
       if (error instanceof ServerUnreachable) setServerDown(true);
-      else throw error;
+      else setLoadFailed(true);
+      return false;
     }
+    return true;
   }, []);
+
+  useEffect(() => {
+    if (!LOCAL) return;
+    function changed(e: StorageEvent) {
+      if (e.key !== STORE_KEY && e.key !== null) return;
+      if (e.newValue === null) { window.location.reload(); return; }
+      void load();
+      setFocusStats(null);
+      api.focusSessions(SEASON_START).then(setSessions).catch(() => setLoadFailed(true));
+    }
+    window.addEventListener("storage", changed);
+    return () => window.removeEventListener("storage", changed);
+  }, [load]);
 
   const runSync = useCallback(async (firstTime = false) => {
     setSyncing(true);
     try {
       const result = await api.sync();
-      await load();
+      if (!await load()) return;
       setLastSynced(Date.now());
       const { added, failed, blocked, notSaved } = summarizeSync(result);
+      const unavailable = [...blocked, ...failed];
+      setSyncProblem(unavailable.length ? "Couldn’t refresh " + unavailable.join(", ") + ". Saved items may be out of date." : "");
       const skipped = notSaved ? ` · ${notSaved} personal or junk ${notSaved === 1 ? "email" : "emails"} not saved` : "";
       if (blocked.length) setToast({ message: SCHOOL_BLOCKED });
-      else if (firstTime) setWelcome(true);
       else if (failed.length) setToast({ message: `Couldn't reach ${failed.join(" and ")}. Everything else is up to date.` });
+      else if (firstTime) setWelcome(true);
       else setToast({ message: (added ? `${added} new ${added === 1 ? "item" : "items"}` : "You're up to date") + skipped });
     } catch (error) {
+      setSyncProblem("Sync failed. Saved items may be out of date.");
       setToast({ message: error instanceof Error ? error.message : "Sync failed" });
     } finally {
       setSyncing(false);
@@ -136,6 +163,7 @@ export default function App() {
         }
         setConnected(status.google_connected);
         setAccount(status.user ?? null);
+        if (LOCAL || status.user) setTimer(focus.load(status.user?.email) ?? focus.fresh());
         const profile = await api.profile().catch(() => null);
         if (profile?.name) setName(profile.name);
       } catch {
@@ -151,7 +179,7 @@ export default function App() {
         setOpenId(linked);
       }
       if (import.meta.env.DEV && params.has("palette")) setPaletteOpen(true); // for screenshots
-      if (params.has("connected")) runSync(true);
+      if (!LOCAL && params.has("connected")) runSync(true);
       if (params.has("auth_error")) setToast({ message: authErrorMessage(params.get("auth_error")) });
     })();
   }, [load, runSync]);
@@ -249,28 +277,33 @@ export default function App() {
   }, []);
 
   // Focus timer: saved on every change, ticking only while it runs.
-  useEffect(() => focus.save(timer), [timer]);
+  useEffect(() => {
+    if (connected === null || (!LOCAL && !account)) return;
+    try { focus.save(timer, account?.email); }
+    catch { setToast({ message: "Can’t save the timer. Check browser storage." }); }
+  }, [timer, account, connected]);
   useEffect(() => {
     if (!focus.running(timer)) return;
     const id = window.setInterval(() => setNowMs(Date.now()), 500);
     return () => window.clearInterval(id);
   }, [timer]);
 
-  const recordFocus = useCallback(async (finished: focus.Finished | null) => {
+  const recordFocus = useCallback(async (finished: focus.Finished | null, at = Date.now()) => {
     if (!finished) return;
     try {
-      const day = todayISO();
-      setFocusStats(await api.finishFocus(day, finished.minutes, finished.itemId));
+      const day = todayISO(new Date(at));
+      const result = await api.finishFocus(day, finished.minutes, finished.itemId);
+      setFocusStats(day === todayISO() ? result : null);
       const firstToday = !sessionsRef.current.some((s) => s.day === day);
       const xpBefore = xpRef.current;
-      setSessions((current) => [...current, { day, minutes: finished.minutes, item_id: finished.itemId ?? null, finished_at: new Date().toISOString() }]);
+      setSessions((current) => [...current, { day, minutes: finished.minutes, item_id: finished.itemId ?? null, finished_at: new Date(at).toISOString() }]);
       const t = dayRef.current;
       const sweep = sweepBonus(t, { ...t, minutes: t.minutes + finished.minutes, sessions: t.sessions + 1 });
       const gained = focusXp(finished.minutes, firstToday) + sweep;
       celebrate({ xp: gained, label: sweep ? "Daily sweep!" : `${finished.minutes} min focus`, level: levelUp(xpBefore, gained) });
       setToast({ message: "Break time!" });
     } catch {
-      setToast({ message: "Couldn't save that session. Check the server." });
+      setToast({ message: LOCAL ? "Couldn’t save that session. Check site storage." : "Couldn’t save that session. Check your connection." });
     }
   }, []);
 
@@ -281,17 +314,21 @@ export default function App() {
     if (next === timer) return;
     setTimer(next);
     chime();
-    recordFocus(finished);
+    recordFocus(finished, timer.endsAt ?? nowMs);
   }, [nowMs, timer, items, recordFocus]);
 
   useEffect(() => {
-    if (items !== null && focusStats === null) api.focusSummary(today).then(setFocusStats).catch(() => null);
+    let live = true;
+    if (items !== null && focusStats === null) api.focusSummary(today).then(result => { if (live) setFocusStats(result); }).catch(() => null);
+    return () => { live = false; };
   }, [items, focusStats, today]);
+
+  useEffect(() => setFocusStats(null), [today]);
 
   // XP, levels and streaks, worked out from finished tasks and focus sessions.
   const loadedItems = items !== null;
   useEffect(() => {
-    if (loadedItems) api.focusSessions(SEASON_START).then(setSessions).catch(() => null);
+    if (loadedItems) api.focusSessions(SEASON_START).then(setSessions).catch(() => setHistoryError(true));
   }, [loadedItems]);
   const prog = useMemo(() => progress(items ?? [], sessions, today), [items, sessions, today]);
   xpRef.current = prog.xp;
@@ -316,15 +353,18 @@ export default function App() {
     window.location.assign("/"); // a fresh page, so nothing of this account stays in memory
   }, [account]);
 
+  const celebrated = useRef(new Set<string>());
   const setStatus = useCallback(async (id: string, status: Status) => {
-    const previous = items?.find((item) => item.id === id)?.status ?? "open";
+    const original = items?.find(item => item.id === id);
+    const previous = original?.status ?? "open";
     const xpBefore = xpRef.current;
     const doneOn = status === "done" ? todayISO() : undefined;
     setItems((current) => current?.map((item) => (item.id === id ? { ...item, status, done_on: doneOn } : item)) ?? null);
     if (status !== "open") setOpenId((current) => (current === id ? null : current));
     try {
       await api.setStatus(id, status, todayISO());
-      if (status === "done" && previous !== "done") {
+      if (status === "done" && previous !== "done" && !celebrated.current.has(id)) {
+        celebrated.current.add(id);
         const t = dayRef.current;
         const gained = taskXp() + sweepBonus(t, { ...t, tasks: t.tasks + 1 });
         celebrate({ xp: gained, label: gained > taskXp() ? "Daily sweep!" : "Done!", level: levelUp(xpBefore, gained) });
@@ -336,8 +376,8 @@ export default function App() {
         });
       }
     } catch {
-      setItems((current) => current?.map((item) => (item.id === id ? { ...item, status: previous } : item)) ?? null);
-      setToast({ message: "Couldn't save that. Is the server running?" });
+      setItems((current) => current?.map((item) => (item.id === id ? { ...item, status: previous, done_on: original?.done_on } : item)) ?? null);
+      setToast({ message: LOCAL ? "Couldn’t save that. Check browser storage." : "Couldn’t save that. Try again." });
     }
   }, [items]);
 
@@ -420,6 +460,11 @@ export default function App() {
   }, [order, selectedId, openId, paletteOpen, composer, today, navigate, setStatus]);
 
   if (import.meta.env.DEV && new URLSearchParams(window.location.search).has("landing")) return <Landing />;
+  if (loadFailed) return <main className="view">
+    <h1>Couldn’t load your planner</h1>
+    <p role="alert">{LOCAL ? "Check that this browser allows site storage. If saved data is damaged, keep a copy before clearing it." : "Check your connection and try again."}</p>
+    <button className="btn" onClick={() => window.location.reload()}>Retry</button> <a href="/privacy">Privacy</a>
+  </main>;
   if (serverDown) return <ServerDown />;
   if (signedOut) return <><Landing native={isAppleApp()} /><Toast toast={toast} onDone={clearToast} /></>;
   // The welcome at the school doors plays only once signed in. It sits first
@@ -427,12 +472,14 @@ export default function App() {
   const doors = connected !== null && <Intro name={name || account?.name} />;
   if (items === null || connected === null) return <>{doors}<Splash /></>;
 
+  const syncNotice = syncing ? "Refreshing school sources…" : syncProblem ||
+    (lastSynced && nowMs - lastSynced > 3600000 ? "Showing older results. Sync to refresh." : "");
   const shared = { items: all, today, selectedId, onOpen: openItem };
 
   return (
     <>
     {doors}
-    <div className="app" data-section={view}>
+    <div className="app" data-preview={LOCAL || undefined} data-section={view}>
       {view !== "today" && <SchoolBackdrop light={sky ?? "evening"} />}
       <Sidebar
         view={view}
@@ -451,11 +498,19 @@ export default function App() {
         onSpace={openSpace}
         onSync={() => runSync()}
         onSearch={() => setPaletteOpen(true)}
+        onDisplay={() => setDisplayOpen(true)}
       />
 
       <main className="workspace" ref={workspace}>
+        {LOCAL ? <details className="preview-notice">
+          <summary>Student project · Public preview · Saved in this browser</summary>
+          <p>School accounts and live feeds are off. Anyone using this browser profile can see your planner. <a href="/privacy">Privacy &amp; deletion</a></p>
+          <p>A student project. Not made or approved by Pierre Elliott Trudeau HS or YRDSB.</p>
+        </details> : syncNotice && ["spaces", "inbox", "horizon", "study", "reconcile"].includes(view) &&
+          <div role="status" className="preview-notice">{syncNotice}</div>}
+        {historyError && <p role="status" className="preview-notice">Couldn’t load focus history. XP may be incomplete. Reload to retry.</p>}
         {view === "today" && (
-          <Today onSavePlan={saveStudyPlan} sky={sky} previewSky={previewSky} progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
+          <Today syncNotice={syncNotice} onSavePlan={saveStudyPlan} sky={sky} previewSky={previewSky} progress={prog} lastSynced={lastSynced} onDirections={showMap} onCalendar={showCalendar} onStudy={showStudy}
             {...shared}
             name={name}
             welcome={welcome ? { read: all.length, filtered: all.filter(isNoise).length } : null}
@@ -473,7 +528,7 @@ export default function App() {
         )}
         {view === "inbox" && <Inbox {...shared} filters={inboxFilters} onFilters={setInboxFilters} />}
         {view === "spaces" && <Spaces onNavigate={navigate} onCalendar={showCalendar} onStudy={showStudy} onDirections={showMap} {...shared} spaces={spaces} spaceId={spaceId} onSpace={openSpace} />}
-        {view === "map" && <SchoolMap key={mapTarget?.id} destination={mapTarget} account={account?.email} />}
+        {view === "map" && <Suspense fallback={<p role="status">Loading school map…</p>}><SchoolMap key={mapTarget?.id} destination={mapTarget} account={account?.email} /></Suspense>}
         {view === "calendar" && <Calendar key={calendarDate} {...shared} initialDate={calendarDate} onStatus={setStatus} onReminders={() => setAlertsOpen(true)}
           onDirections={showMap} onStudy={showStudy} onAdd={(date) => setComposer({ date })} />}
         {view === "focus" && (
@@ -493,7 +548,7 @@ export default function App() {
         {view === "reconcile" && <Reconcile today={today} proposals={proposals} busyId={deciding} onDecide={decide} onOpen={openItem} />}
       </main>
 
-      <Inspector onDirections={showMap} onStudy={showStudy}
+      <Inspector account={account?.email} onDirections={showMap} onStudy={showStudy}
         item={all.find((item) => item.id === openId) ?? null}
         today={today}
         onClose={() => setOpenId(null)}
@@ -526,10 +581,11 @@ export default function App() {
         onSpace={openSpace}
       />
       <Composer start={composer} onClose={() => setComposer(null)} onSave={saveTask} />
-      {account && <Reminders key={account.email} account={account.email} items={all} open={alertsOpen} close={() => setAlertsOpen(false)}
+      {(LOCAL || account) && <Reminders key={account?.email ?? "public"} account={account?.email ?? "public"} items={all} open={alertsOpen} close={() => setAlertsOpen(false)}
         onSelect={r => { setAlertsOpen(false); if (r.item) openItem(r.item); else showCalendar(r.day); }}/>}
       {account && <AccountDialog account={account} open={accountOpen} onClose={() => setAccountOpen(false)} onSignOut={signOut}
         onReminders={() => { setAccountOpen(false); setAlertsOpen(true); }}/>}
+      <DisplaySettings open={displayOpen} onClose={() => setDisplayOpen(false)} />
       <Toast toast={toast} onDone={clearToast} />
       <Celebrate />
     </div>

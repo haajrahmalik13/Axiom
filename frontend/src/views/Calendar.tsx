@@ -1,3 +1,4 @@
+import { LOCAL } from "../lib/mode";
 import { Sticker } from "../components/Sticker";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Item, Status } from "../types";
@@ -71,6 +72,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
 
   // Google events for the six weeks on screen, read live each time.
   useEffect(() => {
+    if (LOCAL) return;
     let live = true;
     const offset = -new Date(`${cells[0]}T12:00:00`).getTimezoneOffset();
     setGoogle(null);
@@ -83,6 +85,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
 
   // Trudeau's and the board's public calendars: days off, exams, school events.
   useEffect(() => {
+    if (LOCAL) return;
     let live = true;
     setSchool(null);
     setMissing(false);
@@ -90,7 +93,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
       .then((found) => {
         if (!live) return;
         setSchool(found.events.map(asCalendarEvent));
-        setMissing(found.missing.length > 0);
+        setMissing(!!found.stale || found.missing.length > 0);
       })
       .catch(() => { if (live) setMissing(true); });
     return () => { live = false; };
@@ -117,7 +120,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
   const due = deadlines(byDay, today);
   const weekDue = week.flatMap(d => byDay.get(d) ?? []).filter(e => e.kind === "deadline");
   const done = weekDue.filter(e => e.done).length;
-  const loading = (!school && !missing) || (!google && !googleMissing);
+  const loading = !LOCAL && ((!school && !missing) || (!google && !googleMissing));
   function pickDate(date: string) {
     setDay(date);
     if (window.matchMedia("(max-width: 1150px)").matches) {
@@ -174,7 +177,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
       </header>
 
       {mode === "Deadlines" ? <div className="cal-tracker">
-        {hidden.has(AXIOM) ? <button className="btn" onClick={() => toggle(AXIOM)}>Show classes &amp; your plans</button> : <>
+        {hidden.has(AXIOM) ? <button className="btn" onClick={() => toggle(AXIOM)}>{LOCAL ? "Show your plans" : "Show classes & your plans"}</button> : <>
           {!!due.past.length && <details className="cal-late">
             <summary>Past deadlines · {due.past.reduce((n,g) => n + g.entries.length, 0)} unchecked</summary>
             {dueList(due.past)}
@@ -184,7 +187,7 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
       </div> : <>
       <div id="calendar-sources" hidden={!filtersOpen} className="cal-sources" role="group" aria-label="Calendars to show">
         <button className={cx("cal-source", !hidden.has(AXIOM) && "is-on")} aria-pressed={!hidden.has(AXIOM)} onClick={() => toggle(AXIOM)}>
-          <span className="cal-swatch is-axiom" />Classes &amp; your plans
+          <span className="cal-swatch is-axiom" />{LOCAL ? "Your plans" : "Classes & your plans"}
         </button>
         {school && (
           <button className={cx("cal-source", !hidden.has(SCHOOL_CAL) && "is-on")} aria-pressed={!hidden.has(SCHOOL_CAL)} onClick={() => toggle(SCHOOL_CAL)}
@@ -199,7 +202,8 @@ export function Calendar({ items, today, selectedId, onOpen, onAdd, onStatus, on
         ))}
       </div>
       <div className="cal-feedback">
-        {missing && <span className="cal-note">Some school dates are unavailable.</span>}
+        {LOCAL && <span className="cal-note">Personal plans only · School and Google calendars are off.</span>}
+        {missing && <span className="cal-note">School dates may be missing or out of date.</span>}
         {googleMissing && <span className="cal-note">Google Calendar couldn’t load.</span>}
         {loading && <span className="cal-note" role="status">Checking calendars…</span>}
         <GoogleStatus status={google?.status} />
@@ -327,7 +331,7 @@ function AgendaRow({ entry, day, today, selected, onOpen, onStatus, onDirections
           <span className="cal-agenda-sub">
             {entry.kind === "google"
               ? [entry.event?.calendar, entry.event?.location].filter(Boolean).join(" · ")
-              : [(item?.course && conciseCourse(item.course)) ?? item?.club ?? (item?.source === "me" ? "Your plan" : null), item?.location].filter(Boolean).join(" · ")}
+              : [(item?.course && conciseCourse(item.course)) ?? item?.club ?? (item?.source === "me" && !LOCAL ? "Your plan" : null), item?.location].filter(Boolean).join(" · ")}
           </span>
         </span>
         {!jump && entry.kind === "google" && entry.event?.link && <Icon name="external" size={13} />}

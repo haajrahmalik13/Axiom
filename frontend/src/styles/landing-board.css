@@ -67,11 +67,11 @@
 .nb::before { content: ""; position: absolute; left: 40px; top: 0; bottom: 0; width: 2px; background: #f19aa8; }
 .nb-holes { position: absolute; left: 12px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: space-around; }
 .nb-holes i { width: 14px; height: 14px; border-radius: 50%; background: #2B2340; box-shadow: inset 0 2px 3px #0008; }
-.nb-date { margin: 0; font-size: 12.5px; font-weight: 700; color: #7c8aa8; text-align: right; }
+.nb-date { margin: 0; font-size: 13px; font-weight: 700; color: #7c8aa8; text-align: right; }
 .nb h3 { font-size: 26px; color: #1e3a8a; line-height: 32px; }
 .nb ul { list-style: none; margin: 6px 0 0; padding: 0; }
 .nb li button { display: flex; gap: 12px; align-items: flex-start; width: 100%; padding: 6px 0; border: 0; background: none; text-align: left; color: inherit; font: inherit; min-height: 64px; }
-.nb-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 3px; border: 2px solid #1e3a8a; border-radius: 5px; color: #fff; }
+.nb-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; margin-top: 3px; border: 2px solid #1e3a8a; border-radius: 6px; color: #fff; }
 .nb li button[aria-pressed="true"] .nb-box { background: #1e3a8a; }
 .nb li b { display: block; font-size: 16px; color: #1e3a8a; }
 .nb li small { display: block; font-size: 13px; color: #5a6886; margin-top: 2px; }
@@ -82,7 +82,7 @@
 .fly { background: #FFE9A8; color: #3d2a05; padding: 22px 20px 0; border-radius: 2px; }
 .fly-kicker { margin: 0 0 6px; font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #a5560c; }
 .fly h3 { font-size: 27px; line-height: 1.05; }
-.fly p:not(.fly-kicker) { margin: 10px 0 14px; font-size: 14.5px; line-height: 1.5; }
+.fly p:not(.fly-kicker) { margin: 10px 0 14px; font-size: 15px; line-height: 1.5; }
 .fly-tabs { display: grid; grid-template-columns: repeat(6, 1fr); margin: 0 -20px; border-top: 2px dashed #3d2a0555; }
 .fly-tabs button {
   height: 92px; padding: 0; border: 0; border-right: 1.5px dashed #3d2a0544; background: #FFE9A8; color: #3d2a05;
@@ -106,12 +106,12 @@
 .stk-slide { display: grid; gap: 6px; text-align: center; font-size: 14px; font-weight: 800; }
 .stk-slide input { width: 100%; accent-color: #3d7fd6; cursor: pointer; }
 .stk.is-voice { background: #C9F2DB; color: #0f3523; }
-.stk-label { margin: 0 0 8px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #2a7a52; }
+.stk-label { margin: 0 0 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase; color: #2a7a52; }
 .stk-quote { margin: 0; font-size: 19px; font-weight: 750; line-height: 1.35; }
 .stk-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-size: 13px; color: #2b5a42; }
 .stk-row button { border: 0; border-radius: 999px; padding: 7px 12px; background: #ffffff8c; color: #b83458; font: inherit; font-size: 14px; font-weight: 800; }
 .stk-row button[aria-pressed="true"] { background: #fff; }
-.stk-fine { margin: 10px 0 0; font-size: 12.5px; color: #2b5a42; }
+.stk-fine { margin: 10px 0 0; font-size: 13px; color: #2b5a42; }
 
 /* Flashcard */
 .fc-wrap { perspective: 900px; }
@@ -122,7 +122,7 @@
   background: #fff repeating-linear-gradient(180deg, transparent 0 25px, #d8e4f5 25px 26px); background-position: 0 46px; color: #1B1433; text-align: center;
   border-top: 26px solid #FFD9AE;
 }
-.fc-face small { font-size: 11.5px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8a7fa0; }
+.fc-face small { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: #8a7fa0; }
 .fc-face b { font-size: 28px; letter-spacing: -0.02em; }
 .fc-face.is-back { transform: rotateY(180deg); font-size: 16.5px; font-weight: 700; line-height: 1.45; border-top-color: #B9ADFF; }
 .fc-cap { margin: 10px 0 0; text-align: center; color: #F3EEFF; font-weight: 800; font-size: 15px; filter: drop-shadow(0 2px 3px #000); }
@@ -130,7 +130,7 @@
 /* Index card */
 .idx { padding: 16px 18px 16px; border-radius: 4px; color: #2A1F44; background: #fff linear-gradient(180deg, transparent 38px, #ff8fa380 38px 40px, transparent 40px); }
 .idx h3 { display: flex; align-items: center; gap: 8px; font-size: 19px; height: 30px; }
-.idx p { margin: 14px 0 8px; font-size: 14.5px; line-height: 1.5; color: #4a3f63; }
+.idx p { margin: 14px 0 8px; font-size: 15px; line-height: 1.5; color: #4a3f63; }
 .idx a { color: #6853E4; font-weight: 800; font-size: 14px; }
 
 /* ——— Lockers ——— */

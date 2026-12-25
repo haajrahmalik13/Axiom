@@ -7,6 +7,8 @@
  * sessions with streaks. The rules match backend/tasks.py, cards.py and
  * focus.py, so the app behaves the same with or without the server.
  */
+import { SESSION_LIMIT } from "./focus";
+import { isISODate } from "./time";
 import type { Card, StudyDay } from "./study";
 import type { FocusSessionLog, Item, Status, StudyBlock, TaskInput } from "../types";
 
@@ -18,7 +20,7 @@ type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 const INTERVALS: Record<number, number> = { 1: 1, 2: 3, 3: 7, 4: 14, 5: 30 };
 const MAX_CARDS = 5000;
-const MAX_MINUTES = 180;
+
 
 const id = (prefix: string) =>
   prefix + Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => b.toString(16).padStart(2, "0")).join("");
@@ -29,15 +31,29 @@ function addDays(iso: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 const minutes = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5));
-const isDay = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
-const isTime = (v: unknown): v is string => typeof v === "string" && /^\d{2}:\d{2}(:00)?$/.test(v);
+const isDay = (v: unknown): v is string => typeof v === "string" && isISODate(v)
+  && Number.isFinite(Date.parse(v + "T12:00:00Z"))
+  && new Date(v + "T12:00:00Z").toISOString().slice(0, 10) === v;
+const isTime = (v: unknown): v is string => typeof v === "string" && /^(?:[01][0-9]|2[0-3]):[0-5][0-9](:00)?$/.test(v);
 
 export function createLocalServer(store: Store, today: () => string) {
   function read(): Data {
     try {
       const raw = store.getItem(STORE_KEY);
-      if (raw) return { items: [], cards: [], days: [], focus: [], ...JSON.parse(raw) };
-    } catch { /* unreadable: start fresh */ }
+      if (raw !== null) {
+        const value = JSON.parse(raw);
+        if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error();
+        const data = { items: [], cards: [], days: [], focus: [], ...value };
+        if (![data.items, data.cards, data.days, data.focus].every(Array.isArray)) throw new Error();
+        if (data.items.some((i: Item) => !i || typeof i.title !== "string" || typeof i.id !== "string") ||
+            data.cards.some((c: Card) => !c || typeof c.front !== "string" || typeof c.back !== "string" || typeof c.deck !== "string") ||
+            data.days.some((d: StudyDay) => !d || !isDay(d.day)) ||
+            data.focus.some((f: FocusSessionLog) => !f || !isDay(f.day) || !Number.isInteger(f.minutes))) throw new Error();
+        return data;
+      }
+    } catch {
+      throw new Error("Can’t read this browser’s planner. Check site storage and try again. Your saved data hasn’t been replaced.");
+    }
     return { items: [], cards: [], days: [], focus: [] };
   }
   function write(data: Data) {
@@ -56,6 +72,7 @@ export function createLocalServer(store: Store, today: () => string) {
     if (title.length > 200) throw new Error("Keep the name under 200 characters.");
     if ((input.note ?? "").length > 2000) throw new Error("Keep the note under 2000 characters.");
     if (!isDay(input.date)) throw new Error("Pick a date.");
+    if (input.kind !== "task" && input.kind !== "event") throw new Error("Choose a task or event.");
     const event = input.kind === "event";
     const start = input.start || null;
     const end = input.end || null;
@@ -81,6 +98,7 @@ export function createLocalServer(store: Store, today: () => string) {
   function planChanges(blocks: StudyBlock[], items: Item[]): Item[] {
     if (!Array.isArray(blocks) || !blocks.length || blocks.length > 28) throw new Error("Plan between 1 and 28 sessions.");
     for (const b of blocks) {
+      if (!isDay(b.date) || !isDay(b.deadline) || b.kind !== "event") throw new Error("Invalid session date or type.");
       if (!isTime(b.start) || !isTime(b.end) || minutes(b.end) - minutes(b.start) !== 25) throw new Error("Study sessions last 25 minutes.");
     }
     const ordered = [...blocks].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
@@ -99,7 +117,7 @@ export function createLocalServer(store: Store, today: () => string) {
         || ["TURNED_IN", "RETURNED"].includes(parent.submission_state ?? "")) {
         throw new Error("Your deadlines changed. Refresh Today and check your plan.");
       }
-      if (block.date > block.deadline || (block.date === block.deadline && !block.due_time)) {
+      if (block.date > block.deadline || (block.date === block.deadline && (!block.due_time || minutes(block.end) > minutes(block.due_time)))) {
         throw new Error("Choose a time before the deadline.");
       }
       let proposed = { ...taskItem(block, id("me-"), posted), study_for: block.study_for };
@@ -171,20 +189,20 @@ export function createLocalServer(store: Store, today: () => string) {
     const q = (name: string) => url.searchParams.get(name) ?? "";
     const parts = url.pathname.split("/").filter(Boolean).map(decodeURIComponent);
     const route = `${method} /${parts.map((p, i) => (i > 0 && /^(me-|card-|[0-9a-f]{16}$)/.test(p) ? ":id" : p)).join("/")}`;
+    if (route === "GET /auth/status") return { signed_in: true, google_connected: false };
     const data = read();
 
     switch (route) {
-      case "GET /auth/status": return { signed_in: true, google_connected: false };
       case "GET /profile": return {};
       case "POST /auth/signout": return { message: "Nothing to sign out of" };
       case "GET /announcements": return data.items;
       case "GET /reconciliations": return [];
-      case "POST /sync": return {};
-      case "GET /google-calendar": return { status: "ok", calendars: [], events: [] };
+      case "POST /sync": throw new Error(NOT_HERE);
+      case "GET /google-calendar": throw new Error(NOT_HERE);
       case "GET /ai/status":
         return { configured: false, paused: false, message_analysis: false,
           remaining: { quiz: 0, challenge: 0, cards: 0, resources: 0, analysis: 0, solve: 0, explain: 0 } };
-      case "GET /school/events": return { events: [], missing: ["school"], source: "" };
+      case "GET /school/events": throw new Error(NOT_HERE);
       case "GET /school/clubs": throw new Error("The club list comes with the school version of PETHS Bulletin");
 
       case "POST /tasks": {
@@ -227,7 +245,7 @@ export function createLocalServer(store: Store, today: () => string) {
 
       case "POST /focus": {
         const mins = Number(body.minutes);
-        if (!isDay(body.day) || !Number.isInteger(mins) || mins < 1 || mins > MAX_MINUTES) throw new Error("That session can't be saved");
+        if (!isDay(body.day) || !Number.isInteger(mins) || mins < 1 || mins > SESSION_LIMIT) throw new Error("That session can't be saved");
         data.focus.push({ day: body.day, minutes: mins, item_id: body.item_id ?? null, finished_at: new Date().toISOString() });
         write(data);
         return focusSummary(data, body.day);
@@ -235,7 +253,7 @@ export function createLocalServer(store: Store, today: () => string) {
       case "GET /focus/summary": return focusSummary(data, q("day"));
       case "GET /focus/sessions":
         return data.focus.filter((s) => s.day >= q("since"))
-          .sort((a, b) => (b.day + b.finished_at).localeCompare(a.day + a.finished_at)).slice(0, 50);
+          .sort((a, b) => (b.day + b.finished_at).localeCompare(a.day + a.finished_at));
       case "GET /focus/week": {
         const days = Array.from({ length: 7 }, (_, i) => addDays(q("start"), i));
         const all = new Set(data.focus.map((s) => s.day));
@@ -276,6 +294,7 @@ export function createLocalServer(store: Store, today: () => string) {
         const card = data.cards.find((c) => c.id === parts[2]);
         if (!card) throw new Error("No card of yours with that id");
         const day = isDay(body.day) ? body.day : today();
+        if (!["right", "wrong"].includes(body.result)) throw new Error("Unknown review result");
         const right = body.result === "right";
         card.box = right ? Math.min(5, Math.max(1, card.box + 1)) : 1;
         card.due = addDays(day, right ? INTERVALS[card.box] : 1);

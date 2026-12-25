@@ -6,10 +6,11 @@ import { inside, look, loadPip, pipNote, refit, savePip, step, type Body } from 
 import { Axi } from "./Axi";
 import { Icon } from "./Icon";
 import { cx } from "./ui";
+import { prefersCalm, usePrefs } from "../lib/prefs";
 import "../styles/pip.css";
 
 const SIZE = 92;
-const reduced = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+const reduced = () => prefersCalm();
 const box = () => ({ w: window.innerWidth, h: window.innerHeight, size: SIZE });
 const home = () => {
   const narrow = window.innerWidth < 760; // the phone tab bar sits at the bottom
@@ -42,6 +43,7 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
   const [hop, setHop] = useState(0);
   const [act, setAct] = useState<"walk" | "hop" | "wave" | null>(null);
   const [faceLeft, setFaceLeft] = useState(false);
+  const { pip: wanted } = usePrefs();
 
   const el = useRef<HTMLDivElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -236,16 +238,25 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
     setHop((n) => n + 1);
   }
 
+  // "Pip" in the phone's More menu brings Pip back out.
+  useEffect(() => {
+    const wake = () => { if (tucked) untuck(); else setOpen(true); };
+    window.addEventListener("axiom:pip-wake", wake);
+    return () => window.removeEventListener("axiom:pip-wake", wake);
+  });
+
   const note = pipNote(items, today, timer, now);
   const isRunning = focus.running(timer);
   const left = focus.remaining(timer, now);
   const paused = !isRunning && timer.left !== timer.length;
   const mood: Mood = held ? "surprised" : open ? note.mood : act === "hop" || act === "wave" || timer.phase !== "focus" ? "happy" : "calm";
 
+  if (!wanted) return null;
   if (tucked) {
+    // Tucked away: Pip waits in a little pocket on the edge (laptops), or in More (phones).
     return (
       <button className="pip-peek" onClick={untuck} aria-label="Bring Pip back" title="Bring Pip back">
-        <Axi mood="curious" size={60} />
+        <span className="pip-pocket-art"><Axi mood="curious" size={56} /></span>
       </button>
     );
   }
@@ -275,7 +286,7 @@ export function PipPal({ items, today, timer, now, onOpen, onStartFocus, onPause
           style={{ left: panelLeft, maxHeight: available, ...(above ? { bottom: window.innerHeight - at.y + 6 } : { top: at.y + SIZE + 6 }) }}>
           <div className="pip-caption">
             <b>{note.label}</b>
-            <button onClick={tuck}>Hide Pip</button>
+            <button onClick={tuck}>Tuck away</button>
           </div>
           <p className="pip-say" tabIndex={0} role="region" aria-label="Pip’s message">{note.text}</p>
           {note.itemId && (

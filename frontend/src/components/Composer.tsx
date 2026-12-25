@@ -1,3 +1,4 @@
+import { LOCAL } from "../lib/mode";
 import { useEffect, useRef, useState } from "react";
 import type { Item, TaskInput } from "../types";
 import { Icon } from "./Icon";
@@ -45,12 +46,13 @@ function Form({ start, onClose, onSave }: { start: ComposerStart } & Omit<Props,
   const [saving, setSaving] = useState(false);
   const titleRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => titleRef.current?.focus(), []);
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+    const el = dialog.current!;
+    el.showModal();
+    titleRef.current?.focus();
+    return () => el.close();
+  }, []);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -71,7 +73,7 @@ function Form({ start, onClose, onSave }: { start: ComposerStart } & Omit<Props,
   };
 
   return (
-    <div className="palette-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <dialog ref={dialog} aria-label={editing ? "Edit item" : "New item"} onCancel={onClose} className="composer-dialog" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <form className="composer" onSubmit={submit} aria-label={editing ? "Edit your item" : "Add your own"}>
         <div className="composer-top">
           <input ref={titleRef} className="composer-title" placeholder={kind === "task" ? "What do you need to do?" : "What's happening?"}
@@ -79,11 +81,11 @@ function Form({ start, onClose, onSave }: { start: ComposerStart } & Omit<Props,
         </div>
 
         <div className="composer-row">
-          <div className="seg" role="radiogroup" aria-label="Kind">
-            <button type="button" role="radio" aria-checked={kind === "task"} className={cx(kind === "task" && "is-on")} onClick={() => setKind("task")}>
+          <div className="seg" role="group" aria-label="Kind">
+            <button type="button" aria-pressed={kind === "task"} className={cx(kind === "task" && "is-on")} onClick={() => setKind("task")}>
               <Icon name="check" size={14} />To-do
             </button>
-            <button type="button" role="radio" aria-checked={kind === "event"} className={cx(kind === "event" && "is-on")} onClick={() => setKind("event")}>
+            <button type="button" aria-pressed={kind === "event"} className={cx(kind === "event" && "is-on")} onClick={() => setKind("event")}>
               <Icon name="clock" size={14} />Event
             </button>
           </div>
@@ -99,10 +101,10 @@ function Form({ start, onClose, onSave }: { start: ComposerStart } & Omit<Props,
           )}
         </div>
 
-        <textarea className="composer-note" placeholder="Notes (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={2} />
+        <textarea aria-label="Notes (optional)" className="composer-note" placeholder="Notes (optional)" value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} rows={2} />
 
         <div className="composer-foot">
-          {error ? <span className="composer-error" role="alert">{error}</span> : <span className="muted">Only you can see this.</span>}
+          {error ? <span className="composer-error" role="alert">{error}</span> : <span className="muted">{LOCAL ? "Saved in this browser." : "Saved to your planner."}</span>}
           <div className="spacer" />
           <button type="button" className="btn btn-ghost" onClick={onClose}>Cancel</button>
           <button type="submit" className="btn btn-primary" disabled={saving}>
@@ -110,6 +112,6 @@ function Form({ start, onClose, onSave }: { start: ComposerStart } & Omit<Props,
           </button>
         </div>
       </form>
-    </div>
+    </dialog>
   );
 }

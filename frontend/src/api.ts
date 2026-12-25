@@ -17,7 +17,9 @@ export const GMAIL_LOGIN_URL = `${LOGIN_URL}?gmail=1`;
 export class ServerUnreachable extends Error {}
 
 export interface Account { name: string | null; email: string; picture: string | null }
+export interface AIChoices { study: boolean; sync: boolean; moderation: boolean }
 export interface AIStatus {
+  choices?: AIChoices;
   configured: boolean;
   paused: boolean;
   message_analysis: boolean;
@@ -26,7 +28,11 @@ export interface AIStatus {
 export interface AuthStatus { signed_in: boolean; google_connected: boolean; gmail?: boolean; user?: Account }
 
 /** The no-sign-in version answers from this browser's storage instead of the server. */
-const local = LOCAL ? createLocalServer(localStorage, todayISO) : null;
+const local = LOCAL ? createLocalServer({
+  getItem: key => localStorage.getItem(key),
+  setItem: (key, value) => localStorage.setItem(key, value),
+  removeItem: key => localStorage.removeItem(key),
+}, todayISO) : null;
 export const eraseThisDevice = () => local?.erase();
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -59,6 +65,7 @@ export const api = {
   }),
   items: () => request<Item[]>("/announcements?include_noise=true"),
   authStatus: () => request<AuthStatus>("/auth/status"),
+  setAIChoices: (choices: AIChoices) => request<AIChoices>("/ai/preferences", { method: "PUT", body: JSON.stringify(choices) }),
   aiStatus: () => request<AIStatus>("/ai/status", { cache: "no-store" }),
   signOut: () => request<{ message: string }>("/auth/signout", { method: "POST" }),
   deleteAccount: () => request<{ message: string }>("/account", { method: "DELETE" }),
@@ -144,7 +151,7 @@ function voicePost(text: string, kind: VoiceKind, day: string, audience: VoiceAu
 }
 
 async function checkedPost(path: string, payload: object): Promise<{ id: string }> {
-  if (local) return local.handle(path, { method: "POST", body: JSON.stringify(payload) }) as Promise<{ id: string }>;
+  if (LOCAL) throw new Error("Student Voice is unavailable in the public preview.");
   let response: Response;
   try {
     response = await fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });

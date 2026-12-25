@@ -1,10 +1,11 @@
+import { prefersCalm } from "./prefs";
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 
 type Point = { x: number; y: number };
 const distance = (a: Point, b: Point) => Math.hypot(b.x - a.x, b.y - a.y);
 const midpoint = (a: Point, b: Point) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
 const limit = (n: number) => Math.min(5, Math.max(1, n));
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => prefersCalm();
 
 // Pan and pinch the flat SVG plan. Three.js owns the 3D camera.
 export function useMapMotion() {

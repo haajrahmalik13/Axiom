@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from backend.database import engine, get_db, lock_down, prepare
-from backend.models import AnnouncementRecord, ReconciliationDecision, User
+from backend.models import AIChoices, AnnouncementRecord, ReconciliationDecision, User
 from backend import reconcile
 from backend.announcements import process_announcement
 from backend import accounts, ai_client, ai_usage, cards, focus, google_auth, privacy, school_feed, study, tasks, voice
@@ -193,7 +193,9 @@ def pair_device(data: PairDevice, x_axiom_device: Literal["pair"] = Header(),
 @app.delete("/account")
 def delete_account(user: User = Depends(accounts.current_user), db: Session = Depends(get_db)):
     """Delete my data: every item, task, focus session, decision and sign-in."""
+    owner = user.id
     counts = accounts.delete_account(db, user)
+    _resource_cache.forget(owner)
     response = JSONResponse({"message": "Your PETHS Bulletin data is deleted.", **counts})
     response.delete_cookie(accounts.COOKIE)
     return response
@@ -231,18 +233,39 @@ def my_data(user: User = Depends(current_user), db: Session = Depends(get_db)):
 
 # Import from Classroom and Gmail
 
+class AISettings(BaseModel):
+    study: bool = Field(strict=True)
+    sync: bool = Field(strict=True)
+    moderation: bool = Field(strict=True)
+
+
+def ai_choices(db: Session, user: User) -> AISettings:
+    row = db.get(AIChoices, user.id)
+    return AISettings(study=bool(row and row.study), sync=bool(row and row.sync),
+                      moderation=bool(row and row.moderation))
+
+
+@app.put("/ai/preferences")
+def save_ai_choices(data: AISettings, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    db.merge(AIChoices(user_id=user.id, **data.model_dump()))
+    db.commit()
+    return data
+
+
 @app.post("/sync")
 def sync(user: User = Depends(current_user), db: Session = Depends(get_db)):
     try:
         creds = accounts.google_credentials(db, user)
     except google_auth.GoogleNotConnected as exc:
         raise HTTPException(status_code=401, detail=f"{exc} Sign in with Google again.")
-    analyzer, ai_off_reason = make_analyzer()
+    analyzer, ai_off_reason = make_analyzer() if ai_choices(db, user).sync else (None, "off")
     summary = sync_all(db, creds, user_id=user.id, analyzer=analyzer, sources=sync_sources(creds),
                        hide=privacy.private_words(user))
     for result in summary.values():
         if isinstance(result, dict) and google_auth.blocked_by_school(result.get("error")):
             result.update(error="Your school's Google admin blocks PETHS Bulletin from this.", blocked=True)
+        elif isinstance(result, dict) and "error" in result:
+            result["error"] = "Could not refresh this source."
     summary["ai"] = "on" if analyzer else ai_off_reason
     return summary
 
@@ -262,7 +285,7 @@ def reanalyze_items(everything: bool = False, user: User = Depends(current_user)
 
     Without AI credentials, re-runs the free rules (junk filter included).
     """
-    analyzer, ai_off_reason = make_analyzer()
+    analyzer, ai_off_reason = make_analyzer() if ai_choices(db, user).sync else (None, "off")
     summary = reanalyze(db, analyzer, user_id=user.id, everything=everything,
                         hide=privacy.private_words(user))
     summary["ai"] = "on" if analyzer else ai_off_reason
@@ -550,9 +573,9 @@ def delete_study_card(card_id: str, user: User = Depends(current_user), db: Sess
 
 
 @app.get("/ai/status")
-def ai_status(user: User = Depends(current_user)):
+def ai_status(user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Report enabled features without returning any credentials."""
-    return {**ai_client.status(), "paused": ai_usage.paused(), "remaining": ai_usage.remaining()}
+    return {**ai_client.status(), "choices": ai_choices(db, user), "paused": ai_usage.paused(), "remaining": ai_usage.remaining()}
 
 
 class StudyRequest(BaseModel):
@@ -592,6 +615,8 @@ def _material(db, user, item_id: str | None, course: str | None) -> tuple[str | 
 @app.post("/study/quiz")
 def study_quiz(data: QuizRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """A practice quiz made by Claude. Nothing about it is stored."""
+    if not ai_choices(db, user).study:
+        return {"status": "ai_off"}
     material, course = data.material(db, user)
     if not _quiz_limit.take(user.id):
         raise HTTPException(status_code=429, detail="That's today's limit of practice quizzes. More tomorrow.")
@@ -619,6 +644,8 @@ _draft_limit = study.DailyLimit()
 @app.post("/study/cards/draft")
 def draft_study_cards(data: DraftRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Flashcards Claude suggests from a topic or a class post. The student picks which to save."""
+    if not ai_choices(db, user).study:
+        return {"status": "ai_off"}
     material, course = data.material(db, user)
     if not _draft_limit.take(user.id):
         raise HTTPException(status_code=429, detail="That's today's limit of card drafts. More tomorrow.")
@@ -641,8 +668,10 @@ class SolveRequest(BaseModel):
 
 
 @app.post("/study/solve")
-def solve_problem(data: SolveRequest, user: User = Depends(current_user)):
+def solve_problem(data: SolveRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Stuck on a problem: the method step by step, then a similar problem to try alone. Nothing is stored."""
+    if not ai_choices(db, user).study:
+        return {"status": "ai_off"}
     text = (data.text or "").strip()
     if len(text) < 3 and data.image is None:
         raise HTTPException(status_code=422, detail="Type the problem or add a photo of it.")
@@ -666,8 +695,10 @@ class ExplainRequest(BaseModel):
 
 
 @app.post("/study/explain")
-def explain_card(data: ExplainRequest, user: User = Depends(current_user)):
+def explain_card(data: ExplainRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Why a missed flashcard's answer is right, with a memory tip and an example."""
+    if not ai_choices(db, user).study:
+        return {"status": "ai_off"}
     try:
         explained = study.explain_card(data.course, data.front, data.back, data.given)
     except ai_usage.LimitReached as exc:
@@ -694,11 +725,13 @@ _resource_cache = study.ResultCache()
 @app.post("/study/resources")
 def find_study_resources(data: ResourceRequest, user: User = Depends(current_user), db: Session = Depends(get_db)):
     """Resources for one piece of work, matched to the Ontario curriculum by Claude with web search."""
+    if not ai_choices(db, user).study:
+        return {"status": "ai_off"}
     material, course = _material(db, user, data.item_id, data.course)
     work = material or (data.topic or "").strip()
     if not work:
         raise HTTPException(status_code=422, detail="Choose a post or type a topic")
-    key = _resource_cache.key(course, work)
+    key = user.id + ":" + _resource_cache.key(course, work)
     if (hit := _resource_cache.get(key)) is not None:
         return {"status": "ok", "found": hit}
     if not _resource_limit.take(user.id):
@@ -754,6 +787,8 @@ def voice_feed(today: date, user: User = Depends(current_user), db: Session = De
 
 @app.post("/voice", status_code=201)
 def voice_post(data: voice.PostIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not ai_choices(db, user).moderation:
+        raise HTTPException(403, "Posting needs external safety checks. Review sharing in Account & privacy first.")
     try:
         record, verdict = voice.post(db, user.id, data)
     except voice.TooMany as exc:
@@ -776,6 +811,8 @@ def _voice_post(db, post_id: str):
 
 @app.post("/voice/{post_id}/answers", status_code=201)
 def voice_answer(post_id: str, data: voice.AnswerIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if not ai_choices(db, user).moderation:
+        raise HTTPException(403, "Posting needs external safety checks. Review sharing in Account & privacy first.")
     found = _voice_post(db, post_id)
     if found.kind != "question":
         raise HTTPException(400, "Only questions can be answered.")

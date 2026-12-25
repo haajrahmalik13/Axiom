@@ -1,3 +1,4 @@
+import { sweepPoints } from "../lib/recap";
 import { Sticker } from "../components/Sticker";
 import { useEffect, useMemo, useState } from "react";
 import type { FocusWeek, Item } from "../types";
@@ -26,14 +27,17 @@ interface Props {
 export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, onCalendar, progress }: Props) {
   const thisWeek = weekStart(today);
   const [start, setStart] = useState(thisWeek);
+  const [failed, setFailed] = useState(false);
+  const [attempt, retry] = useState(0);
   const [focus, setFocus] = useState<FocusWeek | null>(null);
 
   useEffect(() => {
     let live = true;
+    setFailed(false);
     setFocus(null);
-    api.focusWeek(start, today).then((week) => { if (live) setFocus(week); }).catch(() => {});
+    api.focusWeek(start, today).then((week) => { if (live) setFocus(week); }).catch(() => { if (live) setFailed(true); });
     return () => { live = false; };
-  }, [start, today]);
+  }, [start, today, attempt]);
 
   const recap = useMemo(() => buildRecap(items, focus, start, today), [items, focus, start, today]);
   const next = useMemo(() => nextWeek(items, addDays(start, 7)), [items, start]);
@@ -42,7 +46,8 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
   const stillOpen = [...recap.missed, ...recap.ahead];
   const taskPoints = recap.finished.length * XP.task;
   const focusPoints = recap.focusMinutes * XP.focusMinute + recap.focusDays * XP.focusDay;
-  const weekXp = taskPoints + focusPoints;
+  const bonus = sweepPoints(recap.days);
+  const weekXp = taskPoints + focusPoints + bonus;
   const xpShown = useCountUp(weekXp);
   const finishedShown = useCountUp(recap.finished.length, 700);
   const minutesShown = useCountUp(recap.focusMinutes, 900);
@@ -61,11 +66,12 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
       </header>
 
 
+      {!focus ? <p role="status">{failed ? <>Couldn’t load focus history. <button className="btn" onClick={() => retry(n => n + 1)}>Retry</button></> : "Loading week…"}</p> : <>
       <section className="recap-hero" aria-label="Week score">
         <div className="rh-score">
           <small>{recap.isCurrent ? "XP this week" : "XP that week"}</small>
           <b>{xpShown.toLocaleString()}</b>
-          <span className="rh-sub">Tasks +{taskPoints} · Focus +{focusPoints}</span>
+          <span className="rh-sub">Tasks +{taskPoints} · Focus +{focusPoints}{bonus > 0 && ` · Sweeps +${bonus}`}</span>
         </div>
         <div className="rh-side">
           <div className="player-ring" style={{ "--pct": Math.round(progress.into / progress.size * 100) } as React.CSSProperties}><b>{progress.level}</b></div>
@@ -226,6 +232,7 @@ export function Recap({ items, today, selectedId, onOpen, onSpace, onFocusPage, 
           </section>
         </div>
       </div>
+    </>}
     </div>
   );
 }

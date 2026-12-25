@@ -101,3 +101,9 @@ def test_sessions_list_newest_first_and_only_yours(client):
 
     found = client.get("/focus/sessions", params={"since": "2026-12-14"}).json()
     assert [(s["day"], s["minutes"], s["item_id"]) for s in found] == [("2026-12-16", 50, None), ("2026-12-14", 25, "lab")]
+
+
+def test_history_includes_more_than_fifty_sessions(client):
+    for _ in range(51):
+        assert client.post("/focus", json={"day": "2026-12-14", "minutes": 1}).is_success
+    assert len(client.get("/focus/sessions?since=2026-12-14").json()) == 51
